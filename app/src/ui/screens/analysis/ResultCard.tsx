@@ -16,6 +16,7 @@ import { ExplainPanel } from '../../../explain/ExplainPanel';
 import { dataApi } from '../../../worker/client';
 import type { RunRecord } from '../../../worker/api';
 import { t } from '../../strings';
+import { pt } from '../../program-strings';
 import { CommandLine } from './CommandLine';
 import {
   renderFreq,
@@ -103,6 +104,9 @@ export function ResultCard({
     <article aria-labelledby={titleId} className={styles.card}>
       <h3 id={titleId}>{title}</h3>
       <p className={styles.timestamp}>{run.createdAt}</p>
+      {run.command.includes('* Epiora: may differ from Epi Info') && (
+        <p className={styles.badge}>{pt.result.mayDiffer}</p>
+      )}
       {run.newerVersion !== null && (
         <p className={styles.badge}>
           {t.analysis.newerVersion}

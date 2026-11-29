@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import {
   FieldError as RACFieldError,
   Input as RACInput,
@@ -35,14 +36,17 @@ export function Input({ className, ...props }: InputProps) {
   );
 }
 
-export function TextArea({ className, ...props }: TextAreaProps) {
-  return (
-    <RACTextArea
-      {...props}
-      className={renderClass(styles.input, className)}
-    />
-  );
-}
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
+  function TextArea({ className, ...props }, ref) {
+    return (
+      <RACTextArea
+        ref={ref}
+        {...props}
+        className={renderClass(styles.input, className)}
+      />
+    );
+  },
+);
 
 export function FieldError({ className, ...props }: FieldErrorProps) {
   return (

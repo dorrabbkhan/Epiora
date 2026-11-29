@@ -30,6 +30,8 @@ import {
   type UIEvent,
 } from 'react';
 import { useVersionPages } from '../queries';
+import { Button } from '../components';
+import { pt } from '../program-strings';
 import { t } from '../strings';
 import styles from './DataGrid.module.css';
 import type { GridPage } from '../../worker/api';
@@ -89,6 +91,7 @@ export function DataGrid({
   label: string;
 }) {
   const [offsets, setOffsets] = useState<number[]>([0]);
+  const [showLabels, setShowLabels] = useState(true);
   const pages = useVersionPages(datasetId, version, offsets, PAGE);
 
   // Columns and the row count are identical on every page; keep the
@@ -303,7 +306,11 @@ export function DataGrid({
                 : {}),
             }}
           >
-            {loaded.get(r)?.[c] ?? ''}
+            {(() => {
+              const raw = loaded.get(r)?.[c] ?? '';
+              if (!showLabels || raw === '' || col.labelSet === undefined) return raw;
+              return meta.current?.labelSets?.[col.labelSet]?.[raw] ?? raw;
+            })()}
           </div>
         ))}
       </div>,
@@ -312,6 +319,9 @@ export function DataGrid({
 
   return (
     <div className={styles.wrap}>
+      <Button onPress={() => setShowLabels(!showLabels)}>
+        {showLabels ? pt.data.codes : pt.data.labels}
+      </Button>
       {error instanceof Error && <p role="alert">{error.message}</p>}
       {meta.current === null && error === undefined ? (
         <p>{t.common.loading}</p>

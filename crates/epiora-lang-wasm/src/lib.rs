@@ -14,8 +14,8 @@ mod parity;
 use epiora_core::dataset::DatasetLink;
 use epiora_core::snapshot::{decode_snapshot, encode_snapshot};
 use epiora_lang::{
-    parse_program, plan, print_command, register_json, replay, Command, LangError, Recipe,
-    StoredLinks, WorkingView,
+    parse_program, plan, plan_with, print_command, register_json, replay, Command, LangError,
+    ProgramSource, Recipe, StoredLinks, WorkingView,
 };
 use js_sys::{Error, Reflect};
 use std::collections::BTreeMap;
@@ -63,6 +63,36 @@ pub fn parse_program_js(text: &str) -> Result<JsValue, JsValue> {
 pub fn plan_program_js(text: &str) -> Result<JsValue, JsValue> {
     let program = parse_program(text).map_err(|e| js_error(&e))?;
     to_json(&plan(&program, epiora_lang::register()))
+}
+
+/// `planProgramWithSource(text, programs) -> ActionJson[]` — parse +
+/// `plan_with`, where `programs` is a `{name: text}` map of the
+/// project's saved .pgm documents. RUNPGM therefore keeps the crate's
+/// own inlining and cycle detection instead of the worker re-walking
+/// program text.
+#[wasm_bindgen(js_name = planProgramWithSource)]
+pub fn plan_program_with_source_js(text: &str, programs: JsValue) -> Result<JsValue, JsValue> {
+    let programs: BTreeMap<String, String> =
+        serde_wasm_bindgen::from_value(programs).map_err(|e| {
+            js_error(&LangError::RecipeReplayMismatch {
+                message: format!("program source map failed: {e}"),
+            })
+        })?;
+    struct MapSource {
+        programs: BTreeMap<String, String>,
+    }
+    impl ProgramSource for MapSource {
+        fn program(&self, name: &str) -> Option<String> {
+            self.programs
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, text)| text.clone())
+        }
+    }
+    let program = parse_program(text).map_err(|e| js_error(&e))?;
+    let actions = plan_with(&program, epiora_lang::register(), &MapSource { programs })
+        .map_err(|e| js_error(&e))?;
+    to_json(&actions)
 }
 
 /// `printCommand(json) -> string` — the canonical spelling of one

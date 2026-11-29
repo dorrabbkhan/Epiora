@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useDataset, useVersions } from '../queries';
+import { useDataset, useDatasetLinks, useVersions } from '../queries';
 import { DataGrid } from '../screens/DataGrid';
 import { EmptyState } from '../screens/EmptyState';
 import { VersionList } from '../screens/VersionList';
 import { t } from '../strings';
+import { pt } from '../program-strings';
 import styles from './routes.module.css';
 import type { DatasetInfo } from '../../worker/api';
 import { RpcError } from '../../worker/errors';
@@ -44,6 +45,7 @@ export function DatasetScreen({
 
 function DatasetView({ project, info }: { project: string; info: DatasetInfo }) {
   const versions = useVersions(info.id);
+  const links = useDatasetLinks(project);
   const [chosen, setChosen] = useState<number | null>(null);
   const version = chosen ?? info.currentVersion;
   return (
@@ -54,6 +56,23 @@ function DatasetView({ project, info }: { project: string; info: DatasetInfo }) 
           {t.projects.title}
         </Link>
       </div>
+      <section aria-label={pt.data.linkedDatasets}>
+        <h2>{pt.data.linkedDatasets}</h2>
+        {(() => {
+          const names = (links.data ?? [])
+            .filter((l) => l.parentDataset === info.name || l.childDataset === info.name)
+            .map((l) => (l.parentDataset === info.name ? l.childDataset : l.parentDataset));
+          return names.length === 0 ? (
+            <p>{pt.data.none}</p>
+          ) : (
+            <ul>
+              {names.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          );
+        })()}
+      </section>
       {(versions.data?.length ?? 0) > 0 && (
         <VersionList
           versions={versions.data ?? []}

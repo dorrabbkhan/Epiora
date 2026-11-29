@@ -1,0 +1,133 @@
+// Shared controlled shell for the Task 16 cleaning dialogs. Each
+// dialog stays a thin field+command definition; command application,
+// canonical insertion and recipe mutation live in the Analysis route.
+import { useState } from 'react';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  FieldError,
+  Heading,
+  Input,
+  Label,
+  Modal,
+  ModalOverlay,
+  TextArea,
+  TextField,
+} from '../../components';
+import { RpcError } from '../../../worker/errors';
+import { t } from '../../strings';
+import { pt } from '../../program-strings';
+import styles from './analysis.module.css';
+
+export interface CleaningField {
+  key: string;
+  label: string;
+  multiline?: boolean;
+  required?: boolean;
+}
+
+export interface CleaningCheckbox {
+  key: string;
+  label: string;
+}
+
+export function CleaningShell({
+  title,
+  note,
+  fields,
+  checkboxes = [],
+  open,
+  onOpenChange,
+  buildCommand,
+  canApply,
+  apply,
+}: {
+  title: string;
+  note: string;
+  fields: CleaningField[];
+  checkboxes?: CleaningCheckbox[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  buildCommand: (values: Record<string, string>) => string;
+  canApply?: ((values: Record<string, string>) => boolean) | undefined;
+  apply: (command: string) => Promise<void>;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ detail: string; message: string } | null>(null);
+  const ready =
+    fields.every((f) => f.required !== true || (values[f.key] ?? '').trim() !== '') &&
+    (canApply?.(values) ?? true);
+
+  async function submit(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      await apply(buildCommand(values));
+      setValues({});
+      onOpenChange(false);
+    } catch (e) {
+      setError(
+        e instanceof RpcError
+          ? { detail: e.detail, message: e.message }
+          : { detail: 'internal_error', message: String(e) },
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ModalOverlay isOpen={open} onOpenChange={onOpenChange} isDismissable>
+      <Modal>
+        <Dialog aria-label={title}>
+          <Heading slot="title">{title}</Heading>
+          <div className={styles.form} aria-busy={busy}>
+            <p className={styles.hint}>{note}</p>
+            {fields.map((field) => (
+              <TextField
+                key={field.key}
+                value={values[field.key] ?? ''}
+                onChange={(value) => setValues({ ...values, [field.key]: value })}
+                isDisabled={busy}
+              >
+                <Label>{field.label}</Label>
+                {field.multiline === true ? <TextArea rows={5} /> : <Input />}
+              </TextField>
+            ))}
+            {checkboxes.map((box) => (
+              <Checkbox
+                key={box.key}
+                isSelected={values[box.key] === 'true'}
+                isDisabled={busy}
+                onChange={(selected) =>
+                  setValues({ ...values, [box.key]: selected ? 'true' : 'false' })
+                }
+              >
+                {box.label}
+              </Checkbox>
+            ))}
+            {error !== null && (
+              <div role="alert">
+                <FieldError>
+                  {(t.errors as Record<string, string>)[error.detail] ?? t.errors.internal_error}
+                </FieldError>
+                <p>{error.message}</p>
+                <Button onPress={() => void submit()} isDisabled={busy}>
+                  {t.analysis.retry}
+                </Button>
+              </div>
+            )}
+            <div className={styles.actions}>
+              <Button onPress={() => void submit()} isDisabled={busy || !ready}>
+                {pt.dialogs.apply}
+              </Button>
+              <Button slot="close">{t.common.cancel}</Button>
+            </div>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}

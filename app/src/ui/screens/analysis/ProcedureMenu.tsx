@@ -13,7 +13,7 @@ export function ProcedureMenu({
   onChoose,
   disabled,
 }: {
-  onChoose: (procedure: 'freq' | 'tables' | 'means') => void;
+  onChoose: (procedure: string) => void;
   disabled: boolean;
 }) {
   return (
@@ -21,15 +21,19 @@ export function ProcedureMenu({
       <Button isDisabled={disabled}>{t.analysis.procedureMenu}</Button>
       <Popover>
         <Menu
-          onAction={(key) =>
-            onChoose(
-              key === 'freq' ? 'freq' : key === 'means' ? 'means' : 'tables',
-            )
-          }
+          onAction={(key) => onChoose(String(key))}
         >
           <MenuItem id="freq">{t.analysis.freq}</MenuItem>
           <MenuItem id="tables">{t.analysis.tables}</MenuItem>
           <MenuItem id="means">{t.analysis.means}</MenuItem>
+          <MenuItem id="select">SELECT</MenuItem>
+          <MenuItem id="sort">SORT</MenuItem>
+          <MenuItem id="define">DEFINE</MenuItem>
+          <MenuItem id="assign">ASSIGN</MenuItem>
+          <MenuItem id="recode">RECODE</MenuItem>
+          <MenuItem id="merge">MERGE</MenuItem>
+          <MenuItem id="relate">RELATE</MenuItem>
+          <MenuItem id="delete">DELETE</MenuItem>
         </Menu>
       </Popover>
     </MenuTrigger>

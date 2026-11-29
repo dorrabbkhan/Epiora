@@ -92,6 +92,10 @@ export interface SessionMem {
 
 export const sessionState = new Map<string, SessionMem>();
 
+export function hasSessionMem(sessionId: string): boolean {
+  return sessionState.has(sessionId);
+}
+
 export function getSessionMem(sessionId: string): SessionMem {
   const s = sessionState.get(sessionId);
   if (s === undefined) {
@@ -308,6 +312,7 @@ export async function sessionLinks(
 ): Promise<legacyRepo.DatasetLink[]> {
   return legacyRepo.links(store, projectId);
 }
+
 
 /** `discardSession` — drops the in-memory state and the row. */
 export async function discardLangSession(store: Store, sessionId: string): Promise<void> {

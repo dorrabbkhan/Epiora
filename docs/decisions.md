@@ -7888,3 +7888,47 @@ Files outside the Files block modified or created by full path:
 - `docs/decisions.md` — this entry.
 
 The CSV use is the same test-only correction, not a production behavior change: without `VITE_TEST_HOOKS=1` the gate returns immediately in both CSV and legacy commits.
+
+### v1.1 Task 16 — program editor integration choices (2026-11-29)
+
+Exact file accounting. Files block members created or modified by full path:
+- `app/e2e/program.spec.ts`
+- `app/src/ui/routes/analysis.tsx`
+- `app/src/ui/screens/DataGrid.tsx`
+- `app/src/ui/screens/analysis/AssignDialog.tsx`
+- `app/src/ui/screens/analysis/DefineDialog.tsx`
+- `app/src/ui/screens/analysis/DeleteDialog.tsx`
+- `app/src/ui/screens/analysis/MergeDialog.tsx`
+- `app/src/ui/screens/analysis/ProcedureMenu.tsx`
+- `app/src/ui/screens/analysis/RecodeDialog.tsx`
+- `app/src/ui/screens/analysis/RelateDialog.tsx`
+- `app/src/ui/screens/analysis/ResultCard.tsx`
+- `app/src/ui/screens/analysis/SelectDialog.tsx`
+- `app/src/ui/screens/analysis/SortDialog.tsx`
+- `app/src/ui/screens/analysis/WorkingViewBar.tsx`
+- `app/src/ui/screens/program/ProgramEditor.tsx`
+- `app/src/ui/screens/program/highlight.ts`
+- `app/src/ui/screens/program/program.module.css`
+- `app/src/ui/strings.ts`
+
+Files outside the Files block modified or created by full path:
+- `app/src/store/repo/legacy.ts` — update-in-place support for saved program documents; the editor otherwise could not save over an imported `.pgm` identity.
+- `app/src/ui/components/TextField.tsx` — the component-set `TextArea` now forwards its ref; run-selection needs the textarea's selection offsets without adding an editor dependency or using a raw textarea outside the component set.
+- `app/src/ui/error-strings.ts` — owner-approved `strings.ts` split: the error-code message map moved here unchanged and is re-exported through `t.errors`.
+- `app/src/ui/program-strings.ts` — Task 16 editor/dialog/data strings, including the owner-required Task 14 assumption notes, kept out of the already-near-limit shared strings file.
+- `app/src/ui/queries.ts` — `useDatasetLinks` query hook for the data view.
+- `app/src/ui/routes/dataset.tsx` — the data view lists stored linked datasets; the Files block named only the grid, but the linked-datasets surface belongs to the route rather than the virtualized grid.
+- `app/src/ui/screens/analysis/CleaningShell.tsx` — shared controlled dialog shell used by the eight required cleaning dialogs so each required file remains a single-purpose field/command definition.
+- `app/src/ui/screens/analysis/ReceiptPanel.tsx` — receipt rendering already lives here; the working-view recipe is displayed at that existing boundary rather than duplicating receipt markup in `ResultCard`.
+- `app/src/ui/screens/analysis/analysis.module.css` — one layout class for the editor/output column.
+- `app/src/worker/api-test-hooks.ts` — existing test-hook implementations moved out of `api.ts` unchanged in behavior so the expanded RPC surface stays under the file-size rule.
+- `app/src/worker/api.ts` — RPC surface for session resume/introspection, working-view pages, program document save/list, stored links and dialog procedures on working views.
+- `app/src/worker/client.ts` — typed main-thread wrappers for those RPCs.
+- `app/src/worker/lang-session.ts` — RUNPGM uses project program source; procedure options are canonical engine options; dialog procedures can run on the materialized working view; WRITE records the real materialized row count rather than the previous zero placeholder.
+- `app/src/worker/lang.ts` — exports the in-memory session existence/access helpers the resume introspector needs.
+- `app/src/worker/session-inspect.ts` — parse/plan checking without execution, one-session-per-dataset/version resume, and working-view paging.
+- `app/src/worker/snapshot-codec.ts` — snapshot-v2 label-set decoding plus column label-set references for the labels/codes toggle.
+- `crates/epiora-lang-wasm/src/lib.rs` — exposes the crate's existing `plan_with` as `planProgramWithSource`; RUNPGM inlining and cycle detection stay in `epiora-lang` instead of being reimplemented in the app.
+- `docs/decisions.md` — this entry.
+
+Two representation choices are deliberate. First, a planner `may_differ` condition is persisted as an explicit `* Epiora: may differ from Epi Info` comment line on the stored display command, following the existing `* Epiora:` command-comment convention; `ResultCard` shows the required badge from that line and no schema migration was added in an app task. Second, dialog procedures with no recipe keep the existing direct source-version run path (observably identical because the working view is then the source). Once a recipe exists they use `runSessionProcedure`, preserving exact dialog-only options such as TABLES levels while still producing a receipt-v4 working-view run.

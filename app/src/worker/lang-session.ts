@@ -9,6 +9,7 @@
 
 import { engine, lang } from './engines';
 import { rpc } from './errors';
+import { gridPage } from './snapshot-codec';
 import {
   getSessionMem,
   persistSession,
@@ -20,6 +21,7 @@ import {
   type SessionMem,
 } from './lang';
 import * as datasets from '../store/repo/datasets';
+import * as legacy from '../store/repo/legacy';
 import * as projects from '../store/repo/projects';
 import * as runs from '../store/repo/runs';
 import * as versions from '../store/repo/versions';
@@ -27,6 +29,9 @@ import type { ProcOutput } from '@engine-types/ProcOutput';
 import type { RunRecord } from './api';
 import type { Store, Tx } from '../store/types';
 import type { FreqResult } from '@engine-types/FreqResult';
+import type { FreqOptions } from '@engine-types/FreqOptions';
+import type { TablesOptions } from '@engine-types/TablesOptions';
+import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { TablesResult } from '@engine-types/TablesResult';
 import type { MeansResult } from '@engine-types/MeansResult';
 
@@ -41,7 +46,7 @@ interface ActionJson {
   read?: { name?: string; line?: number };
   write?: { line?: number };
   list?: { line?: number; vars?: string[] };
-  unsupported?: { line: number; text: string };
+  unsupported?: { line: number; text?: string; command?: string; target_version?: string | null };
   note?: { line: number; text: string };
 }
 
@@ -58,7 +63,9 @@ export async function runProgram(
 ): Promise<ProgramRun> {
   const s = getSessionMem(sessionId);
   const langWasm = await lang();
-  const actions = langWasm.planProgram(text) as unknown[];
+  const saved = await legacy.programs(store, s.projectId);
+  const programSource = Object.fromEntries(saved.map((p) => [p.name, p.text]));
+  const actions = langWasm.planProgramWithSource(text, programSource) as unknown[];
   const events: ProgramEvent[] = [];
   const emit = (e: ProgramEvent) => {
     events.push(e);
@@ -96,7 +103,11 @@ export async function runProgram(
       await writeSessionTo(store, s);
       emit({ kind: 'action', line, detail: 'WRITE' });
     } else if (a.unsupported !== undefined) {
-      emit({ kind: 'unsupported', line, detail: a.unsupported.text });
+      emit({
+        kind: 'unsupported',
+        line,
+        detail: a.unsupported.command ?? a.unsupported.text ?? '',
+      });
     } else if (a.note !== undefined) {
       emit({ kind: 'note', line, detail: a.note.text });
     } else if (a.read !== undefined) {
@@ -129,42 +140,24 @@ function workingViewStamp(s: SessionMem): Record<string, unknown> {
   };
 }
 
-/** Map an action's procedure name + register options onto
- *  `freq`/`tables`/`means` on the materialized view. The options
- *  JSON shape is the register's `{vars, opts, all, except}`. */
-async function runProcedure(
+/** Run an already-canonical procedure options object on the
+ *  materialized working view and persist its receipt v4 run. */
+async function runProcedureOnView(
   store: Store,
   s: SessionMem,
-  proc: NonNullable<ActionJson['procedure']>,
+  procedure: 'freq' | 'tables' | 'means',
+  options: FreqOptions | TablesOptions | MeansOptions,
+  mayDiffer: boolean,
 ): Promise<RunRecord> {
   const eng = await engine();
   const handle = eng.datasetFromSnapshot(s.datasetId, s.sourceVersion, s.view!);
   try {
-    const name = proc.name.toLowerCase();
-    const vars = proc.options.vars ?? [];
-    const opts = (proc.options.opts ?? {}) as Record<string, unknown>;
     const project = (await projects.list(store)).find((p) => p.id === s.projectId);
     const ctx = {
       timestamp: new Date().toISOString(),
       project: { id: s.projectId, name: project?.name ?? s.projectId },
       working_view: workingViewStamp(s),
     };
-    let procedure: 'freq' | 'tables' | 'means';
-    let options: unknown;
-    if (name === 'freq') {
-      procedure = 'freq';
-      options = { variable: vars[0] ?? '', ...opts };
-    } else if (name === 'means') {
-      procedure = 'means';
-      options = {
-        variable: vars[0] ?? '',
-        ...(vars[1] !== undefined ? { group: vars[1] } : {}),
-        ...opts,
-      };
-    } else {
-      procedure = 'tables';
-      options = { exposure: vars[0] ?? '', outcome: vars[1] ?? vars[0] ?? '', ...opts };
-    }
     const out =
       procedure === 'freq'
         ? (eng.freq(handle, options, ctx) as ProcOutput<FreqResult>)
@@ -180,7 +173,9 @@ async function runProcedure(
       result: JSON.stringify(out.result),
       receipt: JSON.stringify(out.receipt),
       receiptHash: out.receipt.receipt_sha256,
-      command: eng.epiInfoCommand(procedure, options),
+      command:
+        eng.epiInfoCommand(procedure, options) +
+        (mayDiffer ? "\n* Epiora: may differ from Epi Info" : ""),
       notes: JSON.stringify(out.notes),
       now: new Date().toISOString(),
     });
@@ -204,6 +199,63 @@ async function runProcedure(
   }
 }
 
+/** Map an action's procedure name + register options onto
+ *  `freq`/`tables`/`means` on the materialized view. The options
+ *  JSON shape is the register's `{vars, opts, all, except}`. */
+async function runProcedure(
+  store: Store,
+  s: SessionMem,
+  proc: NonNullable<ActionJson['procedure']>,
+): Promise<RunRecord> {
+  const name = proc.name.toLowerCase();
+  const vars = proc.options.vars ?? [];
+  const opts = (proc.options.opts ?? {}) as Record<string, unknown>;
+  let procedure: 'freq' | 'tables' | 'means';
+  let options: FreqOptions | TablesOptions | MeansOptions;
+  if (name === 'freq') {
+    procedure = 'freq';
+    options = {
+      variables: vars,
+      stratify_by: null,
+      include_missing: opts.include_missing === true,
+      ci_method: 'clopper_pearson',
+      ...opts,
+    } as FreqOptions;
+  } else if (name === 'means') {
+    procedure = 'means';
+    options = {
+      variable: vars[0] ?? '',
+      group_by: vars[1] ?? null,
+      include_missing: opts.include_missing === true,
+      ...opts,
+    } as MeansOptions;
+  } else {
+    procedure = 'tables';
+    options = {
+      exposure: { name: vars[0] ?? '', levels: null },
+      outcome: { name: vars[1] ?? vars[0] ?? '', levels: null },
+      stratify_by: [],
+      include_missing: opts.include_missing === true,
+      ...opts,
+    } as TablesOptions;
+  }
+  return runProcedureOnView(store, s, procedure, options, proc.may_differ === true);
+}
+
+/** Dialog-run procedures use the same view path as `runProgram` when
+ *  a recipe exists, preserving exact dialog options (include-missing
+ *  and TABLES levels) that the command grammar cannot express. */
+export async function runSessionProcedure(
+  store: Store,
+  sessionId: string,
+  procedure: 'freq' | 'tables' | 'means',
+  options: FreqOptions | TablesOptions | MeansOptions,
+): Promise<RunRecord> {
+  const s = getSessionMem(sessionId);
+  if (s.view === null) await replaySession(store, s);
+  return runProcedureOnView(store, s, procedure, options, false);
+}
+
 /** `WRITE`'s store step: the materialized working view becomes a new
  *  version of the session's dataset. */
 async function writeSessionTo(store: Store, s: SessionMem): Promise<DatasetVersion> {
@@ -220,7 +272,7 @@ async function writeSessionTo(store: Store, s: SessionMem): Promise<DatasetVersi
       version,
       sourceName: s.datasetName,
       sourceSha256: s.viewSha256,
-      rowCount: 0,
+      rowCount: gridPage(s.view!, 0, 0).total,
       contentHash: s.viewSha256,
       snapshot: s.view!,
     });
