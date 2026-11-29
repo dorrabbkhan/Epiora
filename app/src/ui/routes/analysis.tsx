@@ -12,6 +12,7 @@ import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import { useDatasets, useRuns, useVersions } from '../queries';
 import { dataApi } from '../../worker/client';
+import { RpcError } from '../../worker/errors';
 import type { RunRecord, Session, SessionState } from '../../worker/api';
 import { EmptyState } from '../screens/EmptyState';
 import { DatasetPicker } from '../screens/analysis/DatasetPicker';
@@ -62,6 +63,7 @@ export function AnalysisScreen({ project }: { project: string }) {
   const [sessionState, setSessionState] = useState<SessionState | null>(null);
   const [rowCount, setRowCount] = useState<number | null>(null);
   const [sessionBusy, setSessionBusy] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [writeStatus, setWriteStatus] = useState('');
 
   const all = datasets.data ?? [];
@@ -78,6 +80,7 @@ export function AnalysisScreen({ project }: { project: string }) {
     setSession(null);
     setSessionState(null);
     setRowCount(null);
+    setSessionError(null);
     void dataApi
       .openOrResumeSession(project, dataset.id, versionNumber)
       .then(async (opened) => {
@@ -86,6 +89,14 @@ export function AnalysisScreen({ project }: { project: string }) {
         setSessionState(opened.state);
         const page = await dataApi.getSessionPage(opened.sessionId, 0, 1);
         if (live) setRowCount(page.total);
+      })
+      .catch((e: unknown) => {
+        if (!live) return;
+        setSessionError(
+          e instanceof RpcError
+            ? `${pt.session.openFailed} ${e.userMessage}`
+            : pt.session.openFailed,
+        );
       })
       .finally(() => {
         if (live) setSessionBusy(false);
@@ -224,9 +235,11 @@ export function AnalysisScreen({ project }: { project: string }) {
               busy={sessionBusy}
             />
             <ProcedureMenu
-              disabled={dataset === undefined || versionNumber === 0 || session === null}
+              disabled={dataset === undefined || versionNumber === 0}
+              cleaningDisabled={session === null}
               onChoose={(key) => setDialog(key as DialogKind)}
             />
+            {sessionError !== null && <p role="alert">{sessionError}</p>}
           </section>
           <section className={analysisStyles.sessionArea} aria-label="Program and output">
             <div className={analysisStyles.workspaceTop}>

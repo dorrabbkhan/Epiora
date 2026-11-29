@@ -7,9 +7,10 @@
 // WRITE writes the view as a new dataset version. Session state
 // lives in `./lang`.
 
-import { engine, lang } from './engines';
+import { engine, importer, lang } from './engines';
 import { rpc } from './errors';
 import { gridPage } from './snapshot-codec';
+import { writeLegacyVersion } from './legacy-records';
 import {
   getSessionMem,
   persistSession,
@@ -23,11 +24,12 @@ import {
 import * as datasets from '../store/repo/datasets';
 import * as legacy from '../store/repo/legacy';
 import * as projects from '../store/repo/projects';
+import * as records from '../store/repo/records';
 import * as runs from '../store/repo/runs';
-import * as versions from '../store/repo/versions';
+import { pt } from '../ui/program-strings';
 import type { ProcOutput } from '@engine-types/ProcOutput';
 import type { RunRecord } from './api';
-import type { Store, Tx } from '../store/types';
+import type { Store } from '../store/types';
 import type { FreqResult } from '@engine-types/FreqResult';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { TablesOptions } from '@engine-types/TablesOptions';
@@ -67,6 +69,7 @@ export async function runProgram(
   const programSource = Object.fromEntries(saved.map((p) => [p.name, p.text]));
   const actions = langWasm.planProgramWithSource(text, programSource) as unknown[];
   const events: ProgramEvent[] = [];
+  let skippedDataCommand = false;
   const emit = (e: ProgramEvent) => {
     events.push(e);
     onEvent(e);
@@ -97,7 +100,13 @@ export async function runProgram(
       emit({ kind: 'action', line, detail: canonical });
     } else if (a.procedure !== undefined) {
       emit({ kind: 'action', line, detail: a.procedure.name });
-      const run = await runProcedure(store, s, a.procedure);
+      const run = await runProcedure(
+        store,
+        s,
+        a.procedure,
+        a.procedure.may_differ === true || skippedDataCommand,
+        emit,
+      );
       emit({ kind: 'run', line, detail: a.procedure.name, run });
     } else if (a.write !== undefined) {
       await writeSessionTo(store, s);
@@ -111,7 +120,12 @@ export async function runProgram(
     } else if (a.note !== undefined) {
       emit({ kind: 'note', line, detail: a.note.text });
     } else if (a.read !== undefined) {
-      emit({ kind: 'note', line, detail: 'READ handled by the session source' });
+      skippedDataCommand = true;
+      emit({
+        kind: 'unsupported',
+        line,
+        detail: pt.editor.readUnsupported,
+      });
     } else {
       emit({ kind: 'note', line, detail: JSON.stringify(a) });
     }
@@ -199,47 +213,94 @@ async function runProcedureOnView(
   }
 }
 
+function optionNames(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string');
+  return [];
+}
+
+function optionBoolean(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value;
+  if (typeof value !== 'string') return null;
+  if (['ON', 'TRUE', 'YES'].includes(value.toUpperCase())) return true;
+  if (['OFF', 'FALSE', 'NO'].includes(value.toUpperCase())) return false;
+  return null;
+}
+
 /** Map an action's procedure name + register options onto
- *  `freq`/`tables`/`means` on the materialized view. The options
- *  JSON shape is the register's `{vars, opts, all, except}`. */
+ *  `freq`/`tables`/`means` on the materialized view. Register keys
+ *  arrive upper-case; every key is either assigned to its typed engine
+ *  field or surfaced as an unsupported-option warning — never spread. */
 async function runProcedure(
   store: Store,
   s: SessionMem,
   proc: NonNullable<ActionJson['procedure']>,
+  mayDiffer: boolean,
+  emit: (e: ProgramEvent) => void,
 ): Promise<RunRecord> {
   const name = proc.name.toLowerCase();
   const vars = proc.options.vars ?? [];
-  const opts = (proc.options.opts ?? {}) as Record<string, unknown>;
+  const raw = (proc.options.opts ?? {}) as Record<string, unknown>;
+  const unsupported = (key: string) => {
+    emit({
+      kind: 'unsupported',
+      line: proc.line,
+      detail: `${proc.name} option ${key}`,
+    });
+  };
+  let stratify: string[] = [];
+  let includeMissing = false;
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === 'STRATAVAR') {
+      const names = optionNames(value);
+      if (name === 'means' || names.length === 0) {
+        unsupported(key);
+      } else {
+        stratify = names;
+      }
+    } else if (key === 'INCLUDEMISSING' || key === 'INCLUDE_MISSING') {
+      const parsed = optionBoolean(value);
+      if (parsed === null) unsupported(key);
+      else includeMissing = parsed;
+    } else {
+      unsupported(key);
+    }
+  }
+
   let procedure: 'freq' | 'tables' | 'means';
   let options: FreqOptions | TablesOptions | MeansOptions;
   if (name === 'freq') {
     procedure = 'freq';
+    const excluded = new Set((proc.options.except ?? []).map((v) => v.toUpperCase()));
+    const variables = proc.options.all === true
+      ? gridPage(s.view!, 0, 0).columns
+          .map((c) => c.name)
+          .filter((v) => !excluded.has(v.toUpperCase()))
+      : vars;
     options = {
-      variables: vars,
-      stratify_by: null,
-      include_missing: opts.include_missing === true,
+      variables,
+      stratify_by: stratify[0] ?? null,
+      include_missing: includeMissing,
       ci_method: 'clopper_pearson',
-      ...opts,
-    } as FreqOptions;
+    };
+    if (stratify.length > 1) unsupported('STRATAVAR');
   } else if (name === 'means') {
     procedure = 'means';
     options = {
       variable: vars[0] ?? '',
       group_by: vars[1] ?? null,
-      include_missing: opts.include_missing === true,
-      ...opts,
-    } as MeansOptions;
+      include_missing: includeMissing,
+    };
   } else {
     procedure = 'tables';
     options = {
       exposure: { name: vars[0] ?? '', levels: null },
       outcome: { name: vars[1] ?? vars[0] ?? '', levels: null },
-      stratify_by: [],
-      include_missing: opts.include_missing === true,
-      ...opts,
-    } as TablesOptions;
+      stratify_by: stratify,
+      include_missing: includeMissing,
+    };
   }
-  return runProcedureOnView(store, s, procedure, options, proc.may_differ === true);
+  return runProcedureOnView(store, s, procedure, options, mayDiffer);
 }
 
 /** Dialog-run procedures use the same view path as `runProgram` when
@@ -256,28 +317,76 @@ export async function runSessionProcedure(
   return runProcedureOnView(store, s, procedure, options, false);
 }
 
+/** The record key a WRITE can honestly carry into the canonical
+ *  records table: the dataset's key column while it still exists and
+ *  is usable in the materialized view, otherwise row position. */
+async function writeKeyColumn(view: Uint8Array, datasetKey: string): Promise<string> {
+  let column: string | null = null;
+  try {
+    const parsed = JSON.parse(datasetKey) as unknown;
+    if (typeof parsed === 'object' && parsed !== null && 'column' in parsed) {
+      const name = (parsed as { column?: { name?: unknown } }).column?.name;
+      column = typeof name === 'string' ? name : null;
+    }
+  } catch {
+    column = null;
+  }
+  if (column === null) return '';
+  const imp = await importer();
+  try {
+    const probe = imp.snapshotRecords(view, column);
+    probe.free();
+    return column;
+  } catch {
+    return '';
+  }
+}
+
 /** `WRITE`'s store step: the materialized working view becomes a new
- *  version of the session's dataset. */
+ *  version of the session's dataset through the same canonical
+ *  records/changes/imports path every import uses. The rewrite clears
+ *  the prior current-record rows inside the same transaction; every
+ *  materialized row is then written as this version's canonical state.
+ *  The version's `imports.settings` row is the provenance record —
+ *  source stamp, canonical recipe text and both hashes. */
 async function writeSessionTo(store: Store, s: SessionMem): Promise<DatasetVersion> {
   if (s.view === null) {
     await replaySession(store, s);
   }
+  const view = s.view!;
   const d = await datasets.get(store, s.datasetId);
   if (d === null) throw rpc('not_found', `dataset ${s.datasetId} does not exist`);
   const version = d.currentVersion + 1;
   const now = new Date().toISOString();
-  await store.transaction(async (tx: Tx) => {
-    await versions.insert(tx, {
+  const keyColumn = await writeKeyColumn(view, d.key);
+  const key = keyColumn === '' ? 'row_position' : { column: { name: keyColumn } };
+  const recipeText = recipeTextOf(s);
+  const provenance = {
+    source: 'working_view',
+    key,
+    source_dataset: { id: s.datasetId, version: s.sourceVersion, sha256: s.sourceSha256 },
+    recipe_text: recipeText,
+    recipe_sha256: s.recipeSha256,
+    view_sha256: s.viewSha256,
+  };
+  await store.transaction(async (tx) => {
+    await records.clearAll(tx, s.datasetId);
+    await writeLegacyVersion({
+      tx,
       datasetId: s.datasetId,
       version,
+      now,
       sourceName: s.datasetName,
       sourceSha256: s.viewSha256,
-      rowCount: gridPage(s.view!, 0, 0).total,
+      snapshot: view,
+      rowCount: gridPage(view, 0, 0).total,
       contentHash: s.viewSha256,
-      snapshot: s.view!,
+      keyColumn,
+      diff: null,
+      settings: { source: 'working_view', key },
+      importSettingsJson: JSON.stringify(provenance),
+      checkCancel: async () => {},
     });
-    await datasets.setCurrentVersion(tx, s.datasetId, version);
-    void now;
   });
   return { datasetId: s.datasetId, version, contentHash: s.viewSha256 };
 }

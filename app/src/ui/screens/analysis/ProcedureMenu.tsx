@@ -8,13 +8,16 @@ import {
   Popover,
 } from '../../components';
 import { t } from '../../strings';
+import { pt } from '../../program-strings';
 
 export function ProcedureMenu({
   onChoose,
   disabled,
+  cleaningDisabled,
 }: {
   onChoose: (procedure: string) => void;
   disabled: boolean;
+  cleaningDisabled: boolean;
 }) {
   return (
     <MenuTrigger>
@@ -26,14 +29,14 @@ export function ProcedureMenu({
           <MenuItem id="freq">{t.analysis.freq}</MenuItem>
           <MenuItem id="tables">{t.analysis.tables}</MenuItem>
           <MenuItem id="means">{t.analysis.means}</MenuItem>
-          <MenuItem id="select">SELECT</MenuItem>
-          <MenuItem id="sort">SORT</MenuItem>
-          <MenuItem id="define">DEFINE</MenuItem>
-          <MenuItem id="assign">ASSIGN</MenuItem>
-          <MenuItem id="recode">RECODE</MenuItem>
-          <MenuItem id="merge">MERGE</MenuItem>
-          <MenuItem id="relate">RELATE</MenuItem>
-          <MenuItem id="delete">DELETE</MenuItem>
+          <MenuItem id="select" isDisabled={cleaningDisabled}>{pt.commands.select}</MenuItem>
+          <MenuItem id="sort" isDisabled={cleaningDisabled}>{pt.commands.sort}</MenuItem>
+          <MenuItem id="define" isDisabled={cleaningDisabled}>{pt.commands.define}</MenuItem>
+          <MenuItem id="assign" isDisabled={cleaningDisabled}>{pt.commands.assign}</MenuItem>
+          <MenuItem id="recode" isDisabled={cleaningDisabled}>{pt.commands.recode}</MenuItem>
+          <MenuItem id="merge" isDisabled={cleaningDisabled}>{pt.commands.merge}</MenuItem>
+          <MenuItem id="relate" isDisabled={cleaningDisabled}>{pt.commands.relate}</MenuItem>
+          <MenuItem id="delete" isDisabled={cleaningDisabled}>{pt.commands.delete}</MenuItem>
         </Menu>
       </Popover>
     </MenuTrigger>

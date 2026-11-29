@@ -2,8 +2,24 @@
 // 16). Kept outside strings.ts after its Task 16 split so no strings
 // file crosses the 400-line rule.
 export const pt = {
+  commands: {
+    select: 'SELECT',
+    sort: 'SORT',
+    define: 'DEFINE',
+    assign: 'ASSIGN',
+    recode: 'RECODE',
+    merge: 'MERGE',
+    relate: 'RELATE',
+    delete: 'DELETE',
+  },
+  session: {
+    openFailed:
+      'The working-view session could not be opened. Procedures still run on the dataset version.',
+  },
   editor: {
     label: 'Program',
+    readUnsupported:
+      'READ is not supported in the Analysis workspace; choose the dataset in the workspace instead',
     runAll: 'Run all',
     runSelection: 'Run selection',
     openProgram: 'Open program',
