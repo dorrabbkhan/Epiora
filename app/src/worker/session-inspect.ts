@@ -17,7 +17,6 @@ import {
 } from './lang';
 import * as sessionsRepo from '../store/repo/sessions';
 import type { Store } from '../store/types';
-import { pt } from '../ui/program-strings';
 
 /** One unsupported-command warning produced by `checkProgram`. */
 export interface ProgramWarning {
@@ -89,14 +88,6 @@ export async function checkProgram(
     const actions = langWasm.planProgramWithSource(text, programs) as Record<string, unknown>[];
     const warnings: ProgramWarning[] = [];
     for (const action of actions) {
-      const read = action.read as { line?: number } | undefined;
-      if (read !== undefined) {
-        warnings.push({
-          line: Number(read.line ?? 0),
-          command: pt.editor.readUnsupported,
-          targetVersion: null,
-        });
-      }
       const u = action.unsupported as
         | { line?: number; command?: string; text?: string; target_version?: string | null }
         | undefined;

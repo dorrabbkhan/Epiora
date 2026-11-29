@@ -40,8 +40,10 @@ async function seedOswego(page: Page): Promise<Seed> {
 
 async function openWorkspace(page: Page, seed: Seed): Promise<void> {
   await page.goto(`/p/${seed.projectId}/analysis`);
+  await page.bringToFront();
   await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Program', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run procedure' })).toBeEnabled();
 }
 
 async function openCommandDialog(page: Page, name: string): Promise<void> {
@@ -50,8 +52,8 @@ async function openCommandDialog(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
 }
 
-/** Keyboard activation helper: explicit focus, a visible focus
- *  assertion, then Enter — no pointer input anywhere in the path. */
+/** Keyboard activation helper for paths outside the two keyboard-only
+ *  regression tests. */
 async function pressFocused(target: Locator, key = 'Enter'): Promise<void> {
   await expect(target).toBeEnabled();
   await target.focus();
@@ -59,20 +61,63 @@ async function pressFocused(target: Locator, key = 'Enter'): Promise<void> {
   await target.page().keyboard.press(key);
 }
 
+async function tabTo(page: Page, target: Locator, shift = false, maxTabs = 60): Promise<void> {
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press(shift ? 'Shift+Tab' : 'Tab');
+    const active = page.locator(':focus').first();
+    await expect(active).toBeFocused();
+    if (await target.evaluate((el) => document.activeElement === el).catch(() => false)) {
+      await expect(target).toBeFocused();
+      return;
+    }
+  }
+  throw new Error('keyboard traversal did not reach the target');
+}
+
+async function typeKeyboardText(page: Page, text: string): Promise<void> {
+  const lines = text.split('\n');
+  for (const [index, line] of lines.entries()) {
+    if (line !== '') await page.keyboard.type(line);
+    if (index < lines.length - 1) await page.keyboard.press('Enter');
+  }
+}
+
 async function openCommandDialogKeyboard(page: Page, name: string): Promise<void> {
-  await pressFocused(page.getByRole('button', { name: 'Run procedure' }));
+  const runProcedure = page.getByRole('button', { name: 'Run procedure' });
+  await tabTo(page, runProcedure);
+  await page.keyboard.press('Enter');
   const item = page.getByRole('menuitem', { name, exact: true });
   await expect(item).toBeVisible();
-  await pressFocused(item);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('ArrowDown');
+    const active = page.locator(':focus').first();
+    await expect(active).toBeFocused();
+    if (await item.evaluate((el) => document.activeElement === el).catch(() => false)) break;
+  }
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
 }
 
 async function typeInto(page: Page, label: string, text: string): Promise<void> {
   const field = page.getByLabel(label, { exact: true });
   await expect(field).toBeEnabled();
-  await field.focus();
-  await expect(field).toBeFocused();
-  await page.keyboard.type(text);
+  await tabTo(page, field);
+  await typeKeyboardText(page, text);
+}
+
+
+/** One program run reached and submitted entirely by keyboard traversal. */
+async function runEditorKeyboard(page: Page, text: string): Promise<void> {
+  const editor = page.getByRole('textbox', { name: 'Program', exact: true });
+  await expect(editor).toBeEnabled();
+  await tabTo(page, editor);
+  await page.keyboard.press('Control+A');
+  await typeKeyboardText(page, text);
+  const runAll = page.getByRole('button', { name: 'Run all' });
+  await expect(runAll).toBeEnabled();
+  await tabTo(page, runAll, true, 12);
+  await page.keyboard.press('Enter');
 }
 
 /** One program run driven entirely by keyboard focus and key presses. */
@@ -90,7 +135,7 @@ test('run_sample_program_matches_engine', async ({ page }) => {
   const seed = await seedOswego(page);
   await openWorkspace(page, seed);
   await expectNoA11yViolations(page, 'analysis workspace with program editor');
-  await runEditor(page, 'SELECT ILL = 1\nFREQ ILL\n');
+  await runEditorKeyboard(page, 'SELECT ILL = 1\nFREQ ILL\n');
   await expect(
     page.getByRole('heading', { name: 'FREQ ILL — oswego.csv v1' }),
   ).toBeVisible();
@@ -112,12 +157,14 @@ test('recode_dialog_writes_command_and_updates_view', async ({ page }) => {
   await openWorkspace(page, seed);
   await openCommandDialogKeyboard(page, 'RECODE');
   await expect(page.getByText('Ranges include both ends.')).toBeVisible();
-  // Keyboard-only path: every field and Apply are focused explicitly,
-  // assert focus is visible to the driver, then use key presses only.
+  // Keyboard-only path: every field and Apply are reached by focus
+  // traversal, asserted focused, then used through key presses only.
   await typeInto(page, 'Source variable', 'AGE');
   await typeInto(page, 'Target variable', 'AGEGRP');
   await typeInto(page, 'Rules', 'LOVALUE - 64 = 1\n65 - HIVALUE = 2');
-  await pressFocused(page.getByRole('button', { name: 'Apply', exact: true }));
+  const apply = page.getByRole('button', { name: 'Apply', exact: true });
+  await tabTo(page, apply);
+  await page.keyboard.press('Enter');
   const editor = page.getByRole('textbox', { name: 'Program', exact: true });
   await expect(editor).toHaveValue(/RECODE AGE TO AGEGRP/);
   await expect(page.getByText('1 recipe step')).toBeVisible();
@@ -186,13 +233,35 @@ test('write_saves_new_version', async ({ page }) => {
   expect(writtenPage.total).toBe(46);
 });
 
-test('read_is_reported_unsupported_not_a_noop', async ({ page }) => {
+test('read_switches_the_program_to_another_dataset', async ({ page }) => {
   const seed = await seedOswego(page);
+  const other = await page.evaluate(async (projectId) => {
+    const api = window.dataApi;
+    const bytes = new TextEncoder().encode('ID,ILL\n1,0\n2,0\n');
+    const { sessionId, inspection } = await api.inspectFile(
+      'other.csv',
+      bytes.buffer as ArrayBuffer,
+    );
+    const result = await api.commitImport(
+      sessionId,
+      { projectId, datasetName: 'other' },
+      inspection.settings,
+      false,
+      () => {},
+    );
+    return result;
+  }, seed.projectId);
   await openWorkspace(page, seed);
-  await runEditor(page, 'READ oswego\nFREQ ILL\n');
-  const warnings = page.getByRole('region', { name: 'Program warnings' });
-  await expect(warnings).toContainText('READ is not supported in the Analysis workspace');
-  await expect(page.getByText(/Unsupported commands:.*READ/)).toBeVisible();
+  await runEditor(page, 'READ other\nFREQ ILL\n');
+  await expect(page.getByRole('heading', { name: 'FREQ ILL — other v1' })).toBeVisible();
+  const runs = await page.evaluate(
+    (projectId) => window.dataApi.listRuns(projectId),
+    seed.projectId,
+  );
+  const run = runs.find((r) => r.procedure === 'freq');
+  expect(run?.datasetId).toBe(other.datasetId);
+  expect(run?.receipt.dataset?.id).toBe(other.datasetId);
+  expect(run?.receipt.dataset?.version).toBe(1);
 });
 
 test('tables_stratavar_from_program_maps_to_engine_options', async ({ page }) => {
@@ -224,6 +293,7 @@ test('labels_codes_toggle', async ({ page }) => {
   await page.goto(`/p/${projectId}/d/${oswego!.id}`);
   await expect(page.getByRole('button', { name: 'Codes' })).toBeVisible();
   await expect(page.getByRole('gridcell').first()).toBeVisible();
+  expect(await page.getByRole('gridcell').count()).toBeLessThan(800);
   await page.getByRole('button', { name: 'Codes' }).click();
   await expect(page.getByRole('button', { name: 'Labels' })).toBeVisible();
   await expectNoA11yViolations(page, 'dataset labels/codes toggle');

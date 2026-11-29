@@ -12,6 +12,8 @@ import {
   Label,
   Modal,
   ModalOverlay,
+  Radio,
+  RadioGroup,
   TextArea,
   TextField,
 } from '../../components';
@@ -32,11 +34,19 @@ export interface CleaningCheckbox {
   label: string;
 }
 
+export interface CleaningRadioGroup {
+  key: string;
+  label: string;
+  defaultValue: string;
+  options: { value: string; label: string }[];
+}
+
 export function CleaningShell({
   title,
   note,
   fields,
   checkboxes = [],
+  radioGroups = [],
   open,
   onOpenChange,
   buildCommand,
@@ -47,6 +57,7 @@ export function CleaningShell({
   note: string;
   fields: CleaningField[];
   checkboxes?: CleaningCheckbox[];
+  radioGroups?: CleaningRadioGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   buildCommand: (values: Record<string, string>) => string;
@@ -95,6 +106,21 @@ export function CleaningShell({
                 <Label>{field.label}</Label>
                 {field.multiline === true ? <TextArea rows={5} /> : <Input />}
               </TextField>
+            ))}
+            {radioGroups.map((group) => (
+              <RadioGroup
+                key={group.key}
+                value={values[group.key] ?? group.defaultValue}
+                isDisabled={busy}
+                onChange={(value) => setValues({ ...values, [group.key]: value })}
+              >
+                <Label>{group.label}</Label>
+                {group.options.map((option) => (
+                  <Radio key={option.value} value={option.value}>
+                    {option.label}
+                  </Radio>
+                ))}
+              </RadioGroup>
             ))}
             {checkboxes.map((box) => (
               <Checkbox

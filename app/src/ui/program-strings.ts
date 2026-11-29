@@ -18,8 +18,6 @@ export const pt = {
   },
   editor: {
     label: 'Program',
-    readUnsupported:
-      'READ is not supported in the Analysis workspace; choose the dataset in the workspace instead',
     runAll: 'Run all',
     runSelection: 'Run selection',
     openProgram: 'Open program',
@@ -57,6 +55,12 @@ export const pt = {
       'For TEXTINPUT variables, a literal value is uppercased; a value taken from a field keeps its case.',
     relateNote:
       'Leave the key fields empty to use the project’s stored link for the dataset pair, when one exists.',
+    relateDataset: 'Target dataset',
+    relateDestinationKey: 'Destination key',
+    relateSourceKey: 'Source key',
+    relateJoinMode: 'Join mode',
+    relateMatching: 'Matching rows only',
+    relateAll: 'All rows (ALL)',
     deleteNote:
       'On a plain table without RecStatus, DELETE cannot be undone in this session and UNDELETE restores nothing.',
     recodeNote: 'Ranges include both ends. OTHERWISE catches every remaining value.',

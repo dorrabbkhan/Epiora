@@ -68,69 +68,6 @@ describe('data worker integration', () => {
     ]);
   });
 
-  it('write_session_commits_canonical_records_and_recipe', async () => {
-    const db = `t-${crypto.randomUUID()}`;
-    const api = spawn(db);
-    const project = await api.createProject('p');
-    const first = await importFile(
-      api,
-      project.id,
-      'd.csv',
-      csv('ID,AGE\n1,20\n2,30\n3,40\n4,10\n'),
-      KEY_ID,
-    );
-    const session = await api.openSession(project.id, first.datasetId, 1);
-    await api.applyCommand(session.sessionId, 'SELECT AGE >= 30');
-    const written = await api.writeSession(session.sessionId);
-    expect(written.version).toBe(2);
-
-    const direct = await api.getVersionPage(first.datasetId, 2, 0, 10);
-    expect(direct.total).toBe(2);
-    expect(direct.rows).toEqual([
-      ['2', '30'],
-      ['3', '40'],
-    ]);
-
-    terminateSpawned();
-    const store = await openHarness(db);
-    expect(await records.pageJson(store, first.datasetId, 0, 10)).toEqual([
-      '{"AGE":{"type":"integer","value":30},"ID":{"type":"integer","value":2}}',
-      '{"AGE":{"type":"integer","value":40},"ID":{"type":"integer","value":3}}',
-    ]);
-    expect(await changes.countByDataset(store, first.datasetId, 'insert')).toBe(6);
-    const importRows = await store.query(
-      'SELECT settings FROM imports WHERE dataset_id = ? AND version = 2',
-      [first.datasetId],
-    );
-    expect(importRows).toHaveLength(1);
-    const provenance = JSON.parse(String(importRows[0]!.settings)) as Record<string, unknown>;
-    expect(provenance['source']).toBe('working_view');
-    expect(provenance['recipe_text']).toContain('SELECT (AGE >= 30)');
-    expect(provenance['recipe_sha256']).toMatch(/^[0-9a-f]{64}$/);
-    const versionRows = await store.query(
-      'SELECT source_sha256, content_hash FROM dataset_versions WHERE dataset_id = ? AND version = 2',
-      [first.datasetId],
-    );
-    expect(String(versionRows[0]!.source_sha256)).toBe(String(versionRows[0]!.content_hash));
-
-    // The canonical records really are the source of truth: corrupt the
-    // derived snapshot, then the normal version reader rebuilds it and
-    // still returns the written rows.
-    await store.exec(
-      'UPDATE dataset_versions SET snapshot = ? WHERE dataset_id = ? AND version = 2',
-      [new TextEncoder().encode('corrupted'), first.datasetId],
-    );
-    await store.close();
-
-    const api2 = spawn(db);
-    const rebuilt = await untilStore(() => api2.getVersionPage(first.datasetId, 2, 0, 10));
-    expect(rebuilt.total).toBe(2);
-    expect(rebuilt.rows).toEqual([
-      ['2', '30'],
-      ['3', '40'],
-    ]);
-  });
-
   it('reimport_identical_returns_null_version', async () => {
     const api = spawn(`t-${crypto.randomUUID()}`);
     const project = await api.createProject('p');

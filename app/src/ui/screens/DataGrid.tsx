@@ -48,6 +48,7 @@ const HEADING_HEIGHT = 64;
 // Taller datasets switch to the compressed scroll space described
 // above (~166k rows uncompressed).
 const MAX_SPAN = 8_000_000;
+const OVERSCAN_ROWS = 5;
 
 const cellStyle = {
   flex: '1 0 0',
@@ -126,12 +127,14 @@ export function DataGrid({
     return map;
   }, [pages, offsets]);
 
-  // The rendered window covers every requested page.
-  const renderStart = offsets.length === 0 ? 0 : offsets[0]!;
+  // The rendered window covers the visible rows plus a small overscan;
+  // the fetched pages can be wider than the mounted window.
+  const renderStart =
+    view.viewportRows === 0 ? 0 : Math.max(0, Math.floor(view.topRow) - OVERSCAN_ROWS);
   const renderEnd =
-    offsets.length === 0
+    view.viewportRows === 0
       ? 0
-      : Math.min(total, offsets[offsets.length - 1]! + PAGE);
+      : Math.min(total, Math.ceil(view.topRow + view.viewportRows) + OVERSCAN_ROWS);
 
   // Roving tabindex: the anchor cell is the single tabbable cell; when
   // it is outside the rendered window the window's first cell takes
@@ -163,8 +166,8 @@ export function DataGrid({
       ? Math.max(1, span - vpH) / Math.max(1, total - viewportRows)
       : ROW_HEIGHT;
     const topRow = compressed
-      ? Math.max(0, Math.min(total - viewportRows, (el.scrollTop - HEADING_HEIGHT) / stride))
-      : Math.max(0, Math.floor((el.scrollTop - HEADING_HEIGHT) / ROW_HEIGHT));
+      ? Math.max(0, Math.min(total - viewportRows, el.scrollTop / stride))
+      : Math.max(0, Math.floor(el.scrollTop / ROW_HEIGHT));
     setView((prev) =>
       prev.topRow === topRow &&
       prev.stride === stride &&
@@ -214,9 +217,7 @@ export function DataGrid({
     pendingFocus.current = { r, c };
     const el = gridRef.current;
     if (el !== null) {
-      el.scrollTop = view.compressed
-        ? HEADING_HEIGHT + r * view.stride
-        : HEADING_HEIGHT + (r - 1) * ROW_HEIGHT;
+      el.scrollTop = view.compressed ? r * view.stride : r * ROW_HEIGHT;
     }
   };
   useLayoutEffect(() => {

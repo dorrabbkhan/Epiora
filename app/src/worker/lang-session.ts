@@ -21,12 +21,13 @@ import {
   type ProgramRun,
   type SessionMem,
 } from './lang';
+import { readSession } from './lang-read';
+import { storePermanentDefine } from './lang-permanent';
 import * as datasets from '../store/repo/datasets';
 import * as legacy from '../store/repo/legacy';
 import * as projects from '../store/repo/projects';
 import * as records from '../store/repo/records';
 import * as runs from '../store/repo/runs';
-import { pt } from '../ui/program-strings';
 import type { ProcOutput } from '@engine-types/ProcOutput';
 import type { RunRecord } from './api';
 import type { Store } from '../store/types';
@@ -45,7 +46,7 @@ interface ActionJson {
     options: { vars?: string[]; opts?: Record<string, unknown>; all?: boolean; except?: string[] };
     may_differ?: boolean;
   };
-  read?: { name?: string; line?: number };
+  read?: { line?: number; target?: { name?: string } };
   write?: { line?: number };
   list?: { line?: number; vars?: string[] };
   unsupported?: { line: number; text?: string; command?: string; target_version?: string | null };
@@ -69,7 +70,6 @@ export async function runProgram(
   const programSource = Object.fromEntries(saved.map((p) => [p.name, p.text]));
   const actions = langWasm.planProgramWithSource(text, programSource) as unknown[];
   const events: ProgramEvent[] = [];
-  let skippedDataCommand = false;
   const emit = (e: ProgramEvent) => {
     events.push(e);
     onEvent(e);
@@ -97,6 +97,7 @@ export async function runProgram(
         s.steps = prior;
         throw e;
       }
+      await storePermanentDefine(store, s, a.manage.command, canonical);
       emit({ kind: 'action', line, detail: canonical });
     } else if (a.procedure !== undefined) {
       emit({ kind: 'action', line, detail: a.procedure.name });
@@ -104,7 +105,7 @@ export async function runProgram(
         store,
         s,
         a.procedure,
-        a.procedure.may_differ === true || skippedDataCommand,
+        a.procedure.may_differ === true,
         emit,
       );
       emit({ kind: 'run', line, detail: a.procedure.name, run });
@@ -120,12 +121,9 @@ export async function runProgram(
     } else if (a.note !== undefined) {
       emit({ kind: 'note', line, detail: a.note.text });
     } else if (a.read !== undefined) {
-      skippedDataCommand = true;
-      emit({
-        kind: 'unsupported',
-        line,
-        detail: pt.editor.readUnsupported,
-      });
+      const name = a.read.target?.name ?? '';
+      await readSession(store, s, name);
+      emit({ kind: 'action', line, detail: `READ ${name}` });
     } else {
       emit({ kind: 'note', line, detail: JSON.stringify(a) });
     }
@@ -170,7 +168,7 @@ async function runProcedureOnView(
     const ctx = {
       timestamp: new Date().toISOString(),
       project: { id: s.projectId, name: project?.name ?? s.projectId },
-      working_view: workingViewStamp(s),
+      working_view: s.steps.length === 0 ? null : workingViewStamp(s),
     };
     const out =
       procedure === 'freq'

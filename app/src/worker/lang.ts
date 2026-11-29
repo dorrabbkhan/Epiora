@@ -21,6 +21,7 @@ import type { DatasetLink } from '@engine-types/DatasetLink';
 import { lang } from './engines';
 import { rpc } from './errors';
 import { loadEntry } from './snapshots';
+import { storePermanentDefine } from './lang-permanent';
 import * as datasets from '../store/repo/datasets';
 import * as legacyRepo from '../store/repo/legacy';
 import * as sessionsRepo from '../store/repo/sessions';
@@ -260,7 +261,8 @@ export async function applyCommand(
   if (program.statements.length !== 1) {
     throw rpc('internal_error', 'applyCommand takes exactly one command');
   }
-  const canonical = langWasm.printCommand(manageCommand(program.statements[0]!.node));
+  const commandJson = manageCommand(program.statements[0]!.node);
+  const canonical = langWasm.printCommand(commandJson);
   const prior = s.steps;
   // `CANCEL READ` closes the working view and discards the recipe —
   // the steps clear, the command is never stored (plan Task 13b).
@@ -271,6 +273,7 @@ export async function applyCommand(
     s.steps = prior;
     throw e;
   }
+  await storePermanentDefine(store, s, commandJson, canonical);
   await persistSession(store, s, sessionId);
   return {
     sessionId,
