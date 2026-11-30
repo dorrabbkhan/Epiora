@@ -20,10 +20,14 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const PAGE = 4096;
 const ROW_COUNT_OFFSET = 0x0c;
-const SAMPLE = resolve('fixtures/legacy/samples/ei7/Sample/Sample.mdb');
+const SAMPLE = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../fixtures/legacy/samples/ei7/Sample/Sample.mdb',
+);
 const SAMPLE_SHA256 = 'c3f70af4aef2de572aadeb127e74661667642b325d9f0f2792f1e60e00f9078e';
 const EXISTING_ROWS = 2152;
 const DEFAULT_ROWS = 22_176; // 5,544-row largest committed sample table × 4.

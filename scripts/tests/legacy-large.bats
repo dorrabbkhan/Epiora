@@ -27,6 +27,14 @@ if (b.length <= 3674112) throw new Error('no pages appended');
 NODE
 }
 
+@test "generator_runs_from_app_dir" {
+  out="$BATS_TEST_TMPDIR/app-dir.mdb"
+  cd "$REPO/app"
+  run node ../scripts/bench/legacy-large.mjs 2160 "$out"
+  [ "$status" -eq 0 ]
+  [ -f "$out" ]
+}
+
 @test "legacy large generator rejects a target below Sample.mdb's rows" {
   run node "$REPO/scripts/bench/legacy-large.mjs" 2000 "$BATS_TEST_TMPDIR/too-small.mdb"
   [ "$status" -ne 0 ]

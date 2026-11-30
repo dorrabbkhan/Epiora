@@ -16,7 +16,7 @@ import type { SampleCtx } from './shared';
 
 export async function runLegacy(ctx: SampleCtx): Promise<void> {
   const name = 'legacy_import_large';
-  if (!scenarioEnabled(name)) return;
+  if (ctx.gatedOnly || !scenarioEnabled(name)) return;
   ensureLegacyMdb();
   await runScenario(ctx, scen(name), async () => {
     const result = await ctx.page.evaluate(async () => {
