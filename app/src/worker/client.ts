@@ -63,6 +63,8 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     inspectLegacy: (files, codePage) => call(r.inspectLegacy(files, codePage)),
     inspectLegacySqlServer: (tables) => call(r.inspectLegacySqlServer(tables)),
     getLegacyProject: (projectId) => call(r.getLegacyProject(projectId)),
+    getMigrationReport: (projectId) => call(r.getMigrationReport(projectId)),
+    getVersionColumns: (datasetId, version) => call(r.getVersionColumns(datasetId, version)),
     beginLegacyImport: (previewId) => call(r.beginLegacyImport(previewId)),
     commitLegacy: (previewId, onProgress) =>
       call(r.commitLegacy(previewId, Comlink.proxy(onProgress))),
@@ -83,11 +85,13 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     openOrResumeSession: (projectId, datasetId, version) =>
       call(r.openOrResumeSession(projectId, datasetId, version)),
     checkProgram: (text, projectId) => call(r.checkProgram(text, projectId)),
+    planProgram: (text, projectId) => call(r.planProgram(text, projectId)),
     getSessionPage: (sessionId, offset, limit) =>
       call(r.getSessionPage(sessionId, offset, limit)),
     listPrograms: (projectId) => call(r.listPrograms(projectId)),
     saveProgram: (projectId, name, text) => call(r.saveProgram(projectId, name, text)),
     listDatasetLinks: (projectId) => call(r.listDatasetLinks(projectId)),
+    commandRegister: () => call(r.commandRegister()),
     parseExpression: (text) => call(r.parseExpression(text)),
     parseCommand: (text) => call(r.parseCommand(text)),
     printCommand: (command) => call(r.printCommand(command)),

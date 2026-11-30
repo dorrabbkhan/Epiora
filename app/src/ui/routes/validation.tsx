@@ -9,6 +9,7 @@
 // number is a value in that JSON.
 
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { loadValidationData } from '../../validation/data';
 import { t } from '../strings';
 import { ValidationTable } from '../screens/validation/ValidationTable';
@@ -26,6 +27,7 @@ export function ValidationScreen() {
     <div className={styles.layout}>
       <h1 className={styles.title}>{t.validation.title}</h1>
       <p className={styles.intro}>{t.validation.intro}</p>
+      <p><Link to="/register">{t.register.link}</Link></p>
       {data.isPending && <p>{t.common.loading}</p>}
       {data.isError && (
         <p className={styles.error} role="alert">

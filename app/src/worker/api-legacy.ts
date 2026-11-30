@@ -9,7 +9,8 @@ import * as legacyWorker from './legacy';
 import type { LegacyPreview, PlainPreview, RefreshPreview, SqlServerTableInput } from './legacy';
 import { withStore } from './store-backend';
 import * as legacyRepo from '../store/repo/legacy';
-import type { LegacyProject as LegacyProjectInfo } from '../store/repo/legacy';
+import type { LegacyProject as LegacyProjectInfo, MigrationReport } from '../store/repo/legacy';
+import { loadEntry, snapshotColumns, type SnapshotColumnInfo } from './snapshots';
 import type { ImportProgress } from './api';
 
 export type { LegacyProjectInfo, MovedSession };
@@ -21,6 +22,10 @@ export interface LegacyDataApi {
   inspectLegacySqlServer(tables: SqlServerTableInput[]): Promise<LegacyPreview>;
   /** Whether a project came from a legacy import. */
   getLegacyProject(projectId: string): Promise<LegacyProjectInfo | null>;
+  /** The latest stored migration-report entries for a legacy project. */
+  getMigrationReport(projectId: string): Promise<MigrationReport | null>;
+  /** Snapshot-v2 column metadata for one dataset version. */
+  getVersionColumns(datasetId: string, version: number): Promise<SnapshotColumnInfo[]>;
   /** Starts one cancellable project/plain-table import attempt. */
   beginLegacyImport(previewId: string): Promise<void>;
   /** Commits a `inspectLegacy` preview — one transaction. */
@@ -50,6 +55,12 @@ export const legacyApi: LegacyDataApi = {
   inspectLegacySqlServer: wire((tables) => legacyWorker.inspectLegacySqlServer(tables)),
   getLegacyProject: wire((projectId) =>
     withStore((s) => legacyRepo.project(s, projectId)),
+  ),
+  getMigrationReport: wire((projectId) =>
+    withStore((s) => legacyRepo.latestMigrationReport(s, projectId)),
+  ),
+  getVersionColumns: wire((datasetId, version) =>
+    withStore(async (s) => snapshotColumns((await loadEntry(s, datasetId, version)).bytes)),
   ),
   beginLegacyImport: wire(async (previewId) => {
     legacyWorker.beginLegacyImport(previewId);

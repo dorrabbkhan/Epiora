@@ -7861,6 +7861,7 @@ Files outside the Files block modified or created by full path:
 - `app/src/worker/legacy-plain.ts` — releases plain previews through the typed discard path and writes binary-column migration-report entries.
 - `app/src/worker/legacy-shared.ts` — carries the plain-preview skipped-column warning type; the corrective round removed the round-5 settle helper entirely.
 - `app/e2e/helpers/legacy.ts` — shared helper that synthesizes the small binary-column sqlite database in memory without adding a fixture.
+- `app/src/ui/report-strings.ts` — report/register strings split out of `strings.ts`, following the Task 16 error/program string split, so no strings file crosses the 400-line rule.
 - `app/src/worker/api-legacy.ts` — exposes `beginLegacyImport` and `discardPlainPreview` on the worker RPC surface.
 - `app/src/worker/client.ts` — typed client wrappers for those two RPCs.
 - `app/src/worker/contract.test.ts` — pins the two added RPCs.
@@ -7998,3 +7999,40 @@ Additional files outside the Files block in this round:
 - `app/src/ui/screens/label-display.ts` — forward/reverse label mapping kept out of the near-limit virtualized grid file.
 
 Already-accounted files outside the Files block modified for the same fix: `app/src/ui/screens/analysis/CleaningShell.tsx` (conditional dialog fields and print-before-apply flow), `app/src/ui/screens/analysis/relate-command.ts` and its test (RELATE command object), `app/src/worker/api.ts` and `app/src/worker/client.ts` (`parseExpression`/`printCommand` RPC plumbing), `app/src/worker/contract.test.ts` (RPC/mocked-binding contract), and `crates/epiora-lang-wasm/src/lib.rs` (type-conversion-only export of the crate's existing `parse_expr`).
+
+### v1.1 Task 17 — migration report implementation surface (2026-11-30)
+
+Decision: The migration report treats the stored `migration_reports` row as the authoritative import-entry list and reconstructs the report's per-view import facts (record counts, field names, legacy types and Epiora types) from the canonical committed dataset versions/snapshots. Saved-program support inventory comes from lang-wasm's exact planner actions (`planProgramWithSource`), with the existing `checkProgram` warnings marking affected lines unsupported; it is not a lexical approximation. Own-output comparison matches procedure runs by normalized command line and applies the same owner-approved Epi Info 7 comparison adjustments already used by the Rust corpus comparator: `risk.difference` engine proportions are compared against Epi Info's printed percentages, and Z-based Wald/Mantel–Haenszel interval bounds are rescaled from `qnorm(0.975)` to Epi Info's 1.96 before applying `ei7_display` equality. The app bundles `fixtures/ei7/labels.json` unchanged as the label→statistic map; the fixture itself is not modified.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `app/e2e/report.spec.ts`
+- `app/src/legacy/report/MigrationReport.tsx`
+- `app/src/legacy/report/OwnOutput.tsx`
+- `app/src/legacy/report/ei7-parse.test.ts`
+- `app/src/legacy/report/ei7-parse.ts`
+- `app/src/legacy/report/report-html.ts`
+- `app/src/ui/router.tsx`
+- `app/src/ui/routes/project.tsx`
+- `app/src/ui/routes/register.tsx`
+- `app/src/ui/routes/validation.tsx`
+- `app/src/ui/report-strings.ts`
+- `app/src/ui/strings.ts`
+- `app/src/worker/api-types.ts`
+- `app/src/worker/api-legacy.ts`
+- `app/src/worker/api.ts`
+- `app/src/worker/client.ts`
+- `app/src/worker/contract.test.ts`
+- `app/src/worker/session-inspect.ts`
+- `docs/decisions.md`
+
+Files outside the Files block modified or created by full path:
+- `app/src/legacy/report/ei7-parse.test.ts` — Step 1 names this parser-parity test, although the Files block omits it.
+- `app/src/ui/routes/validation.tsx` — the task requires `/register` to be linked from `/validation`; the Files block names neither a validation-screen edit nor another navigation surface.
+- `app/src/ui/report-strings.ts` — report/register strings split out of `strings.ts`, following the Task 16 error/program string split, so no strings file crosses the 400-line rule.
+- `app/src/worker/api-types.ts` — shared API surface types split out of `api.ts` so the expanded RPC surface stays within the file-size rule.
+- `app/src/worker/api-legacy.ts` — exposes the stored latest migration report and committed snapshot column metadata the report needs; no pre-existing client RPC made either available.
+- `app/src/worker/api.ts` — exposes lang-wasm `register()` for `/register` and exact `planProgramWithSource` actions for program support inventory.
+- `app/src/worker/client.ts` — typed main-thread wrappers for those RPCs.
+- `app/src/worker/session-inspect.ts` — houses the non-executing planner-action introspection beside the existing `checkProgram` implementation.
+- `app/src/worker/contract.test.ts` — the lang-wasm mock gains the already-generated `planProgramWithSource` binding used by the new RPC.
+- `docs/decisions.md` — this entry.

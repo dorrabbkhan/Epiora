@@ -84,6 +84,7 @@ vi.mock('@lang/epiora_lang_wasm', () => ({
   printCommand: vi.fn((cmd: unknown) => (cmd === 'cancel_read' ? 'CANCEL READ' : 'SELECT v > 15')),
   parseExpr: vi.fn((text: string) => ({ ident: text })),
   planProgram: vi.fn(() => []),
+  planProgramWithSource: vi.fn(() => []),
   register: vi.fn(() => ({})),
   replay: vi.fn(() => ({
     view: new Uint8Array([9]),

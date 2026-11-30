@@ -14,8 +14,10 @@ import { ImportScreen } from './routes/import';
 import { LegacyImportScreen, LegacyPreviewScreen, LegacyReimportScreen } from './routes/legacy';
 import { ProjectsScreen } from './routes/index';
 import { ProjectScreen } from './routes/project';
+import { RegisterScreen } from './routes/register';
 import { SettingsScreen } from './routes/settings';
 import { ValidationScreen } from './routes/validation';
+import { MigrationReport } from '../legacy/report/MigrationReport';
 import { t } from './strings';
 import shell from './shell.module.css';
 
@@ -124,6 +126,15 @@ const analysisRoute = createRoute({
   },
 });
 
+const migrationReportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/p/$project/report',
+  component: function MigrationReportRoute() {
+    const { project } = migrationReportRoute.useParams();
+    return <MigrationReport projectId={project} />;
+  },
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -166,6 +177,12 @@ const validationRoute = createRoute({
   component: ValidationScreen,
 });
 
+const registerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/register',
+  component: RegisterScreen,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   projectRoute,
@@ -175,11 +192,13 @@ const routeTree = rootRoute.addChildren([
   legacyReimportRoute,
   datasetRoute,
   analysisRoute,
+  migrationReportRoute,
   settingsRoute,
   calcIndexRoute,
   calcGuideRoute,
   calcRoute,
   validationRoute,
+  registerRoute,
 ]);
 
 export const router = createRouter({

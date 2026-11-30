@@ -49,6 +49,8 @@ import * as projects from '../store/repo/projects';
 import * as versions from '../store/repo/versions';
 import type { Project } from '../store/repo/projects';
 
+import type { CommandRegister, ImportProgress, StorageEstimate } from './api-types';
+export type { CommandRegister, ImportProgress, RegisterEntry, StorageEstimate } from './api-types';
 export type { Project };
 export type { LegacyProjectInfo, MovedSession } from './api-legacy';
 export type { ProgramCheck, ProgramWarning } from './session-inspect';
@@ -87,12 +89,6 @@ export interface GridPage {
   total: number;
 }
 
-export interface ImportProgress {
-  stage: 'parse' | 'diff' | 'write' | 'snapshot';
-  done: number;
-  total: number;
-}
-
 export interface CommitResult {
   datasetId: string;
   /** `null` = unchanged file, no version created. */
@@ -119,12 +115,6 @@ export interface RunRecord {
   notes: Note[];
   createdAt: string;
   newerVersion: number | null;
-}
-
-export interface StorageEstimate {
-  usage: number;
-  quota: number;
-  persisted: boolean;
 }
 
 export type {
@@ -179,6 +169,7 @@ export interface DataApi extends LegacyDataApi {
     version: number,
   ): Promise<Session & { state: SessionState }>;
   checkProgram(text: string, projectId?: string): Promise<import('./session-inspect').ProgramCheck>;
+  planProgram(text: string, projectId?: string): Promise<unknown[]>;
   getSessionPage(sessionId: string, offset: number, limit: number): Promise<GridPage>;
   listPrograms(projectId: string): Promise<import('../store/repo/legacy').Program[]>;
   saveProgram(
@@ -187,6 +178,7 @@ export interface DataApi extends LegacyDataApi {
     text: string,
   ): Promise<import('../store/repo/legacy').Program>;
   listDatasetLinks(projectId: string): Promise<import('../store/repo/legacy').DatasetLink[]>;
+  commandRegister(): Promise<CommandRegister>;
   parseExpression(text: string): Promise<unknown>;
   parseCommand(text: string): Promise<unknown>;
   printCommand(command: unknown): Promise<string>;
@@ -333,6 +325,15 @@ export const api: DataApi = {
       );
     }),
   ),
+  planProgram: wire((text, projectId) =>
+    withStore(async (s) => {
+      const saved = projectId === undefined ? [] : await legacyRepo.programs(s, projectId);
+      return sessionInspect.planProgramActions(
+        text,
+        Object.fromEntries(saved.map((p) => [p.name, p.text])),
+      );
+    }),
+  ),
   getSessionPage: wire((sessionId, offset, limit) =>
     Promise.resolve(sessionInspect.sessionPage(sessionId, offset, limit)),
   ),
@@ -354,6 +355,7 @@ export const api: DataApi = {
     }),
   ),
   listDatasetLinks: wire((projectId) => withStore((s) => legacyRepo.links(s, projectId))),
+  commandRegister: wire(async () => (await lang()).register() as CommandRegister),
   parseExpression: wire(async (text) => (await lang()).parseExpr(text)),
   parseCommand: wire((text) => sessionInspect.parseCommand(text)),
   printCommand: wire(async (command) => (await lang()).printCommand(command)),

@@ -65,6 +65,11 @@ function ProjectView({ projectId, name }: { projectId: string; name: string }) {
         <Link to="/p/$project/analysis" params={{ project: projectId }}>
           {t.project.analysis}
         </Link>
+        {legacy.data !== null && legacy.data !== undefined && (
+          <Link to="/p/$project/report" params={{ project: projectId }}>
+            {t.report.title}
+          </Link>
+        )}
         {legacy.data !== null && legacy.data !== undefined && legacy.data.sourceFormat !== 'ei7_sql_server' && (
           <Link to="/p/$project/reimport" params={{ project: projectId }}>
             {legacyT.reimport}
