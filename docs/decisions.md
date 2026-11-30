@@ -8058,3 +8058,11 @@ Additional files outside the Files block modified or created in this round:
 - `docs/decisions.md` — this entry.
 
 Already-accounted `app/src/worker/api-legacy.ts`, `app/src/worker/client.ts` and `app/src/worker/contract.test.ts` gain the narrow `listLegacyImportVersions` RPC; already-accounted `app/src/legacy/legacy.module.css` constrains the wrapper's width; `app/e2e/report.spec.ts` gains the working-view-write regression test.
+
+Review round 3 (2026-11-30): per the owner's explicit approval on PR #130 ("owner chose option A on PR #130"), `fixtures/ei7/parse.mjs` gains exactly the approved one-line empty-rows guard `rows.length ? Math.max(...rows.map(r => r.reduce((a, c) => a + c.span, 0))) : 0`, so a zero-row stat table parses as empty instead of throwing `Invalid array length`. Before editing, `parse.mjs` was run over every committed `fixtures/ei7/**/*.html`; after the guard, the outputs of the seven files that had previously parsed were byte-identical, and `fixtures/ei7/v11/select_sort.html` newly parsed. The TypeScript port already matched that empty-table behavior, so its parity test now asserts plain `toEqual` agreement with `parseHtml(...).outputs` for every fixture, including `select_sort.html`.
+
+Additional files outside the Files block modified or created in this round:
+- `fixtures/ei7/parse.mjs` — the owner-approved one-line guard recorded above.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/legacy/report/ei7-parse.test.ts` removes the former known-crash exception list and asserts whole-fixture parser agreement.

@@ -195,7 +195,7 @@ function parseCrosstab(table, ctx, values) {
 function parseStatTable(table, ctx, values) {
   const rows = table.rows;
   ctx = { ...ctx, caption: table.caption };
-  const width = Math.max(...rows.map(r => r.reduce((a, c) => a + c.span, 0)));
+  const width = rows.length ? Math.max(...rows.map(r => r.reduce((a, c) => a + c.span, 0))) : 0;
   const headers = new Array(width).fill('');
   let lastLabel = '';
   for (const row of rows) {
