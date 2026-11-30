@@ -194,7 +194,8 @@ function parseCrosstab(table: Table, context: Context, values: DraftValue[]): vo
 function parseStatTable(table: Table, context: Context, values: DraftValue[]): void {
   const rows = table.rows;
   const ctx = { ...context, caption: table.caption };
-  const width = Math.max(...rows.map((r) => r.reduce((a, c) => a + c.span, 0)));
+  const width = rows.reduce((max, row) => Math.max(max, row.reduce((a, c) => a + c.span, 0)), 0);
+  if (width === 0) return;
   const headers = new Array<string>(width).fill('');
   let lastLabel = '';
   for (const row of rows) {

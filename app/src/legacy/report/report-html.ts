@@ -44,7 +44,7 @@ export interface ComparisonRow {
   label: string;
   ei7Text: string;
   epioraText: string;
-  status: 'Equal' | 'Different' | 'Not matched';
+  status: 'equal' | 'different' | 'missing';
 }
 
 export interface OwnOutputResult {
@@ -99,7 +99,7 @@ export function renderReportHtml(
   ));
   parts.push(`<h2>${esc(r.programs)}</h2>`);
   parts.push(table(
-    ['Program', r.supportedCol, r.unsupportedCol],
+    [r.programCol, r.supportedCol, r.unsupportedCol],
     data.programs.map((p) => [p.name, p.supported.join(', '), p.unsupported.join(', ')]),
   ));
   parts.push(`<h2>${esc(r.validation)}</h2>`);
@@ -119,7 +119,7 @@ export function renderReportHtml(
     parts.push(`<p>${file.compared} ${esc(r.comparedSuffix)}</p>`);
     parts.push(table(
       [r.commandCol, r.labelCol, r.ei7ValueCol, r.epioraValueCol, r.statusCol],
-      file.rows.map((row) => [row.command, row.label, row.ei7Text, row.epioraText, row.status]),
+      file.rows.map((row) => [row.command, row.label, row.ei7Text, row.epioraText, r[row.status]]),
     ));
   }
   return `<!doctype html>

@@ -7861,7 +7861,6 @@ Files outside the Files block modified or created by full path:
 - `app/src/worker/legacy-plain.ts` — releases plain previews through the typed discard path and writes binary-column migration-report entries.
 - `app/src/worker/legacy-shared.ts` — carries the plain-preview skipped-column warning type; the corrective round removed the round-5 settle helper entirely.
 - `app/e2e/helpers/legacy.ts` — shared helper that synthesizes the small binary-column sqlite database in memory without adding a fixture.
-- `app/src/ui/report-strings.ts` — report/register strings split out of `strings.ts`, following the Task 16 error/program string split, so no strings file crosses the 400-line rule.
 - `app/src/worker/api-legacy.ts` — exposes `beginLegacyImport` and `discardPlainPreview` on the worker RPC surface.
 - `app/src/worker/client.ts` — typed client wrappers for those two RPCs.
 - `app/src/worker/contract.test.ts` — pins the two added RPCs.
@@ -8036,3 +8035,15 @@ Files outside the Files block modified or created by full path:
 - `app/src/worker/session-inspect.ts` — houses the non-executing planner-action introspection beside the existing `checkProgram` implementation.
 - `app/src/worker/contract.test.ts` — the lang-wasm mock gains the already-generated `planProgramWithSource` binding used by the new RPC.
 - `docs/decisions.md` — this entry.
+
+Review round 1 (2026-11-30): the TypeScript EI7 parser treats zero-width/empty stat tables as empty instead of reproducing the owner-owned `parse.mjs` crash; own-output parsing isolates per-file failures, repeated command sections pair only by occurrence when the section/run counts are unambiguous, FREQ comparison applies the documented EI7 display mapping, and comparison statuses are key enums rendered through the centralized report strings. The register/report tables use the existing focusable horizontal-scroll wrapper pattern, and `/register` plus the seeded migration-report state are under the a11y/viewport checks.
+
+Additional files outside the Files block modified or created in this round:
+- `app/e2e/routes.ts` — `/register` joins the shared a11y and viewport route matrix.
+- `app/e2e/a11y.spec.ts` — the seeded legacy project state covers the migration-report route with axe.
+- `app/e2e/viewport.spec.ts` — the same seeded report state is checked at 320px and 200% zoom.
+- `app/src/legacy/legacy.module.css` — removes the non-focusable section-level horizontal overflow; the existing `tableWrap` owns table overflow.
+- `app/src/legacy/report/OwnOutput.test.ts` — occurrence-matching, count-mismatch and missing-only FREQ display-mapping regression coverage.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/ui/report-strings.ts` also gains the centralized `Program` column label used by both report renderers.

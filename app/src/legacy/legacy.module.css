@@ -30,7 +30,6 @@
 
 .section {
   margin-block-start: var(--space-6);
-  overflow-x: auto;
 }
 
 .schemaNote {

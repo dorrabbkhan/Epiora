@@ -19,6 +19,7 @@ export const reportStrings = {
     legacyTypeCol: 'Legacy type',
     epioraTypeCol: 'Epiora type',
     programs: 'Programs',
+    programCol: 'Program',
     supportedCol: 'Supported commands',
     unsupportedCol: 'Unsupported commands',
     none: '—',

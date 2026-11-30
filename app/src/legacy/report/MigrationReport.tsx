@@ -2,7 +2,7 @@
 // facts, saved-program support, validation links, optional own-output
 // comparison and a self-contained HTML download.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../ui/components';
@@ -190,16 +190,19 @@ function PlainTable({
   headers: string[];
   rows: string[][];
 }) {
+  const captionId = useId();
   return (
-    <table role="grid" aria-label={label}>
-      <caption>{label}</caption>
-      <thead><tr>{headers.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-      <tbody>
-        {rows.map((row, i) => (
-          <tr key={`${label}-${i}`}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>
-        ))}
-      </tbody>
-    </table>
+    <div className={styles.tableWrap} role="region" aria-labelledby={captionId} tabIndex={0}>
+      <table role="grid" aria-label={label}>
+        <caption id={captionId}>{label}</caption>
+        <thead><tr>{headers.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={`${label}-${i}`}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -276,7 +279,7 @@ export function MigrationReport({ projectId }: { projectId: string }) {
         <h2>{t.report.programs}</h2>
         <PlainTable
           label={t.report.programs}
-          headers={['Program', t.report.supportedCol, t.report.unsupportedCol]}
+          headers={[t.report.programCol, t.report.supportedCol, t.report.unsupportedCol]}
           rows={data.programs.map((p) => [
             p.name,
             p.supported.join(', ') || t.report.none,
@@ -289,25 +292,32 @@ export function MigrationReport({ projectId }: { projectId: string }) {
         {data.validation.map((section) => (
           <section key={section.command} aria-label={`${section.command} validation`}>
             <h3>{section.command}</h3>
-            <table role="grid" aria-label={`${section.command} validation entries`}>
-              <caption>{section.command}</caption>
-              <thead><tr>
-                <th scope="col">{t.report.statisticCol}</th>
-                <th scope="col">{t.report.methodCol}</th>
-                <th scope="col">{t.report.referencesCol}</th>
-                <th scope="col">{t.report.worstErrorCol}</th>
-              </tr></thead>
-              <tbody>
-                {section.entries.map((entry) => (
-                  <tr key={entry.id}>
-                    <td><a href={`/validation#${encodeURIComponent(entry.id)}`}>{entry.id}</a></td>
-                    <td>{entry.method}</td>
-                    <td>{entry.references}</td>
-                    <td>{entry.worstError}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div
+              className={styles.tableWrap}
+              role="region"
+              aria-labelledby={`${section.command}-validation-caption`}
+              tabIndex={0}
+            >
+              <table role="grid" aria-label={`${section.command} validation entries`}>
+                <caption id={`${section.command}-validation-caption`}>{section.command}</caption>
+                <thead><tr>
+                  <th scope="col">{t.report.statisticCol}</th>
+                  <th scope="col">{t.report.methodCol}</th>
+                  <th scope="col">{t.report.referencesCol}</th>
+                  <th scope="col">{t.report.worstErrorCol}</th>
+                </tr></thead>
+                <tbody>
+                  {section.entries.map((entry) => (
+                    <tr key={entry.id}>
+                      <td><a href={`/validation#${encodeURIComponent(entry.id)}`}>{entry.id}</a></td>
+                      <td>{entry.method}</td>
+                      <td>{entry.references}</td>
+                      <td>{entry.worstError}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         ))}
       </section>

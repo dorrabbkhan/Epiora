@@ -40,8 +40,12 @@ async function legacyStates(page: import('@playwright/test').Page, check: () => 
   await check();
   await page.getByRole('button', { name: 'Confirm import' }).click();
   await expect(page).toHaveURL(/\/p\/[^/]+$/, { timeout: 60_000 });
-  await page.goto(`/p/${page.url().split('/p/')[1]!}/reimport`);
+  const projectId = page.url().split('/p/')[1]!;
+  await page.goto(`/p/${projectId}/reimport`);
   await expect(page.getByRole('heading', { name: 'Re-import a newer copy' })).toBeVisible();
+  await check();
+  await page.goto(`/p/${projectId}/report`);
+  await expect(page.getByRole('grid', { name: 'Import report entries' })).toBeVisible();
   await check();
 }
 

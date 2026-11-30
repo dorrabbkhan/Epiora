@@ -33,6 +33,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto(`/p/${projectId}/reimport`);
     await expect(page.getByRole('heading', { name: 'Re-import a newer copy' })).toBeVisible();
     await expectNoA11yViolations(page, `legacy reimport (${colorScheme})`);
+    await page.goto(`/p/${projectId}/report`);
+    await expect(page.getByRole('grid', { name: 'Import report entries' })).toBeVisible();
+    await expectNoA11yViolations(page, `legacy migration report (${colorScheme})`);
   });
 }
 

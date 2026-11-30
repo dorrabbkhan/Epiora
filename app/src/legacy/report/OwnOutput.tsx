@@ -10,6 +10,7 @@ import { t } from '../../ui/strings';
 import labelsJson from '../../../../fixtures/ei7/labels.json';
 import { parseEi7Html, type Ei7Result, type Labels } from './ei7-parse';
 import type { ComparisonRow, OwnOutputResult } from './report-html';
+import styles from '../legacy.module.css';
 
 const labels = labelsJson as Labels;
 const QNORM_0_975 = 1.959963984540054;
@@ -68,11 +69,46 @@ function rescaleZ(key: string, lo: number, hi: number, lower: boolean): number {
   return center + sign * se;
 }
 
+function finiteNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/** The owner-documented EI7 FREQ display mapping used by the corpus
+ *  comparator: missing first, cumulative percentages in display order
+ *  and Total as the category sum rather than the engine's in-scope
+ *  record count (docs/decisions.md, Task 14 choice 2). */
+function freqDisplayTable(table: unknown): unknown {
+  const source = asObject(table);
+  if (source === null) return table;
+  const labels = Array.isArray(source.labels) ? source.labels : [];
+  const categories: JsonObject[] = Array.isArray(source.categories)
+    ? source.categories.map((category) => ({ ...(asObject(category) ?? {}) }))
+    : [];
+  const order = categories.map((_, index) => index);
+  const missingIndex = labels.findIndex((label) => label === '(missing)');
+  if (missingIndex >= 0 && missingIndex < categories.length) {
+    order.splice(0, order.length, missingIndex, ...order.filter((index) => index !== missingIndex));
+  }
+  let cumulative = 0;
+  const mappedCategories: JsonObject[] = order.map((index) => {
+    const category = categories[index] ?? {};
+    cumulative += finiteNumber(category.percent);
+    return { ...category, cumulative_percent: cumulative };
+  });
+  const total = mappedCategories.reduce((sum, category) => sum + finiteNumber(category.count), 0);
+  return {
+    ...source,
+    labels: order.map((index) => labels[index]).filter((label) => label !== undefined),
+    categories: mappedCategories,
+    total,
+  };
+}
+
 function families(run: RunRecord): Record<string, unknown> {
   const result = asObject(run.result) ?? {};
   if (run.procedure === 'freq') {
     const tables = Array.isArray(result.tables) ? result.tables : [];
-    return { freq: tables[0] };
+    return { freq: freqDisplayTable(tables[0]) };
   }
   if (run.procedure === 'means') return { means: result };
   const two = asObject(result.two_by_two);
@@ -113,18 +149,52 @@ function displayTol(decimals: number): number {
   return tol;
 }
 
-function compareOutputs(outputs: Ei7Result[], runs: RunRecord[], fileName: string): OwnOutputResult {
-  const runByCommand = new Map<string, RunRecord>();
+/** Occurrence-aware section/run pairing. The n-th output section for
+ *  a command pairs only with the n-th run of that command; ambiguous
+ *  or count-mismatched commands return null for every section. */
+export function matchOutputRuns(
+  outputs: Ei7Result[],
+  runs: RunRecord[],
+  sharedCommands: Set<string> = new Set(),
+): (RunRecord | null)[] {
+  const outputCounts = new Map<string, number>();
+  for (const output of outputs) {
+    const command = normCommand(output.command);
+    outputCounts.set(command, (outputCounts.get(command) ?? 0) + 1);
+  }
+  const runsByCommand = new Map<string, RunRecord[]>();
   for (const run of runs) {
     const firstLine = run.command.split('\n')[0] ?? '';
-    runByCommand.set(normCommand(firstLine), run);
+    const command = normCommand(firstLine);
+    const list = runsByCommand.get(command) ?? [];
+    list.push(run);
+    runsByCommand.set(command, list);
   }
+  const occurrences = new Map<string, number>();
+  return outputs.map((output) => {
+    const command = normCommand(output.command);
+    const occurrence = occurrences.get(command) ?? 0;
+    occurrences.set(command, occurrence + 1);
+    const commandRuns = runsByCommand.get(command) ?? [];
+    if (sharedCommands.has(command) || commandRuns.length !== (outputCounts.get(command) ?? 0)) {
+      return null;
+    }
+    return commandRuns[occurrence] ?? null;
+  });
+}
+
+export function compareOutputs(
+  outputs: Ei7Result[],
+  runs: RunRecord[],
+  fileName: string,
+  sharedCommands: Set<string> = new Set(),
+): OwnOutputResult {
+  const matchedRuns = matchOutputRuns(outputs, runs, sharedCommands);
   const rows: ComparisonRow[] = [];
   let compared = 0;
-  for (const output of outputs) {
-    const run = runByCommand.get(normCommand(output.command));
-    if (run === undefined) continue;
-    const actualByFamily = families(run);
+  outputs.forEach((output, index) => {
+    const run = matchedRuns[index];
+    const actualByFamily = run === null || run === undefined ? {} : families(run);
     for (const value of output.values) {
       if (value.key === null) continue;
       compared += 1;
@@ -135,28 +205,50 @@ function compareOutputs(outputs: Ei7Result[], runs: RunRecord[], fileName: strin
         label: value.label,
         ei7Text: value.text,
         epioraText: actual === null ? t.report.none : String(actual),
-        status: actual === null ? 'Not matched' : equal ? 'Equal' : 'Different',
+        status: actual === null ? 'missing' : equal ? 'equal' : 'different',
       });
     }
-  }
+  });
   return { fileName, rows, compared };
+}
+
+function sharedProgramCommands(programs: Program[]): Set<string> {
+  const programsByCommand = new Map<string, Set<string>>();
+  for (const program of programs) {
+    const lines = new Set(program.text.split(/\r?\n/).map(normCommand).filter((line) => line !== ''));
+    for (const line of lines) {
+      const owners = programsByCommand.get(line) ?? new Set<string>();
+      owners.add(program.id);
+      programsByCommand.set(line, owners);
+    }
+  }
+  return new Set(
+    [...programsByCommand]
+      .filter(([, owners]) => owners.size > 1)
+      .map(([command]) => command),
+  );
+}
+
+interface MatchingProgramRuns {
+  runs: RunRecord[];
+  sharedCommands: Set<string>;
 }
 
 async function runMatchingPrograms(
   projectId: string,
   programs: Program[],
   outputs: Ei7Result[][],
-): Promise<RunRecord[]> {
+): Promise<MatchingProgramRuns> {
   const commands = new Set(outputs.flat().map((o) => normCommand(o.command)));
   const matching = programs.filter((program) => {
     const lines = program.text.split(/\r?\n/).map(normCommand);
     return [...commands].some((command) => lines.includes(command));
   });
-  if (matching.length === 0) return [];
+  if (matching.length === 0) return { runs: [], sharedCommands: new Set() };
   const datasets = await dataApi.listDatasets(projectId);
   const start = datasets.find((d) => d.name.toLowerCase() === 'oswego' && d.currentVersion > 0) ??
     datasets.find((d) => d.currentVersion > 0);
-  if (start === undefined) return [];
+  if (start === undefined) return { runs: [], sharedCommands: new Set() };
   const runs: RunRecord[] = [];
   for (const program of matching) {
     try {
@@ -170,7 +262,7 @@ async function runMatchingPrograms(
       // not import. It does not prevent comparing the programs that do run.
     }
   }
-  return runs;
+  return { runs, sharedCommands: sharedProgramCommands(matching) };
 }
 
 export function OwnOutput({
@@ -184,6 +276,7 @@ export function OwnOutput({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fileErrors, setFileErrors] = useState<{ fileName: string; message: string }[]>([]);
   const [results, setResults] = useState<OwnOutputResult[]>([]);
   const [noMatch, setNoMatch] = useState(false);
 
@@ -196,19 +289,33 @@ export function OwnOutput({
     if (files === null || files.length === 0) return;
     setBusy(true);
     setError(null);
+    setFileErrors([]);
     setNoMatch(false);
     try {
       const parsed: { name: string; outputs: Ei7Result[] }[] = [];
+      const parseErrors: { fileName: string; message: string }[] = [];
       for (const file of Array.from(files)) {
-        parsed.push({ name: file.name, outputs: parseEi7Html(await file.text(), labels) });
+        try {
+          parsed.push({ name: file.name, outputs: parseEi7Html(await file.text(), labels) });
+        } catch (e) {
+          parseErrors.push({
+            fileName: file.name,
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
       }
-      const runs = await runMatchingPrograms(projectId, programs, parsed.map((p) => p.outputs));
-      if (runs.length === 0) {
+      setFileErrors(parseErrors);
+      if (parsed.length === 0) {
+        finish([]);
+        return;
+      }
+      const matched = await runMatchingPrograms(projectId, programs, parsed.map((p) => p.outputs));
+      if (matched.runs.length === 0) {
         setNoMatch(true);
         finish([]);
         return;
       }
-      finish(parsed.map((p) => compareOutputs(p.outputs, runs, p.name)));
+      finish(parsed.map((p) => compareOutputs(p.outputs, matched.runs, p.name, matched.sharedCommands)));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -225,34 +332,44 @@ export function OwnOutput({
       </FileTrigger>
       {busy && <p role="status">{t.report.comparing}</p>}
       {error !== null && <p role="alert">{error}</p>}
+      {fileErrors.map((fileError, index) => (
+        <p role="alert" key={`${fileError.fileName}:${index}`}>{fileError.fileName}: {fileError.message}</p>
+      ))}
       {noMatch && <p>{t.report.noMatchingPrograms}</p>}
-      {results.map((result) => (
+      {results.map((result, resultIndex) => (
         <section key={result.fileName} aria-label={result.fileName}>
           <h3>{result.fileName}</h3>
           <p>{result.compared} {t.report.comparedSuffix}</p>
-          <table role="grid" aria-label={`${result.fileName} comparison`}>
-            <caption>{result.fileName}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.report.commandCol}</th>
-                <th scope="col">{t.report.labelCol}</th>
-                <th scope="col">{t.report.ei7ValueCol}</th>
-                <th scope="col">{t.report.epioraValueCol}</th>
-                <th scope="col">{t.report.statusCol}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((row, index) => (
-                <tr key={`${row.command}:${row.label}:${index}`}>
-                  <td>{row.command}</td>
-                  <td>{row.label}</td>
-                  <td>{row.ei7Text}</td>
-                  <td>{row.epioraText}</td>
-                  <td>{row.status}</td>
+          <div
+            className={styles.tableWrap}
+            role="region"
+            aria-labelledby={`own-output-comparison-${resultIndex}`}
+            tabIndex={0}
+          >
+            <table role="grid" aria-label={`${result.fileName} comparison`}>
+              <caption id={`own-output-comparison-${resultIndex}`}>{result.fileName} comparison</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t.report.commandCol}</th>
+                  <th scope="col">{t.report.labelCol}</th>
+                  <th scope="col">{t.report.ei7ValueCol}</th>
+                  <th scope="col">{t.report.epioraValueCol}</th>
+                  <th scope="col">{t.report.statusCol}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {result.rows.map((row, index) => (
+                  <tr key={`${row.command}:${row.label}:${index}`}>
+                    <td>{row.command}</td>
+                    <td>{row.label}</td>
+                    <td>{row.ei7Text}</td>
+                    <td>{row.epioraText}</td>
+                    <td>{t.report[row.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ))}
     </section>
