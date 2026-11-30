@@ -8,7 +8,6 @@ import styles from '../program/program.module.css';
 
 export function WorkingViewBar({
   state,
-  source,
   rowCount,
   busy,
   onUndo,
@@ -16,7 +15,6 @@ export function WorkingViewBar({
   onClose,
 }: {
   state: SessionState;
-  source: string;
   rowCount: number | null;
   busy: boolean;
   onUndo: () => void;
@@ -24,6 +22,7 @@ export function WorkingViewBar({
   onClose: () => void;
 }) {
   const steps = state.steps.length;
+  const source = `${state.source.name} v${state.source.version}`;
   return (
     <section className={styles.bar} aria-label={pt.workingView.title}>
       <div className={styles.barHeader}>

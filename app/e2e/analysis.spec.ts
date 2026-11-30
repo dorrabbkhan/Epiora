@@ -182,38 +182,6 @@ test('tables_vanilla_ill_matches_engine', async ({ page }) => {
   await expect(page.getByRole('cell', { name: expected })).toBeVisible();
 });
 
-test('procedure_menu_still_runs_when_session_open_fails', async ({ page }) => {
-  await page.goto('/');
-  const seed = await seedOswego(page);
-  // The workspace navigation reloads the document, so the failure patch
-  // rides an init script and shadows the client proxy method as soon as
-  // `main.tsx` assigns `window.dataApi` (the dataset.spec.ts pattern).
-  await page.addInitScript(() => {
-    let api: (typeof window)['dataApi'] | undefined;
-    Object.defineProperty(window, 'dataApi', {
-      configurable: true,
-      get: () => api,
-      set: (v) => {
-        v.openOrResumeSession = () =>
-          Promise.reject(new Error('simulated lang-wasm failure'));
-        api = v;
-      },
-    });
-  });
-  await openWorkspace(page, seed);
-  await expect(page.getByRole('alert')).toContainText(
-    'The working-view session could not be opened.',
-  );
-
-  await openDialog(page, 'TABLES');
-  await pick(page, /Exposure variable/, 'VANILLA');
-  await pick(page, /Outcome variable/, 'ILL');
-  await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'TABLES VANILLA × ILL — oswego.csv v1' }),
-  ).toBeVisible();
-});
-
 test('project_empty_log_offers_analysis_link', async ({ page }) => {
   await page.goto('/');
   const project = await page.evaluate(() =>

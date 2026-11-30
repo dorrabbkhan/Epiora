@@ -4,6 +4,7 @@
 // gets an axe pass here or through the shared a11y spec.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { FreqResult } from '@engine-types/FreqResult';
 import { expectNoA11yViolations } from './helpers/axe';
 import { importSample } from './helpers/legacy';
 
@@ -140,6 +141,20 @@ test('run_sample_program_matches_engine', async ({ page }) => {
     page.getByRole('heading', { name: 'FREQ ILL — oswego.csv v1' }),
   ).toBeVisible();
   await expect(page.getByText('1 recipe step')).toBeVisible();
+  // Counted directly from fixtures/data/oswego.csv: ILL = 1 on 46 of
+  // its 75 rows. SELECT ILL = 1 therefore leaves one category with a
+  // count and total of exactly 46; an unfiltered FREQ would be 29/46
+  // over a total of 75 and fail these assertions.
+  const runs = await page.evaluate(
+    (projectId) => window.dataApi.listRuns(projectId),
+    seed.projectId,
+  );
+  const result = runs.find((run) => run.procedure === 'freq')?.result as FreqResult | undefined;
+  const table = result?.tables[0];
+  expect(table?.labels).toEqual(['1']);
+  expect(table?.categories.map((category) => category.count)).toEqual([46]);
+  expect(table?.total).toBe(46);
+  expect(table?.missing).toBe(0);
 });
 
 test('unsupported_command_warned_in_editor_and_listed', async ({ page }) => {
@@ -252,8 +267,12 @@ test('read_switches_the_program_to_another_dataset', async ({ page }) => {
     return result;
   }, seed.projectId);
   await openWorkspace(page, seed);
+  const bar = page.getByRole('region', { name: 'Working view' });
+  await expect(bar).toContainText('oswego.csv v1');
   await runEditor(page, 'READ other\nFREQ ILL\n');
   await expect(page.getByRole('heading', { name: 'FREQ ILL — other v1' })).toBeVisible();
+  await expect(bar).toContainText('other v1');
+  await expect(bar).not.toContainText('oswego.csv v1');
   const runs = await page.evaluate(
     (projectId) => window.dataApi.listRuns(projectId),
     seed.projectId,

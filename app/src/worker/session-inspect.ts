@@ -5,7 +5,9 @@
 // rule.
 import { rpc } from './errors';
 import { lang } from './engines';
+import { stateOf } from './lang-state';
 import { gridPage } from './snapshot-codec';
+import { setExecution, writeFormProblem } from './program-actions';
 import {
   getSessionMem,
   hasSessionMem,
@@ -45,13 +47,7 @@ export async function openOrResumeSession(
   );
   if (existing !== undefined) {
     const state = hasSessionMem(existing.id)
-      ? {
-          sessionId: existing.id,
-          steps: [...getSessionMem(existing.id).steps],
-          recipeText: recipeTextOf(getSessionMem(existing.id)),
-          viewSha256: getSessionMem(existing.id).viewSha256,
-          recipeSha256: getSessionMem(existing.id).recipeSha256,
-        }
+      ? stateOf(existing.id, getSessionMem(existing.id), recipeTextOf(getSessionMem(existing.id)))
       : await resumeSession(store, existing.id);
     return {
       sessionId: existing.id,
@@ -67,13 +63,7 @@ export async function openOrResumeSession(
   const mem = getSessionMem(session.sessionId);
   return {
     ...session,
-    state: {
-      sessionId: session.sessionId,
-      steps: [...mem.steps],
-      recipeText: recipeTextOf(mem),
-      viewSha256: mem.viewSha256,
-      recipeSha256: mem.recipeSha256,
-    },
+    state: stateOf(session.sessionId, mem, recipeTextOf(mem)),
   };
 }
 
@@ -82,6 +72,7 @@ export async function openOrResumeSession(
 export async function checkProgram(
   text: string,
   programs: Record<string, string> = {},
+  currentDatasetName?: string,
 ): Promise<ProgramCheck> {
   const langWasm = await lang();
   try {
@@ -97,6 +88,18 @@ export async function checkProgram(
           command: String(u.command ?? u.text ?? ''),
           targetVersion: typeof u.target_version === 'string' ? u.target_version : null,
         });
+      }
+      const write = action.write as { line?: number; target?: unknown } | undefined;
+      const writeProblem = write === undefined
+        ? null
+        : writeFormProblem(write.target, currentDatasetName);
+      if (write !== undefined && writeProblem !== null) {
+        warnings.push({ line: Number(write.line ?? 0), command: writeProblem, targetVersion: null });
+      }
+      const manage = action.manage as { line?: number; command?: unknown } | undefined;
+      const set = manage === undefined ? null : setExecution(manage.command);
+      if (manage !== undefined && set?.kind === 'unsupported') {
+        warnings.push({ line: Number(manage.line ?? 0), command: set.detail, targetVersion: null });
       }
     }
     return { syntax: null, warnings };

@@ -47,6 +47,7 @@ export async function readSession(
     view: s.view,
     viewSha256: s.viewSha256,
     recipeSha256: s.recipeSha256,
+    settings: s.settings,
   };
   try {
     const entry = await loadEntry(store, target.id, version);
@@ -68,6 +69,7 @@ export async function readSession(
     s.view = prior.view;
     s.viewSha256 = prior.viewSha256;
     s.recipeSha256 = prior.recipeSha256;
+    s.settings = prior.settings;
     throw e;
   }
 }

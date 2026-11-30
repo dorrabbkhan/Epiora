@@ -59,6 +59,11 @@ describe('language session integration', () => {
     );
 
     expect(result.state.steps).toEqual([]);
+    expect(
+      (result.state as {
+        source?: { datasetId?: string; name?: string; version?: number };
+      }).source,
+    ).toMatchObject({ datasetId: second.datasetId, name: 'second', version: 1 });
     const run = events.find((event) => event.kind === 'run')?.run;
     expect(run?.datasetId).toBe(second.datasetId);
     expect(run?.version).toBe(1);
@@ -225,5 +230,100 @@ describe('language session integration', () => {
     expect(reopened.state.steps).not.toContain('DEFINE P = 42 PERMANENT');
     const thirdPage = await api.getSessionPage(reopened.sessionId, 0, 10);
     expect(thirdPage.columns.map((column) => column.name)).not.toContain('P');
+  });
+
+  it('set_missing_state_changes_program_freq_counts', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('p');
+    const imported = await importFile(
+      api,
+      project.id,
+      'missing.csv',
+      csv('ID,X\n1,0\n2,1\n3,\n4,1\n'),
+      KEY_ID,
+    );
+    const session = await api.openSession(project.id, imported.datasetId, 1);
+
+    // The four-row fixture has X = 0 once, X = 1 twice and one missing
+    // cell, so the engine's exact OFF/ON difference is a `(missing)`
+    // category with count 1 (the row total stays four in both runs).
+    const events: ProgramEvent[] = [];
+    const result = await api.runProgram(
+      session.sessionId,
+      'SET MISSING=OFF END-SET\nFREQ X\nSET MISSING=ON END-SET\nFREQ X\n',
+      (event) => events.push(event),
+    );
+
+    const freqRuns = events.filter((event) => event.kind === 'run').map((event) => event.run);
+    expect(freqRuns).toHaveLength(2);
+    const tables = freqRuns.map((run) => (run?.result as FreqResult).tables[0]);
+    expect(freqRuns[0]?.options).toMatchObject({ include_missing: false });
+    expect(tables[0]?.labels).toEqual(['0', '1']);
+    expect(tables[0]?.categories.map((category) => category.count)).toEqual([1, 2]);
+    expect(tables[0]?.total).toBe(4);
+    expect(tables[0]?.missing).toBe(1);
+    expect(freqRuns[1]?.options).toMatchObject({ include_missing: true });
+    expect(tables[1]?.labels).toEqual(['0', '1', '(missing)']);
+    expect(tables[1]?.categories.map((category) => category.count)).toEqual([1, 2, 1]);
+    expect(tables[1]?.total).toBe(4);
+    expect(tables[1]?.missing).toBe(1);
+    expect(
+      (result.state as { settings?: { include_missing?: boolean } }).settings?.include_missing,
+    ).toBe(true);
+
+    const warnings: ProgramEvent[] = [];
+    await api.runProgram(session.sessionId, 'SET PERCENTS=OFF END-SET\n', (event) =>
+      warnings.push(event),
+    );
+    expect(
+      warnings.filter((event) => event.kind === 'unsupported').map((event) => event.detail),
+    ).toContain('SET PERCENTS');
+  });
+
+  it('list_write_and_output_events_carry_results_and_write_form_warnings', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('p');
+    const imported = await importFile(
+      api,
+      project.id,
+      'outdata.csv',
+      csv('ID,X\n1,10\n2,20\n'),
+      KEY_ID,
+    );
+    const session = await api.openSession(project.id, imported.datasetId, 1);
+
+    const events: ProgramEvent[] = [];
+    await api.runProgram(
+      session.sessionId,
+      'DISPLAY RECIPE\nLIST ID X\nWRITE REPLACE "EPI7" outdata *\nWRITE APPEND "EPI7" outdata *\n',
+      (event) => events.push(event),
+    );
+
+    expect(events.find((event) => event.kind === 'note')?.detail).toBe('DISPLAY RECIPE');
+    const listEvent = events.find((event) => (event.kind as string) === 'list') as
+      | (ProgramEvent & {
+          list?: {
+            columns: string[];
+            rows: (string | null)[][];
+            totalRows: number;
+            shownRows: number;
+          };
+        })
+      | undefined;
+    expect(listEvent?.detail).toBe('LIST ID X');
+    expect(listEvent?.list).toMatchObject({
+      columns: ['ID', 'X'],
+      rows: [
+        ['1', '10'],
+        ['2', '20'],
+      ],
+      totalRows: 2,
+      shownRows: 2,
+    });
+    expect(
+      events.filter((event) => event.kind === 'unsupported').map((event) => event.detail),
+    ).toContain('WRITE APPEND');
+    const versions = await api.listVersions(imported.datasetId);
+    expect(versions.map((version) => version.version)).toEqual([1, 2]);
   });
 });

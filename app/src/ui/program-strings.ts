@@ -26,6 +26,8 @@ export const pt = {
     saved: 'Program saved.',
     warnings: 'Program warnings',
     unsupportedList: 'Unsupported commands',
+    output: 'Program output',
+    listRows: (shown: number, total: number) => `Showing first ${shown} of ${total} rows`,
     functionNotes:
       'YEARS and MONTHS count completed calendar units (31 January to 28 February is 0 months), and DAYS counts whole days. Runnable Epi Info rejects LOG; Epiora supports LOG as base-10 logarithm from implementation-source evidence.',
     syntaxPrefix: 'line',

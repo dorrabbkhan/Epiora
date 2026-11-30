@@ -191,5 +191,7 @@ pub fn replay_js(
         &JsValue::from_str("recipeSha256"),
         &JsValue::from_str(&recipe.sha256_hex()),
     );
+    let settings = to_json(&view.settings)?;
+    let _ = Reflect::set(&out, &JsValue::from_str("settings"), &settings);
     Ok(out.into())
 }

@@ -13,13 +13,14 @@ import {
   TextField,
 } from '../../components';
 import { dataApi } from '../../../worker/client';
-import type { Program } from '../../../worker/api';
+import type { Program, ProgramEvent } from '../../../worker/api';
 import { pt } from '../../program-strings';
 import { highlightLine } from './highlight';
 import styles from './program.module.css';
 
 export interface EditorRunResult {
   unsupported: string[];
+  output: ProgramEvent[];
 }
 
 export function ProgramEditor({
@@ -46,6 +47,7 @@ export function ProgramEditor({
     { line: number; command: string; targetVersion: string | null }[]
   >([]);
   const [ranUnsupported, setRanUnsupported] = useState<string[]>([]);
+  const [output, setOutput] = useState<ProgramEvent[]>([]);
   const [selection, setSelection] = useState('');
 
   useEffect(() => {
@@ -90,8 +92,10 @@ export function ProgramEditor({
     try {
       const result = await onRun(source);
       setRanUnsupported(result.unsupported);
+      setOutput(result.output);
     } catch (e) {
       setRanUnsupported([]);
+      setOutput([]);
       setStatus(e instanceof Error ? e.message : String(e));
     }
   }
@@ -207,6 +211,39 @@ export function ProgramEditor({
             </p>
           ))}
         </div>
+      )}
+      {output.length > 0 && (
+        <section className={styles.output} aria-label={pt.editor.output}>
+          <h2>{pt.editor.output}</h2>
+          {output.map((item, index) =>
+            item.kind === 'list' && item.list !== undefined ? (
+              <div key={`${item.line}:${index}`}>
+                <p>{pt.editor.listRows(item.list.shownRows, item.list.totalRows)}</p>
+                <table className={styles.listTable}>
+                  <caption>{item.detail}</caption>
+                  <thead>
+                    <tr>
+                      {item.list.columns.map((column) => (
+                        <th key={column} scope="col">{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {item.list.rows.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        {row.map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell ?? ''}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p key={`${item.line}:${index}`}>{item.detail}</p>
+            ),
+          )}
+        </section>
       )}
       {ranUnsupported.length > 0 && (
         <p className={styles.status} role="status">

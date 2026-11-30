@@ -7924,14 +7924,12 @@ Files outside the Files block modified or created by full path:
 - `app/src/worker/api-test-hooks.ts` — existing test-hook implementations moved out of `api.ts` unchanged in behavior so the expanded RPC surface stays under the file-size rule.
 - `app/src/worker/api.ts` — RPC surface for session resume/introspection, working-view pages, program document save/list, stored links and dialog procedures on working views.
 - `app/src/worker/client.ts` — typed main-thread wrappers for those RPCs.
-- `app/src/worker/lang-session.ts` — RUNPGM uses project program source; procedure options are canonical engine options; dialog procedures can run on the materialized working view; WRITE records the real materialized row count rather than the previous zero placeholder.
-- `app/src/worker/lang.ts` — exports the in-memory session existence/access helpers the resume introspector needs.
-- `app/e2e/analysis.spec.ts` — review-round regression coverage that FREQ/TABLES/MEANS remain usable when opening the language session fails.
-- `app/src/worker/integration.browser.test.ts` — review-round canonical-store coverage for WRITE's records/changes/imports rows, provenance and snapshot rebuild.
+- `app/src/worker/lang-session.ts` — RUNPGM uses project program source; procedure options are canonical engine options; dialog procedures can run on the materialized working view; program-run SET state, structured LIST output and supported/unsupported WRITE form dispatch are coordinated here.
+- `app/src/worker/lang.ts` — session state carries current source identity and replayed view settings, and exports the in-memory session existence/access helpers the resume introspector needs.
 - `app/src/worker/legacy-records.ts` — the existing canonical legacy writer now accepts caller-supplied provenance settings so WRITE can reuse it instead of duplicating the records/changes/imports write path.
 - `app/src/worker/session-inspect.ts` — parse/plan checking without execution, one-session-per-dataset/version resume, and working-view paging.
 - `app/src/worker/snapshot-codec.ts` — snapshot-v2 label-set decoding plus column label-set references for the labels/codes toggle.
-- `crates/epiora-lang-wasm/src/lib.rs` — exposes the crate's existing `plan_with` as `planProgramWithSource`; RUNPGM inlining and cycle detection stay in `epiora-lang` instead of being reimplemented in the app.
+- `crates/epiora-lang-wasm/src/lib.rs` — exposes the crate's existing `plan_with` as `planProgramWithSource` and returns replayed view settings with the replay result; RUNPGM inlining and cycle detection stay in `epiora-lang` instead of being reimplemented in the app.
 - `docs/decisions.md` — this entry.
 
 Two representation choices are deliberate. First, a planner `may_differ` condition is persisted as an explicit `* Epiora: may differ from Epi Info` comment line on the stored display command, following the existing `* Epiora:` command-comment convention; `ResultCard` shows the required badge from that line and no schema migration was added in an app task. Second, dialog procedures with no recipe keep the existing direct source-version run path (observably identical because the working view is then the source). Once a recipe exists they use `runSessionProcedure`, preserving exact dialog-only options such as TABLES levels while still producing a receipt-v4 working-view run.
@@ -7945,3 +7943,15 @@ Additional files outside the Files block in this round:
 - `app/src/worker/lang-permanent.ts` — PERMANENT DEFINE extraction/upsert shared by `applyCommand` and program runs.
 - `app/src/worker/integration-sessions.browser.test.ts` — session integration coverage, including the WRITE test moved out of `integration.browser.test.ts` so both files stay under the line guideline.
 - `app/src/ui/screens/analysis/relate-command.ts` and `app/src/ui/screens/analysis/relate-command.test.ts` — the RELATE command builder and its matching/ALL assertions.
+
+Review round 3 (2026-11-30): replayed result-affecting SET state crosses the wasm/worker boundary and is the default include-missing setting for program-run FREQ/TABLES/MEANS unless the program explicitly overrides it. Plain `SET MISSING`, `SET PROCESS` and `SET DELETED` execute through the existing recipe engine; display-only SET clauses remain output notes and unimplemented result-affecting SET clauses are explicit warnings. LIST is a structured output event rendered as a table with a row cap, DISPLAY/output notes render in program order, and only the plain replace WRITE form executes; APPEND, other targets, variable selections and other formats are warned and write nothing. The session state now carries the current post-READ source identity for the working-view bar.
+
+Additional files outside the Files block in this round:
+- `app/e2e/analysis-session.spec.ts` — the procedure-menu regression moved out of `analysis.spec.ts` so that file returns exactly to its main-branch length/content.
+- `app/e2e/program-output.spec.ts` — result-based DISPLAY/LIST/supported-WRITE/unsupported-WRITE coverage.
+- `app/src/worker/lang-state.ts` — shared session-state shape and source identity helper, kept out of the near-limit session modules.
+- `app/src/worker/lang-write.ts` — WRITE's canonical store/provenance implementation extracted so `lang-session.ts` can coordinate program actions without exceeding the line guideline.
+- `app/src/worker/program-actions.ts` — SET classification, WRITE form validation and structured LIST construction shared by execution and static editor checks.
+- `app/src/worker/lang-move.ts` — type-level adoption of the extended session state in the existing move-after-reimport path.
+- `crates/epiora-lang/src/pgm/parser/manage_stmt/set.rs` — parses the pinned `SET … END-SET` spelling as a SET clause by keeping the `END` terminator out of the scalar option value; no statistical result or fixture changes.
+- `crates/epiora-lang/tests/pgm/plan.rs` — parser regression coverage for `SET … END-SET` manage actions.

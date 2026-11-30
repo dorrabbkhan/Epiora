@@ -21,13 +21,17 @@ import type { DatasetLink } from '@engine-types/DatasetLink';
 import { lang } from './engines';
 import { rpc } from './errors';
 import { loadEntry } from './snapshots';
+import { defaultViewSettings, stateOf, type SessionState, type ViewSettings } from './lang-state';
 import { storePermanentDefine } from './lang-permanent';
+import type { ProgramListOutput } from './program-actions';
 import * as datasets from '../store/repo/datasets';
 import * as legacyRepo from '../store/repo/legacy';
 import * as sessionsRepo from '../store/repo/sessions';
 import * as versions from '../store/repo/versions';
 import type { RunRecord } from './api';
 import type { Store } from '../store/types';
+
+export type { SessionSource, SessionState, ViewSettings } from './lang-state';
 
 /** `openSession`'s return — enough for the UI to show the empty
  *  recipe and the source the commands will replay over. */
@@ -40,24 +44,17 @@ export interface Session {
   recipeText: string;
 }
 
-/** `applyCommand`/`undoLast`'s return — the recipe as the session
- *  keeps it plus the replayed view's stamp. */
-export interface SessionState {
-  sessionId: string;
-  steps: string[];
-  recipeText: string;
-  viewSha256: string;
-  recipeSha256: string;
-}
 
 /** One streamed `runProgram` event. */
 export interface ProgramEvent {
-  kind: 'action' | 'run' | 'note' | 'unsupported' | 'error';
+  kind: 'action' | 'run' | 'note' | 'unsupported' | 'error' | 'list';
   /** 1-based line the action came from. */
   line: number;
   /** The action's label (command text, procedure name, message). */
   detail: string;
   run?: RunRecord;
+  /** Structured rows for a LIST event. */
+  list?: ProgramListOutput;
 }
 
 /** `runProgram`'s return — the events produced plus the session's
@@ -89,6 +86,8 @@ export interface SessionMem {
   view: Uint8Array | null;
   viewSha256: string;
   recipeSha256: string;
+  /** SET state produced by the last replay. */
+  settings: ViewSettings;
 }
 
 export const sessionState = new Map<string, SessionMem>();
@@ -167,10 +166,12 @@ export async function replaySession(store: Store, s: SessionMem): Promise<void> 
     view: Uint8Array;
     viewSha256: string;
     recipeSha256: string;
+    settings: ViewSettings;
   };
   s.view = new Uint8Array(out.view);
   s.viewSha256 = out.viewSha256;
   s.recipeSha256 = out.recipeSha256;
+  s.settings = { ...out.settings };
 }
 
 export async function persistSession(store: Store, s: SessionMem, sessionId: string): Promise<void> {
@@ -216,6 +217,7 @@ export async function openSession(
     view: null,
     viewSha256: '',
     recipeSha256: '',
+    settings: defaultViewSettings(),
   };
   // PERMANENT-scope DEFINEs open every session's recipe.
   for (const pv of await sessionsRepo.permanentVars(store, projectId)) {
@@ -275,13 +277,7 @@ export async function applyCommand(
   }
   await storePermanentDefine(store, s, commandJson, canonical);
   await persistSession(store, s, sessionId);
-  return {
-    sessionId,
-    steps: [...s.steps],
-    recipeText: recipeTextOf(s),
-    viewSha256: s.viewSha256,
-    recipeSha256: s.recipeSha256,
-  };
+  return stateOf(sessionId, s, recipeTextOf(s));
 }
 
 export async function undoLast(store: Store, sessionId: string): Promise<SessionState> {
@@ -296,13 +292,7 @@ export async function undoLast(store: Store, sessionId: string): Promise<Session
     }
   }
   await persistSession(store, s, sessionId);
-  return {
-    sessionId,
-    steps: [...s.steps],
-    recipeText: recipeTextOf(s),
-    viewSha256: s.viewSha256,
-    recipeSha256: s.recipeSha256,
-  };
+  return stateOf(sessionId, s, recipeTextOf(s));
 }
 
 /** The project's stored `dataset_links` — `replaySession` keeps only
@@ -359,14 +349,9 @@ export async function resumeSession(store: Store, sessionId: string): Promise<Se
     view: null,
     viewSha256: '',
     recipeSha256: '',
+    settings: defaultViewSettings(),
   };
   sessionState.set(sessionId, s);
   await replaySession(store, s);
-  return {
-    sessionId,
-    steps: [...s.steps],
-    recipeText: recipeTextOf(s),
-    viewSha256: s.viewSha256,
-    recipeSha256: s.recipeSha256,
-  };
+  return stateOf(sessionId, s, recipeTextOf(s));
 }

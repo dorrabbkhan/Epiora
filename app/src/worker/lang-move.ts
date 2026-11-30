@@ -5,6 +5,7 @@
 // its old version.
 
 import { lang } from './engines';
+import { defaultViewSettings, stateOf } from './lang-state';
 import { loadEntry } from './snapshots';
 import * as datasets from '../store/repo/datasets';
 import * as sessionsRepo from '../store/repo/sessions';
@@ -72,6 +73,7 @@ export async function moveSessionsToCurrent(
       view: null,
       viewSha256: '',
       recipeSha256: '',
+      settings: existing?.settings ?? defaultViewSettings(),
     };
     await replaySession(store, mem);
     pending.push({ row, mem, dataset: d });
@@ -85,13 +87,7 @@ export async function moveSessionsToCurrent(
       datasetId: mem.datasetId,
       fromVersion: row.sourceVersion,
       toVersion: mem.sourceVersion,
-      state: {
-        sessionId: row.id,
-        steps: [...mem.steps],
-        recipeText: recipeTextOf(mem),
-        viewSha256: mem.viewSha256,
-        recipeSha256: mem.recipeSha256,
-      },
+      state: stateOf(row.id, mem, recipeTextOf(mem)),
     });
   }
   return moved;

@@ -13,7 +13,7 @@ import type { TablesOptions } from '@engine-types/TablesOptions';
 import { useDatasets, useRuns, useVersions } from '../queries';
 import { dataApi } from '../../worker/client';
 import { RpcError } from '../../worker/errors';
-import type { RunRecord, Session, SessionState } from '../../worker/api';
+import type { ProgramEvent, RunRecord, Session, SessionState } from '../../worker/api';
 import { EmptyState } from '../screens/EmptyState';
 import { DatasetPicker } from '../screens/analysis/DatasetPicker';
 import { FreqDialog } from '../screens/analysis/FreqDialog';
@@ -136,10 +136,13 @@ export function AnalysisScreen({ project }: { project: string }) {
   };
 
   const runProgramText = async (text: string): Promise<EditorRunResult> => {
-    if (session === null || text.trim() === '') return { unsupported: [] };
+    if (session === null || text.trim() === '') return { unsupported: [], output: [] };
     setSessionBusy(true);
     try {
-      const run = await dataApi.runProgram(session.sessionId, text, () => {});
+      const output: ProgramEvent[] = [];
+      const run = await dataApi.runProgram(session.sessionId, text, (event) => {
+        if (event.kind === 'note' || event.kind === 'list') output.push(event);
+      });
       await refreshSession(run.state);
       void qc.invalidateQueries({ queryKey: ['runs', project] });
       return {
@@ -148,6 +151,7 @@ export function AnalysisScreen({ project }: { project: string }) {
             run.events.filter((e) => e.kind === 'unsupported').map((e) => e.detail),
           ),
         ],
+        output,
       };
     } finally {
       setSessionBusy(false);
@@ -246,7 +250,6 @@ export function AnalysisScreen({ project }: { project: string }) {
               {sessionState !== null && (
                 <WorkingViewBar
                   state={sessionState}
-                  source={`${dataset?.name ?? session?.datasetId ?? 'dataset'} v${session?.sourceVersion ?? versionNumber}`}
                   rowCount={rowCount}
                   busy={sessionBusy}
                   onUndo={() => void undoLast()}

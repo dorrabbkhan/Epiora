@@ -7,26 +7,24 @@
 // WRITE writes the view as a new dataset version. Session state
 // lives in `./lang`.
 
-import { engine, importer, lang } from './engines';
-import { rpc } from './errors';
+import { engine, lang } from './engines';
 import { gridPage } from './snapshot-codec';
-import { writeLegacyVersion } from './legacy-records';
 import {
   getSessionMem,
   persistSession,
   recipeTextOf,
   replaySession,
-  type DatasetVersion,
   type ProgramEvent,
   type ProgramRun,
   type SessionMem,
 } from './lang';
+import { stateOf } from './lang-state';
 import { readSession } from './lang-read';
+import { writeSessionTo } from './lang-write';
 import { storePermanentDefine } from './lang-permanent';
-import * as datasets from '../store/repo/datasets';
+import { listOutput, setExecution, writeFormProblem } from './program-actions';
 import * as legacy from '../store/repo/legacy';
 import * as projects from '../store/repo/projects';
-import * as records from '../store/repo/records';
 import * as runs from '../store/repo/runs';
 import type { ProcOutput } from '@engine-types/ProcOutput';
 import type { RunRecord } from './api';
@@ -47,7 +45,7 @@ interface ActionJson {
     may_differ?: boolean;
   };
   read?: { line?: number; target?: { name?: string } };
-  write?: { line?: number };
+  write?: { line?: number; target?: unknown };
   list?: { line?: number; vars?: string[] };
   unsupported?: { line: number; text?: string; command?: string; target_version?: string | null };
   note?: { line: number; text: string };
@@ -86,6 +84,15 @@ export async function runProgram(
       0;
     if (a.manage !== undefined) {
       const canonical = langWasm.printCommand(a.manage.command);
+      const set = setExecution(a.manage.command);
+      if (set?.kind === 'unsupported') {
+        emit({ kind: 'unsupported', line, detail: set.detail });
+        continue;
+      }
+      if (set?.kind === 'note') {
+        emit({ kind: 'note', line, detail: canonical });
+        continue;
+      }
       const prior = s.steps;
       // `CANCEL READ` closes the working view and discards the
       // recipe — the steps clear, the command is never stored
@@ -110,8 +117,22 @@ export async function runProgram(
       );
       emit({ kind: 'run', line, detail: a.procedure.name, run });
     } else if (a.write !== undefined) {
-      await writeSessionTo(store, s);
-      emit({ kind: 'action', line, detail: 'WRITE' });
+      const problem = writeFormProblem(a.write.target, s.datasetName);
+      if (problem !== null) {
+        emit({ kind: 'unsupported', line, detail: problem });
+      } else {
+        await writeSessionTo(store, s);
+        emit({ kind: 'action', line, detail: 'WRITE' });
+      }
+    } else if (a.list !== undefined) {
+      if (s.view === null) await replaySession(store, s);
+      const vars = a.list.vars ?? [];
+      emit({
+        kind: 'list',
+        line,
+        detail: ['LIST', ...vars].join(' '),
+        list: listOutput(s.view!, vars),
+      });
     } else if (a.unsupported !== undefined) {
       emit({
         kind: 'unsupported',
@@ -131,13 +152,7 @@ export async function runProgram(
   await persistSession(store, s, sessionId);
   return {
     events,
-    state: {
-      sessionId,
-      steps: [...s.steps],
-      recipeText: recipeTextOf(s),
-      viewSha256: s.viewSha256,
-      recipeSha256: s.recipeSha256,
-    },
+    state: stateOf(sessionId, s, recipeTextOf(s)),
   };
 }
 
@@ -247,7 +262,7 @@ async function runProcedure(
     });
   };
   let stratify: string[] = [];
-  let includeMissing = false;
+  let includeMissing = s.settings.include_missing;
   for (const [key, value] of Object.entries(raw)) {
     if (key === 'STRATAVAR') {
       const names = optionNames(value);
@@ -315,82 +330,4 @@ export async function runSessionProcedure(
   return runProcedureOnView(store, s, procedure, options, false);
 }
 
-/** The record key a WRITE can honestly carry into the canonical
- *  records table: the dataset's key column while it still exists and
- *  is usable in the materialized view, otherwise row position. */
-async function writeKeyColumn(view: Uint8Array, datasetKey: string): Promise<string> {
-  let column: string | null = null;
-  try {
-    const parsed = JSON.parse(datasetKey) as unknown;
-    if (typeof parsed === 'object' && parsed !== null && 'column' in parsed) {
-      const name = (parsed as { column?: { name?: unknown } }).column?.name;
-      column = typeof name === 'string' ? name : null;
-    }
-  } catch {
-    column = null;
-  }
-  if (column === null) return '';
-  const imp = await importer();
-  try {
-    const probe = imp.snapshotRecords(view, column);
-    probe.free();
-    return column;
-  } catch {
-    return '';
-  }
-}
-
-/** `WRITE`'s store step: the materialized working view becomes a new
- *  version of the session's dataset through the same canonical
- *  records/changes/imports path every import uses. The rewrite clears
- *  the prior current-record rows inside the same transaction; every
- *  materialized row is then written as this version's canonical state.
- *  The version's `imports.settings` row is the provenance record —
- *  source stamp, canonical recipe text and both hashes. */
-async function writeSessionTo(store: Store, s: SessionMem): Promise<DatasetVersion> {
-  if (s.view === null) {
-    await replaySession(store, s);
-  }
-  const view = s.view!;
-  const d = await datasets.get(store, s.datasetId);
-  if (d === null) throw rpc('not_found', `dataset ${s.datasetId} does not exist`);
-  const version = d.currentVersion + 1;
-  const now = new Date().toISOString();
-  const keyColumn = await writeKeyColumn(view, d.key);
-  const key = keyColumn === '' ? 'row_position' : { column: { name: keyColumn } };
-  const recipeText = recipeTextOf(s);
-  const provenance = {
-    source: 'working_view',
-    key,
-    source_dataset: { id: s.datasetId, version: s.sourceVersion, sha256: s.sourceSha256 },
-    recipe_text: recipeText,
-    recipe_sha256: s.recipeSha256,
-    view_sha256: s.viewSha256,
-  };
-  await store.transaction(async (tx) => {
-    await records.clearAll(tx, s.datasetId);
-    await writeLegacyVersion({
-      tx,
-      datasetId: s.datasetId,
-      version,
-      now,
-      sourceName: s.datasetName,
-      sourceSha256: s.viewSha256,
-      snapshot: view,
-      rowCount: gridPage(view, 0, 0).total,
-      contentHash: s.viewSha256,
-      keyColumn,
-      diff: null,
-      settings: { source: 'working_view', key },
-      importSettingsJson: JSON.stringify(provenance),
-      checkCancel: async () => {},
-    });
-  });
-  return { datasetId: s.datasetId, version, contentHash: s.viewSha256 };
-}
-
-/** `writeSession(sessionId)` — the RPC surface for `runProgram`'s
- *  internal `writeSessionTo`. */
-export async function writeSession(store: Store, sessionId: string): Promise<DatasetVersion> {
-  return writeSessionTo(store, getSessionMem(sessionId));
-}
+export { writeSession } from './lang-write';
