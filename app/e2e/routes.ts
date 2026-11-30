@@ -11,4 +11,5 @@ export const ROUTES = [
   '/calc/guide',
   '/calc/two_by_two',
   '/validation',
+  '/register',
 ] as const;

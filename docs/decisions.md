@@ -7998,3 +7998,71 @@ Additional files outside the Files block in this round:
 - `app/src/ui/screens/label-display.ts` — forward/reverse label mapping kept out of the near-limit virtualized grid file.
 
 Already-accounted files outside the Files block modified for the same fix: `app/src/ui/screens/analysis/CleaningShell.tsx` (conditional dialog fields and print-before-apply flow), `app/src/ui/screens/analysis/relate-command.ts` and its test (RELATE command object), `app/src/worker/api.ts` and `app/src/worker/client.ts` (`parseExpression`/`printCommand` RPC plumbing), `app/src/worker/contract.test.ts` (RPC/mocked-binding contract), and `crates/epiora-lang-wasm/src/lib.rs` (type-conversion-only export of the crate's existing `parse_expr`).
+
+### v1.1 Task 17 — migration report implementation surface (2026-11-30)
+
+Decision: The migration report treats the stored `migration_reports` row as the authoritative import-entry list and reconstructs the report's per-view import facts (record counts, field names, legacy types and Epiora types) from the canonical committed dataset versions/snapshots. Saved-program support inventory comes from lang-wasm's exact planner actions (`planProgramWithSource`), with the existing `checkProgram` warnings marking affected lines unsupported; it is not a lexical approximation. Own-output comparison matches procedure runs by normalized command line and applies the same owner-approved Epi Info 7 comparison adjustments already used by the Rust corpus comparator: `risk.difference` engine proportions are compared against Epi Info's printed percentages, and Z-based Wald/Mantel–Haenszel interval bounds are rescaled from `qnorm(0.975)` to Epi Info's 1.96 before applying `ei7_display` equality. The app bundles `fixtures/ei7/labels.json` unchanged as the label→statistic map; the fixture itself is not modified.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `app/e2e/report.spec.ts`
+- `app/src/legacy/report/MigrationReport.tsx`
+- `app/src/legacy/report/OwnOutput.tsx`
+- `app/src/legacy/report/ei7-parse.test.ts`
+- `app/src/legacy/report/ei7-parse.ts`
+- `app/src/legacy/report/report-html.ts`
+- `app/src/ui/router.tsx`
+- `app/src/ui/routes/project.tsx`
+- `app/src/ui/routes/register.tsx`
+- `app/src/ui/routes/validation.tsx`
+- `app/src/ui/report-strings.ts`
+- `app/src/ui/strings.ts`
+- `app/src/worker/api-types.ts`
+- `app/src/worker/api-legacy.ts`
+- `app/src/worker/api.ts`
+- `app/src/worker/client.ts`
+- `app/src/worker/contract.test.ts`
+- `app/src/worker/session-inspect.ts`
+- `docs/decisions.md`
+
+Files outside the Files block modified or created by full path:
+- `app/src/legacy/report/ei7-parse.test.ts` — Step 1 names this parser-parity test, although the Files block omits it.
+- `app/src/ui/routes/validation.tsx` — the task requires `/register` to be linked from `/validation`; the Files block names neither a validation-screen edit nor another navigation surface.
+- `app/src/ui/report-strings.ts` — report/register strings split out of `strings.ts`, following the Task 16 error/program string split, so no strings file crosses the 400-line rule.
+- `app/src/worker/api-types.ts` — shared API surface types split out of `api.ts` so the expanded RPC surface stays within the file-size rule.
+- `app/src/worker/api-legacy.ts` — exposes the stored latest migration report and committed snapshot column metadata the report needs; no pre-existing client RPC made either available.
+- `app/src/worker/api.ts` — exposes lang-wasm `register()` for `/register` and exact `planProgramWithSource` actions for program support inventory.
+- `app/src/worker/client.ts` — typed main-thread wrappers for those RPCs.
+- `app/src/worker/session-inspect.ts` — houses the non-executing planner-action introspection beside the existing `checkProgram` implementation.
+- `app/src/worker/contract.test.ts` — the lang-wasm mock gains the already-generated `planProgramWithSource` binding used by the new RPC.
+- `docs/decisions.md` — this entry.
+
+Review round 1 (2026-11-30): the TypeScript EI7 parser treats zero-width/empty stat tables as empty instead of reproducing the owner-owned `parse.mjs` crash; own-output parsing isolates per-file failures, repeated command sections pair only by occurrence when the section/run counts are unambiguous, FREQ comparison applies the documented EI7 display mapping, and comparison statuses are key enums rendered through the centralized report strings. The register/report tables use the existing focusable horizontal-scroll wrapper pattern, and `/register` plus the seeded migration-report state are under the a11y/viewport checks.
+
+Additional files outside the Files block modified or created in this round:
+- `app/e2e/routes.ts` — `/register` joins the shared a11y and viewport route matrix.
+- `app/e2e/a11y.spec.ts` — the seeded legacy project state covers the migration-report route with axe.
+- `app/e2e/viewport.spec.ts` — the same seeded report state is checked at 320px and 200% zoom.
+- `app/src/legacy/legacy.module.css` — removes the non-focusable section-level horizontal overflow; the existing `tableWrap` owns table overflow.
+- `app/src/legacy/report/OwnOutput.test.ts` — occurrence-matching, count-mismatch and missing-only FREQ display-mapping regression coverage.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/ui/report-strings.ts` also gains the centralized `Program` column label used by both report renderers.
+
+Review round 2 (2026-11-30): the `/register` grouping sections and the report's Programs grouping section no longer duplicate the table-scroll landmarks with the same accessible names. Legacy preview and re-import tables scroll inside focusable wrappers instead of widening the page. The migration report pins each view's record count and field list to the latest `imports` row whose provenance is `source = "legacy"`; ordinary working-view `WRITE` versions use `source = "working_view"` and therefore cannot replace the imported facts.
+
+Additional files outside the Files block modified or created in this round:
+- `app/src/legacy/LegacyTable.tsx` — shared keyboard-focusable horizontal-scroll wrapper for the legacy preview/re-import tables.
+- `app/src/legacy/LegacyPreview.tsx` — wraps every preview table, including the migration-entry table that produced the 320px page overflow.
+- `app/src/legacy/ReimportDialog.tsx` — wraps the re-import diff table in the same focusable scroll region.
+- `app/src/store/repo/imports.ts` — read-only project import listing used to resolve the legacy-imported version per dataset.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/worker/api-legacy.ts`, `app/src/worker/client.ts` and `app/src/worker/contract.test.ts` gain the narrow `listLegacyImportVersions` RPC; already-accounted `app/src/legacy/legacy.module.css` constrains the wrapper's width; `app/e2e/report.spec.ts` gains the working-view-write regression test.
+
+Review round 3 (2026-11-30): per the owner's explicit approval on PR #130 ("owner chose option A on PR #130"), `fixtures/ei7/parse.mjs` gains exactly the approved one-line empty-rows guard `rows.length ? Math.max(...rows.map(r => r.reduce((a, c) => a + c.span, 0))) : 0`, so a zero-row stat table parses as empty instead of throwing `Invalid array length`. Before editing, `parse.mjs` was run over every committed `fixtures/ei7/**/*.html`; after the guard, the outputs of the seven files that had previously parsed were byte-identical, and `fixtures/ei7/v11/select_sort.html` newly parsed. The TypeScript port already matched that empty-table behavior, so its parity test now asserts plain `toEqual` agreement with `parseHtml(...).outputs` for every fixture, including `select_sort.html`.
+
+Additional files outside the Files block modified or created in this round:
+- `fixtures/ei7/parse.mjs` — the owner-approved one-line guard recorded above.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/legacy/report/ei7-parse.test.ts` removes the former known-crash exception list and asserts whole-fixture parser agreement.

@@ -30,7 +30,6 @@
 
 .section {
   margin-block-start: var(--space-6);
-  overflow-x: auto;
 }
 
 .schemaNote {
@@ -40,4 +39,6 @@
 
 .tableWrap {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
 }

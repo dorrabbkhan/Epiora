@@ -133,6 +133,15 @@ export async function checkProgram(
   }
 }
 
+/** The exact planned actions for `text`, resolving project `RUNPGM`s
+ *  through `programs`; no program state is executed or changed. */
+export async function planProgramActions(
+  text: string,
+  programs: Record<string, string> = {},
+): Promise<unknown[]> {
+  return (await lang()).planProgramWithSource(text, programs) as unknown[];
+}
+
 /** Page the materialized working view for the working-view bar. */
 export function sessionPage(sessionId: string, offset: number, limit: number) {
   const s = getSessionMem(sessionId);

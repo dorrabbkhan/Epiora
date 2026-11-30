@@ -1,6 +1,7 @@
 // All UI strings live here (spec §9.3: one English module, no i18n
 // framework yet).
 import { errorStrings } from './error-strings';
+import { reportStrings } from './report-strings';
 
 export const t = {
   appName: 'Epiora',
@@ -357,6 +358,7 @@ export const t = {
     error: 'The validation data could not be loaded.',
     explainLink: "See this statistic's validation entry",
   },
+  ...reportStrings,
   // Assumption notes under result tables (v1.0 plan Task 23, spec
   // §6.1) — shared by the calculator and Analysis surfaces.
   notes: {
