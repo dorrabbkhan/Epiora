@@ -33,6 +33,19 @@ export interface ProgramCheck {
   warnings: ProgramWarning[];
 }
 
+export async function parseCommand(text: string): Promise<unknown> {
+  const langWasm = await lang();
+  const program = langWasm.parseProgram(text) as { statements: { node: unknown }[] };
+  if (program.statements.length !== 1) {
+    throw rpc('internal_error', 'parseCommand takes exactly one command');
+  }
+  const node = program.statements[0]!.node as { manage?: unknown };
+  if (node.manage === undefined) {
+    throw rpc('internal_error', 'parseCommand expects a cleaning command');
+  }
+  return node.manage;
+}
+
 /** Open the matching persisted session when one exists, else start a
  *  fresh one. The Analysis workspace has one session per
  *  dataset/version, which is what makes reload restoration cheap. */

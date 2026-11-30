@@ -81,7 +81,8 @@ export const pt = {
     relateAll: 'All rows (ALL)',
     deleteNote:
       'On a plain table without RecStatus, DELETE cannot be undone in this session and UNDELETE restores nothing.',
-    recodeNote: 'Ranges include both ends. OTHERWISE catches every remaining value.',
+    recodeNote:
+      'Ranges include both ends. ELSE catches only values no rule matched; missing values stay missing, ELSE or not.',
   },
   data: {
     linkedDatasets: 'Linked datasets',

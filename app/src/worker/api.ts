@@ -188,6 +188,7 @@ export interface DataApi extends LegacyDataApi {
   ): Promise<import('../store/repo/legacy').Program>;
   listDatasetLinks(projectId: string): Promise<import('../store/repo/legacy').DatasetLink[]>;
   parseExpression(text: string): Promise<unknown>;
+  parseCommand(text: string): Promise<unknown>;
   printCommand(command: unknown): Promise<string>;
   applyCommand(sessionId: string, commandText: string): Promise<SessionState>;
   undoLast(sessionId: string): Promise<SessionState>;
@@ -354,6 +355,7 @@ export const api: DataApi = {
   ),
   listDatasetLinks: wire((projectId) => withStore((s) => legacyRepo.links(s, projectId))),
   parseExpression: wire(async (text) => (await lang()).parseExpr(text)),
+  parseCommand: wire((text) => sessionInspect.parseCommand(text)),
   printCommand: wire(async (command) => (await lang()).printCommand(command)),
   applyCommand: wire((sessionId, commandText) =>
     withStore((s) => langWorker.applyCommand(s, sessionId, commandText)),

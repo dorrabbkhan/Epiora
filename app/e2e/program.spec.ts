@@ -107,7 +107,6 @@ async function typeInto(page: Page, label: string, text: string): Promise<void> 
   await typeKeyboardText(page, text);
 }
 
-
 /** One program run reached and submitted entirely by keyboard traversal. */
 async function runEditorKeyboard(page: Page, text: string): Promise<void> {
   const editor = page.getByRole('textbox', { name: 'Program', exact: true });
@@ -171,18 +170,36 @@ test('recode_dialog_writes_command_and_updates_view', async ({ page }) => {
   const seed = await seedOswego(page);
   await openWorkspace(page, seed);
   await openCommandDialogKeyboard(page, 'RECODE');
-  await expect(page.getByText('Ranges include both ends.')).toBeVisible();
+  await expect(page.getByText('Ranges include both ends. ELSE catches only values no rule matched; missing values stay missing, ELSE or not.')).toBeVisible();
   // Keyboard-only path: every field and Apply are reached by focus
   // traversal, asserted focused, then used through key presses only.
   await typeInto(page, 'Source variable', 'AGE');
   await typeInto(page, 'Target variable', 'AGEGRP');
-  await typeInto(page, 'Rules', 'LOVALUE - 64 = 1\n65 - HIVALUE = 2');
+  await typeInto(page, 'Rules', 'LOVALUE - 64 = 1\n65 - HIVALUE = 2\nELSE = 9');
   const apply = page.getByRole('button', { name: 'Apply', exact: true });
   await tabTo(page, apply);
   await page.keyboard.press('Enter');
   const editor = page.getByRole('textbox', { name: 'Program', exact: true });
-  await expect(editor).toHaveValue(/RECODE AGE TO AGEGRP/);
+  await expect(editor).toHaveValue('RECODE AGE TO AGEGRP\nLOVALUE - 64 = 1\n65 - HIVALUE = 2\nELSE = 9\nEND');
   await expect(page.getByText('1 recipe step')).toBeVisible();
+});
+
+test('sort_dialog_writes_canonical_commands_and_updates_view', async ({ page }) => {
+  const seed = await seedOswego(page);
+  await openWorkspace(page, seed);
+  const editor = page.getByRole('textbox', { name: 'Program', exact: true });
+  const applySort = async (order: string) => {
+    await openCommandDialog(page, 'SORT');
+    await page.getByLabel('Variables').fill('AGE');
+    await page.getByLabel('Order').fill(order);
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'SORT', exact: true })).toHaveCount(0);
+  };
+  await applySort('ascending');
+  await expect(editor).toHaveValue('SORT AGE');
+  await applySort('descending');
+  await expect(editor).toHaveValue('SORT AGE\nSORT AGE DESCENDING');
+  await expect(page.getByText('2 recipe steps')).toBeVisible();
 });
 
 test('undo_last_step', async ({ page }) => {

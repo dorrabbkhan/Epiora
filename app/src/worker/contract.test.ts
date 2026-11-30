@@ -281,6 +281,7 @@ describe('worker RPC contract', () => {
       'moveSessionsToCurrent',
       'openSession',
       'parseExpression',
+      'parseCommand',
       'printCommand',
       'applyCommand',
       'undoLast',

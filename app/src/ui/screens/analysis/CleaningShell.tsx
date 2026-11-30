@@ -32,20 +32,13 @@ export interface CleaningField {
 }
 
 export type ParseExpression = (text: string) => Promise<unknown>;
+export type ParseCommand = (text: string) => Promise<unknown>;
 export type CommandObject = Record<string, unknown>;
 export type CommandBuilder = (
   values: Record<string, string>,
   parseExpression: ParseExpression,
+  parseCommand: ParseCommand,
 ) => CommandObject | Promise<CommandObject>;
-
-const RAW_COMMAND = '__epioraRawCommand';
-
-/** Explicit temporary escape hatch for dialogs whose free-text grammar is
- *  not cheap to structure (SORT's key list and RECODE's rules); every
- *  other dialog returns the engine command object `printCommand` consumes. */
-export function rawCommand(text: string): CommandObject {
-  return { [RAW_COMMAND]: text };
-}
 
 export interface CleaningCheckbox {
   key: string;
@@ -103,10 +96,12 @@ export function CleaningShell({
     setBusy(true);
     setError(null);
     try {
-      const built = await buildCommand(values, (text) => dataApi.parseExpression(text));
-      const raw = built[RAW_COMMAND];
-      const command = typeof raw === 'string' ? raw : await dataApi.printCommand(built);
-      await apply(command);
+      const built = await buildCommand(
+        values,
+        (text) => dataApi.parseExpression(text),
+        (text) => dataApi.parseCommand(text),
+      );
+      await apply(await dataApi.printCommand(built));
       setValues(defaults());
       onOpenChange(false);
     } catch (e) {
