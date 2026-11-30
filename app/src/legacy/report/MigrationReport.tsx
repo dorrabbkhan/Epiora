@@ -133,23 +133,26 @@ function validationSections(
 async function loadReport(projectId: string): Promise<MigrationReportData & { programsRaw: Program[] }> {
   const legacy = await dataApi.getLegacyProject(projectId);
   if (legacy === null) throw new Error(t.report.notLegacy);
-  const [stored, datasets, programs, validation] = await Promise.all([
+  const [stored, datasets, programs, validation, legacyVersions] = await Promise.all([
     dataApi.getMigrationReport(projectId),
     dataApi.listDatasets(projectId),
     dataApi.listPrograms(projectId),
     loadValidationData(),
+    dataApi.listLegacyImportVersions(projectId),
   ]);
   const entries = JSON.parse(stored?.json ?? '[]') as MigrationReportData['entries'];
+  const importedVersions = new Map(legacyVersions.map((v) => [v.datasetId, v.version]));
   const views = [] as MigrationReportData['views'];
   for (const dataset of datasets) {
-    if (dataset.currentVersion === 0) continue;
+    const version = importedVersions.get(dataset.id);
+    if (version === undefined) continue;
     const [versions, columns] = await Promise.all([
       dataApi.listVersions(dataset.id),
-      dataApi.getVersionColumns(dataset.id, dataset.currentVersion),
+      dataApi.getVersionColumns(dataset.id, version),
     ]);
     views.push({
       name: dataset.name,
-      records: versions.find((v) => v.version === dataset.currentVersion)?.rowCount ?? 0,
+      records: versions.find((v) => v.version === version)?.rowCount ?? 0,
       fields: columns.map((c) => ({
         name: c.name,
         legacyType: c.legacyType ?? t.register.notAvailable,
@@ -275,7 +278,7 @@ export function MigrationReport({ projectId }: { projectId: string }) {
           rows={data.entries.map((e) => [e.kind, e.item, e.reason])}
         />
       </section>
-      <section className={styles.section} aria-label={t.report.programs}>
+      <section className={styles.section}>
         <h2>{t.report.programs}</h2>
         <PlainTable
           label={t.report.programs}

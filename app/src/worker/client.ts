@@ -64,6 +64,7 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     inspectLegacySqlServer: (tables) => call(r.inspectLegacySqlServer(tables)),
     getLegacyProject: (projectId) => call(r.getLegacyProject(projectId)),
     getMigrationReport: (projectId) => call(r.getMigrationReport(projectId)),
+    listLegacyImportVersions: (projectId) => call(r.listLegacyImportVersions(projectId)),
     getVersionColumns: (datasetId, version) => call(r.getVersionColumns(datasetId, version)),
     beginLegacyImport: (previewId) => call(r.beginLegacyImport(previewId)),
     commitLegacy: (previewId, onProgress) =>

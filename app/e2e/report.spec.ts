@@ -41,6 +41,40 @@ test('report_lists_every_report_entry', async ({ page }) => {
   await expect(fields.getByRole('row', { name: /ILL/ }).first()).toContainText('boolean');
 });
 
+test('report_import_facts_stay_pinned_after_working_view_write', async ({ page }) => {
+  test.setTimeout(120_000);
+  const projectId = await openReport(page);
+  const heading = page.getByRole('heading', { name: /Oswego — 75 records/ });
+  await expect(heading).toBeVisible();
+  const fields = page.getByRole('grid', { name: 'Oswego fields' });
+  const importedRows = await fields.locator('tbody tr').allTextContents();
+
+  const written = await page.evaluate(async (pid) => {
+    const api = window.dataApi;
+    const oswego = (await api.listDatasets(pid)).find((d) => d.name === 'Oswego')!;
+    const session = await api.openSession(pid, oswego.id, oswego.currentVersion);
+    await api.applyCommand(session.sessionId, 'DEFINE PINNED_EXTRA = 1');
+    await api.applyCommand(session.sessionId, 'SELECT ILL = 1');
+    const version = await api.writeSession(session.sessionId);
+    const pageData = await api.getVersionPage(oswego.id, version.version, 0, 0);
+    return {
+      version: version.version,
+      total: pageData.total,
+      columns: pageData.columns.map((column) => column.name),
+    };
+  }, projectId);
+  expect(written.version).toBe(2);
+  expect(written.total).not.toBe(75);
+  expect(written.columns).toContain('PINNED_EXTRA');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Migration report' })).toBeVisible();
+  await expect(heading).toBeVisible();
+  const pinnedFields = page.getByRole('grid', { name: 'Oswego fields' });
+  await expect(pinnedFields).not.toContainText('PINNED_EXTRA');
+  expect(await pinnedFields.locator('tbody tr').allTextContents()).toEqual(importedRows);
+});
+
 test('report_links_validation_entries', async ({ page }) => {
   test.setTimeout(120_000);
   const projectId = await openReport(page);

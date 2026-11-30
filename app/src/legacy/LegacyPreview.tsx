@@ -12,10 +12,10 @@ import {
   Column,
   ProgressBar,
   Row,
-  Table,
   TableBody,
   TableHeader,
 } from '../ui/components';
+import { LegacyTable } from './LegacyTable';
 import { dataApi } from '../worker/client';
 import { RpcError } from '../worker/errors';
 import type { ImportProgress } from '../worker/api';
@@ -50,24 +50,22 @@ function FieldsTable({ view }: { view: Project['views'][number] }) {
   return (
     <section className={styles.section}>
       <h3>{label}</h3>
-      <div className={styles.tableWrap}>
-        <Table caption={label} aria-label={label}>
-          <TableHeader>
-            <Column isRowHeader>{legacyT.headers.field}</Column>
-            <Column>{legacyT.headers.legacyType}</Column>
-            <Column>{legacyT.headers.epioraType}</Column>
-          </TableHeader>
-          <TableBody items={rows}>
-            {(field) => (
-              <Row id={field.id}>
-                <Cell>{field.name}</Cell>
-                <Cell>{field.legacyType ?? '—'}</Cell>
-                <Cell>{field.type}</Cell>
-              </Row>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <LegacyTable label={label}>
+        <TableHeader>
+          <Column isRowHeader>{legacyT.headers.field}</Column>
+          <Column>{legacyT.headers.legacyType}</Column>
+          <Column>{legacyT.headers.epioraType}</Column>
+        </TableHeader>
+        <TableBody items={rows}>
+          {(field) => (
+            <Row id={field.id}>
+              <Cell>{field.name}</Cell>
+              <Cell>{field.legacyType ?? '—'}</Cell>
+              <Cell>{field.type}</Cell>
+            </Row>
+          )}
+        </TableBody>
+      </LegacyTable>
     </section>
   );
 }
@@ -169,7 +167,7 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
 
       <section className={styles.section}>
         <h2>{legacyT.views}</h2>
-        <Table caption={legacyT.views} aria-label={legacyT.views}>
+        <LegacyTable label={legacyT.views}>
           <TableHeader>
             <Column isRowHeader>{legacyT.headers.view}</Column>
             <Column>{legacyT.headers.records}</Column>
@@ -186,14 +184,14 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
               </Row>
             )}
           </TableBody>
-        </Table>
+        </LegacyTable>
       </section>
       {project.views.map((view) => <FieldsTable key={view.name} view={view} />)}
 
       {links.length > 0 && (
         <section className={styles.section}>
           <h2>{legacyT.links}</h2>
-          <Table caption={legacyT.links} aria-label={legacyT.links}>
+          <LegacyTable label={legacyT.links}>
             <TableHeader>
               <Column isRowHeader>{legacyT.headers.parent}</Column>
               <Column>{legacyT.headers.child}</Column>
@@ -212,14 +210,14 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
                 </Row>
               )}
             </TableBody>
-          </Table>
+          </LegacyTable>
         </section>
       )}
 
       {programs.length > 0 && (
         <section className={styles.section}>
           <h2>{legacyT.programs}</h2>
-          <Table caption={legacyT.programs} aria-label={legacyT.programs}>
+          <LegacyTable label={legacyT.programs}>
             <TableHeader>
               <Column isRowHeader>{legacyT.headers.name}</Column>
               <Column>SHA-256</Column>
@@ -232,14 +230,14 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
                 </Row>
               )}
             </TableBody>
-          </Table>
+          </LegacyTable>
         </section>
       )}
 
       {checkCode.length > 0 && (
         <section className={styles.section}>
           <h2>{legacyT.checkCode}</h2>
-          <Table caption={legacyT.checkCode} aria-label={legacyT.checkCode}>
+          <LegacyTable label={legacyT.checkCode}>
             <TableHeader>
               <Column isRowHeader>{legacyT.headers.view}</Column>
               <Column>{legacyT.headers.blocks}</Column>
@@ -252,13 +250,13 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
                 </Row>
               )}
             </TableBody>
-          </Table>
+          </LegacyTable>
         </section>
       )}
 
       <section className={styles.section}>
         <h2>{legacyT.report}</h2>
-        <Table caption={legacyT.report} aria-label={legacyT.report}>
+        <LegacyTable label={legacyT.report}>
           <TableHeader>
             <Column isRowHeader>{legacyT.headers.kind}</Column>
             <Column>{legacyT.headers.item}</Column>
@@ -273,7 +271,7 @@ export function LegacyPreview({ previewId }: { previewId: string }) {
               </Row>
             )}
           </TableBody>
-        </Table>
+        </LegacyTable>
       </section>
     </div>
   );

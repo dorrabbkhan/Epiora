@@ -268,6 +268,7 @@ describe('worker RPC contract', () => {
       'inspectLegacy',
       'inspectLegacySqlServer',
       'getLegacyProject',
+      'listLegacyImportVersions',
       'commitLegacy',
       'discardLegacyPreview',
       'planRefresh',

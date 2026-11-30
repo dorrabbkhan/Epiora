@@ -74,3 +74,17 @@ export async function insert(
     created_at: i.now,
   });
 }
+
+/** Every committed import in one project, ordered per dataset/version. */
+export async function listByProject(tx: Tx, projectId: string): Promise<ImportRecord[]> {
+  const rows = await tx.query(
+    `SELECT i.id, i.dataset_id, i.version, i.settings, i.coercions,
+            i.encoding, i.delimiter, i.sheet, i.created_at
+       FROM imports i
+       JOIN datasets d ON d.id = i.dataset_id
+      WHERE d.project_id = ?
+      ORDER BY i.dataset_id, i.version`,
+    [projectId],
+  );
+  return rows.map(toImport);
+}

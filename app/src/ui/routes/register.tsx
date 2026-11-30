@@ -82,15 +82,15 @@ export function RegisterScreen() {
     <div className={styles.layout}>
       <h1>{t.register.title}</h1>
       <p>{t.register.intro}</p>
-      <section aria-label={t.register.commands}>
+      <section>
         <h2>{t.register.commands}</h2>
         <RegisterTable caption={t.register.commands} entries={data.commands} />
       </section>
-      <section aria-label={t.register.functions}>
+      <section>
         <h2>{t.register.functions}</h2>
         <RegisterTable caption={t.register.functions} entries={data.functions} functions />
       </section>
-      <section aria-label={t.register.fieldTypes}>
+      <section>
         <h2>{t.register.fieldTypes}</h2>
         <div
           className={styles.tableWrap}
@@ -121,7 +121,7 @@ export function RegisterScreen() {
           </table>
         </div>
       </section>
-      <section aria-label={t.register.modules}>
+      <section>
         <h2>{t.register.modules}</h2>
         <div
           className={styles.tableWrap}

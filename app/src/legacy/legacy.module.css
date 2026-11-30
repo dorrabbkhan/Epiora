@@ -39,4 +39,6 @@
 
 .tableWrap {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
 }

@@ -11,10 +11,10 @@ import {
   Column,
   FileTrigger,
   Row,
-  Table,
   TableBody,
   TableHeader,
 } from '../ui/components';
+import { LegacyTable } from './LegacyTable';
 import { dataApi } from '../worker/client';
 import { RpcError } from '../worker/errors';
 import type { RefreshDiff } from '../worker/legacy';
@@ -188,7 +188,7 @@ export function ReimportDialog({ project }: { project: string }) {
         <section className={styles.section}>
           <h2>{legacyT.diffTitle}</h2>
           {!anyChanged && <p>{legacyT.noChanges}</p>}
-          <Table caption={legacyT.diffTitle} aria-label={legacyT.diffTitle}>
+          <LegacyTable label={legacyT.diffTitle}>
             <TableHeader>
               <Column isRowHeader>{legacyT.tableColumnView}</Column>
               <Column>{legacyT.tableColumnOutcome}</Column>
@@ -207,7 +207,7 @@ export function ReimportDialog({ project }: { project: string }) {
                 </Row>
               )}
             </TableBody>
-          </Table>
+          </LegacyTable>
           {rows.map((row) => row.schema !== null && (
             <p key={row.id} className={styles.schemaNote}>{row.schema}</p>
           ))}

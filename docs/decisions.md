@@ -8047,3 +8047,14 @@ Additional files outside the Files block modified or created in this round:
 - `docs/decisions.md` — this entry.
 
 Already-accounted `app/src/ui/report-strings.ts` also gains the centralized `Program` column label used by both report renderers.
+
+Review round 2 (2026-11-30): the `/register` grouping sections and the report's Programs grouping section no longer duplicate the table-scroll landmarks with the same accessible names. Legacy preview and re-import tables scroll inside focusable wrappers instead of widening the page. The migration report pins each view's record count and field list to the latest `imports` row whose provenance is `source = "legacy"`; ordinary working-view `WRITE` versions use `source = "working_view"` and therefore cannot replace the imported facts.
+
+Additional files outside the Files block modified or created in this round:
+- `app/src/legacy/LegacyTable.tsx` — shared keyboard-focusable horizontal-scroll wrapper for the legacy preview/re-import tables.
+- `app/src/legacy/LegacyPreview.tsx` — wraps every preview table, including the migration-entry table that produced the 320px page overflow.
+- `app/src/legacy/ReimportDialog.tsx` — wraps the re-import diff table in the same focusable scroll region.
+- `app/src/store/repo/imports.ts` — read-only project import listing used to resolve the legacy-imported version per dataset.
+- `docs/decisions.md` — this entry.
+
+Already-accounted `app/src/worker/api-legacy.ts`, `app/src/worker/client.ts` and `app/src/worker/contract.test.ts` gain the narrow `listLegacyImportVersions` RPC; already-accounted `app/src/legacy/legacy.module.css` constrains the wrapper's width; `app/e2e/report.spec.ts` gains the working-view-write regression test.
