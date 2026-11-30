@@ -61,6 +61,13 @@ export function useDataset(datasetId: string) {
   });
 }
 
+export function useDatasetLinks(projectId: string) {
+  return useQuery({
+    queryKey: ['datasetLinks', projectId],
+    queryFn: () => dataApi.listDatasetLinks(projectId),
+  });
+}
+
 export function useVersions(datasetId: string) {
   return useQuery({
     queryKey: ['versions', datasetId],

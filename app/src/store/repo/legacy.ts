@@ -135,6 +135,15 @@ export async function programs(tx: Tx, projectId: string): Promise<Program[]> {
   }));
 }
 
+/** Inserts or replaces one saved program document (`id` is the PK). */
+export async function saveProgram(tx: Tx, row: Program): Promise<void> {
+  await tx.exec(
+    `INSERT INTO programs (id, project_id, name, text, source) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, text = excluded.text, source = excluded.source`,
+    [row.id, row.projectId, row.name, row.text, row.source],
+  );
+}
+
 /** Inserts or replaces one dataset's check code text. */
 export async function upsertCheckCode(tx: Tx, row: CheckCode): Promise<void> {
   await tx.exec(

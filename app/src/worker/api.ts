@@ -23,14 +23,16 @@ import type { RecordKey } from '@import-types/RecordKey';
 import type { ValueType } from '@import-types/ValueType';
 import * as analysis from './analysis';
 import * as commit from './commit';
-import { engine } from './engines';
+import { engine, lang } from './engines';
 import * as rexport from './export';
 import { rpc } from './errors';
 import { wire } from './rpc-wire';
 import { legacyApi, type LegacyDataApi } from './api-legacy';
+import { testHooks } from './api-test-hooks';
 import * as importer from './importer';
 import * as langWorker from './lang';
 import * as langSessionWorker from './lang-session';
+import * as sessionInspect from './session-inspect';
 import type {
   DatasetVersion,
   ProgramEvent,
@@ -39,15 +41,18 @@ import type {
   SessionState,
 } from './lang';
 import type { LegacyPreview, PlainPreview, RefreshPreview } from './legacy';
-import { clearSnapshotCache, gridPage, loadEntry, storedSettings } from './snapshots';
+import { gridPage, loadEntry, storedSettings } from './snapshots';
 import { withStore } from './store-backend';
 import * as datasets from '../store/repo/datasets';
+import * as legacyRepo from '../store/repo/legacy';
 import * as projects from '../store/repo/projects';
 import * as versions from '../store/repo/versions';
 import type { Project } from '../store/repo/projects';
 
 export type { Project };
 export type { LegacyProjectInfo, MovedSession } from './api-legacy';
+export type { ProgramCheck, ProgramWarning } from './session-inspect';
+export type { DatasetLink, Program } from '../store/repo/legacy';
 
 export interface DatasetInfo {
   id: string;
@@ -72,7 +77,10 @@ export interface VersionInfo {
 }
 
 export interface GridPage {
-  columns: { name: string; type: ValueType; missing: number }[];
+  columns: { name: string; type: ValueType; missing: number; labelSet?: string }[];
+  /** Snapshot-v2 value labels, keyed by label-set id then by the
+   *  display-formatted code. Empty for format-1 snapshots. */
+  labelSets?: Record<string, Record<string, string>>;
   /** Display-formatted values (dates ISO, reals via `String`, i64
    *  decimal), null for missing. */
   rows: (string | null)[][];
@@ -138,12 +146,7 @@ export interface DataApi extends LegacyDataApi {
   listDatasets(projectId: string): Promise<DatasetInfo[]>;
   getDataset(id: string): Promise<DatasetInfo>;
   listVersions(datasetId: string): Promise<VersionInfo[]>;
-  getVersionPage(
-    datasetId: string,
-    version: number,
-    offset: number,
-    limit: number,
-  ): Promise<GridPage>;
+  getVersionPage(datasetId: string, version: number, offset: number, limit: number): Promise<GridPage>;
   inspectFile(
     name: string,
     bytes: ArrayBuffer,
@@ -169,11 +172,24 @@ export interface DataApi extends LegacyDataApi {
   /** Cleaning sessions and program runs (v1.1 spec §5–6): session
    *  replays carry the project's stored `dataset_links` (Task 13b),
    *  and `CANCEL READ` closes the session's view, clearing the recipe. */
-  openSession(
+  openSession(projectId: string, datasetId: string, version: number): Promise<Session>;
+  openOrResumeSession(
     projectId: string,
     datasetId: string,
     version: number,
-  ): Promise<Session>;
+  ): Promise<Session & { state: SessionState }>;
+  checkProgram(text: string, projectId?: string): Promise<import('./session-inspect').ProgramCheck>;
+  getSessionPage(sessionId: string, offset: number, limit: number): Promise<GridPage>;
+  listPrograms(projectId: string): Promise<import('../store/repo/legacy').Program[]>;
+  saveProgram(
+    projectId: string,
+    name: string,
+    text: string,
+  ): Promise<import('../store/repo/legacy').Program>;
+  listDatasetLinks(projectId: string): Promise<import('../store/repo/legacy').DatasetLink[]>;
+  parseExpression(text: string): Promise<unknown>;
+  parseCommand(text: string): Promise<unknown>;
+  printCommand(command: unknown): Promise<string>;
   applyCommand(sessionId: string, commandText: string): Promise<SessionState>;
   undoLast(sessionId: string): Promise<SessionState>;
   runProgram(
@@ -182,24 +198,14 @@ export interface DataApi extends LegacyDataApi {
     onEvent: (e: ProgramEvent) => void,
   ): Promise<ProgramRun>;
   writeSession(sessionId: string): Promise<DatasetVersion>;
-  runFreq(
-    projectId: string,
-    datasetId: string,
-    version: number,
-    options: FreqOptions,
+  runSessionProcedure(
+    sessionId: string,
+    procedure: 'freq' | 'tables' | 'means',
+    options: FreqOptions | TablesOptions | MeansOptions,
   ): Promise<RunRecord>;
-  runTables(
-    projectId: string,
-    datasetId: string,
-    version: number,
-    options: TablesOptions,
-  ): Promise<RunRecord>;
-  runMeans(
-    projectId: string,
-    datasetId: string,
-    version: number,
-    options: MeansOptions,
-  ): Promise<RunRecord>;
+  runFreq(projectId: string, datasetId: string, version: number, options: FreqOptions): Promise<RunRecord>;
+  runTables(projectId: string, datasetId: string, version: number, options: TablesOptions): Promise<RunRecord>;
+  runMeans(projectId: string, datasetId: string, version: number, options: MeansOptions): Promise<RunRecord>;
   listRuns(projectId: string): Promise<RunRecord[]>;
   rerun(runId: string, version: number): Promise<RunRecord>;
   explainRun(runId: string, statistic: string): Promise<Explanation>;
@@ -315,6 +321,42 @@ export const api: DataApi = {
   openSession: wire((projectId, datasetId, version) =>
     withStore((s) => langWorker.openSession(s, projectId, datasetId, version)),
   ),
+  openOrResumeSession: wire((projectId, datasetId, version) =>
+    withStore((s) => sessionInspect.openOrResumeSession(s, projectId, datasetId, version)),
+  ),
+  checkProgram: wire((text, projectId) =>
+    withStore(async (s) => {
+      const saved = projectId === undefined ? [] : await legacyRepo.programs(s, projectId);
+      return sessionInspect.checkProgram(
+        text,
+        Object.fromEntries(saved.map((p) => [p.name, p.text])),
+      );
+    }),
+  ),
+  getSessionPage: wire((sessionId, offset, limit) =>
+    Promise.resolve(sessionInspect.sessionPage(sessionId, offset, limit)),
+  ),
+  listPrograms: wire((projectId) => withStore((s) => legacyRepo.programs(s, projectId))),
+  saveProgram: wire((projectId, name, text) =>
+    withStore(async (s) => {
+      const existing = (await legacyRepo.programs(s, projectId)).find(
+        (p) => p.name.toLowerCase() === name.toLowerCase(),
+      );
+      const row = {
+        id: existing?.id ?? crypto.randomUUID(),
+        projectId,
+        name,
+        text,
+        source: existing?.source ?? 'app',
+      };
+      await legacyRepo.saveProgram(s, row);
+      return row;
+    }),
+  ),
+  listDatasetLinks: wire((projectId) => withStore((s) => legacyRepo.links(s, projectId))),
+  parseExpression: wire(async (text) => (await lang()).parseExpr(text)),
+  parseCommand: wire((text) => sessionInspect.parseCommand(text)),
+  printCommand: wire(async (command) => (await lang()).printCommand(command)),
   applyCommand: wire((sessionId, commandText) =>
     withStore((s) => langWorker.applyCommand(s, sessionId, commandText)),
   ),
@@ -324,6 +366,9 @@ export const api: DataApi = {
   ),
   writeSession: wire(
     (sessionId) => withStore((s) => langSessionWorker.writeSession(s, sessionId)),
+  ),
+  runSessionProcedure: wire((sessionId, procedure, options) =>
+    withStore((s) => langSessionWorker.runSessionProcedure(s, sessionId, procedure, options)),
   ),
   runFreq: wire((projectId, datasetId, version, options) =>
     withStore((s) => analysis.runFreq(s, projectId, datasetId, version, options)),
@@ -348,39 +393,5 @@ export const api: DataApi = {
     return { usage: est.usage ?? 0, quota: est.quota ?? 0, persisted };
   }),
   requestPersistence: wire(async () => (await navigator.storage?.persist?.()) ?? false),
-  __holdNextImportCommit: wire(() => {
-    if (import.meta.env.VITE_TEST_HOOKS !== '1') {
-      return Promise.reject(rpc('not_found', 'test hooks are disabled in this build'));
-    }
-    return importer.holdNextImportCommit();
-  }),
-  __releaseImportCommitHold: wire(() => {
-    if (import.meta.env.VITE_TEST_HOOKS !== '1') {
-      return Promise.reject(rpc('not_found', 'test hooks are disabled in this build'));
-    }
-    return importer.releaseImportCommitHold();
-  }),
-  __simulateQuotaOnNextWrite: wire(() => {
-    if (import.meta.env.VITE_TEST_HOOKS !== '1') {
-      return Promise.reject(rpc('not_found', 'test hooks are disabled in this build'));
-    }
-    return withStore(async (s) => {
-      s.__simulateQuotaOnNextWrite?.();
-    });
-  }),
-  __clearSnapshotCache: wire(() => {
-    if (import.meta.env.VITE_TEST_HOOKS !== '1') {
-      return Promise.reject(rpc('not_found', 'test hooks are disabled in this build'));
-    }
-    clearSnapshotCache();
-    return Promise.resolve();
-  }),
-  __clearRunCommand: wire((runId) => {
-    if (import.meta.env.VITE_TEST_HOOKS !== '1') {
-      return Promise.reject(rpc('not_found', 'test hooks are disabled in this build'));
-    }
-    return withStore(async (s) => {
-      await s.exec('UPDATE runs SET command = NULL WHERE id = ?', [runId]);
-    });
-  }),
+  ...testHooks,
 };

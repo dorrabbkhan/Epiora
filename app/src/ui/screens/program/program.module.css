@@ -1,0 +1,188 @@
+/* Program editor and working-view layout (v1.1 Task 16): tokens only. */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.toolbar,
+.programs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.surface {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  overflow: hidden;
+  min-height: 12rem;
+}
+
+.numbers {
+  padding: var(--space-2);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-textMuted);
+  font-family: var(--font-familyMono);
+  font-size: var(--font-size2);
+  line-height: 1.4;
+  text-align: right;
+  user-select: none;
+  white-space: pre;
+}
+
+.codeArea {
+  position: relative;
+  min-height: 12rem;
+  overflow: hidden;
+}
+
+.overlay,
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12rem;
+  padding: var(--space-2);
+  margin: 0;
+  border: 0;
+  font-family: var(--font-familyMono);
+  font-size: var(--font-size2);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: normal;
+  overflow-x: auto;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--color-text);
+}
+
+.input {
+  position: relative;
+  resize: vertical;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--color-text);
+  outline-offset: -2px;
+}
+
+.input::selection {
+  background: var(--color-surface);
+  color: transparent;
+}
+
+.line {
+  min-height: 1.4em;
+}
+
+.errorLine {
+  outline: 1px solid var(--color-danger);
+}
+
+.warnLine {
+  outline: 1px solid var(--color-accent);
+}
+
+.keyword {
+  color: var(--color-accent);
+  font-weight: var(--font-weightBold);
+}
+
+.string {
+  color: var(--color-accent);
+}
+
+.comment {
+  color: var(--color-textMuted);
+}
+
+.plain {
+  color: var(--color-text);
+}
+
+.warnings {
+  border-left: 3px solid var(--color-accent);
+  padding-left: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size2);
+}
+
+.warnings p,
+.hint,
+.status {
+  margin: 0;
+}
+
+.hint,
+.status {
+  color: var(--color-textMuted);
+  font-size: var(--font-size2);
+}
+
+.bar {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.barHeader,
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.summary {
+  font-weight: var(--font-weightBold);
+}
+
+.recipe {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-family: var(--font-familyMono);
+  font-size: var(--font-size2);
+}
+
+.output {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  padding: var(--space-2);
+}
+
+.output h2,
+.output p {
+  margin: 0 0 var(--space-2);
+}
+
+.listTable {
+  border-collapse: collapse;
+  font-size: var(--font-size2);
+}
+
+.listTable caption {
+  text-align: left;
+  font-weight: var(--font-weightBold);
+}
+
+.listTable th,
+.listTable td {
+  border: 1px solid var(--color-border);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}

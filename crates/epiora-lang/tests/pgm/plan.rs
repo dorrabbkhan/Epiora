@@ -1,6 +1,9 @@
 //! Planner tests — actions, `may_differ`, notes, RUNPGM inlining.
 
-use epiora_lang::{parse_program, plan, plan_with, register, Action, LangError, ProgramSource};
+use epiora_lang::{
+    parse_program, plan, plan_with, register, Action, Command, LangError, Process, ProgramSource,
+    SetOption,
+};
 use std::collections::BTreeMap;
 
 fn actions(text: &str) -> Vec<Action> {
@@ -100,6 +103,32 @@ fn may_differ_never_resets() {
     };
     assert!(!differ(0), "FREQ before the unsupported DEFINE");
     assert!(differ(3), "FREQ after DEFINE + READ still differs");
+}
+
+/// The pinned corpus spelling `SET … END-SET` produces the same Manage
+/// action as a bare SET line: END-SET is a terminator, not part of the
+/// option value (fixtures/ei7/v11/delete_set.pgm).
+#[test]
+fn set_end_set_clauses_become_manage_actions() {
+    let a = actions(
+        "SET MISSING=ON END-SET
+SET PROCESS=BOTH END-SET
+",
+    );
+    assert!(matches!(
+        &a[0],
+        Action::Manage {
+            command: Command::Set(SetOption::Missing(true)),
+            ..
+        }
+    ));
+    assert!(matches!(
+        &a[1],
+        Action::Manage {
+            command: Command::Set(SetOption::Process(Process::Both)),
+            ..
+        }
+    ));
 }
 
 /// Output commands with no effect on numbers are recorded as notes

@@ -33,6 +33,12 @@ export interface LegacyVersionWrite {
   contentHash: string;
   keyColumn: string;
   diff: RefreshDiff | null;
+  /** Provenance settings persisted in the dataset settings composite;
+   *  defaults to the legacy-import shape. */
+  settings?: unknown;
+  /** Exact JSON stored on this version's `imports` row; defaults to
+   *  the same settings JSON legacy imports use. */
+  importSettingsJson?: string;
   checkCancel: () => Promise<void>;
   emit?: (stage: ImportProgress['stage'], done: number, total: number) => void;
 }
@@ -64,7 +70,7 @@ export async function writeLegacyVersion(input: LegacyVersionWrite): Promise<voi
   const rows = imp.snapshotRecords(input.snapshot, input.keyColumn);
   try {
     const stored = rows.schema() as SnapshotSchema;
-    const settings = legacySettings(input.keyColumn);
+    const settings = input.settings ?? legacySettings(input.keyColumn);
     const snapshotMeta =
       stored.meta.length === 0
         ? undefined
@@ -76,7 +82,7 @@ export async function writeLegacyVersion(input: LegacyVersionWrite): Promise<voi
       now: input.now,
       sourceName: input.sourceName,
       sourceSha256: input.sourceSha256,
-      importSettings: JSON.stringify(settings),
+      importSettings: input.importSettingsJson ?? JSON.stringify(settings),
       coercions: '{}',
       serializedSettings: serializeSettings(settings, stored.schema, snapshotMeta),
       rows: {

@@ -80,12 +80,25 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     moveSessionsToCurrent: (projectId) => call(r.moveSessionsToCurrent(projectId)),
     openSession: (projectId, datasetId, version) =>
       call(r.openSession(projectId, datasetId, version)),
+    openOrResumeSession: (projectId, datasetId, version) =>
+      call(r.openOrResumeSession(projectId, datasetId, version)),
+    checkProgram: (text, projectId) => call(r.checkProgram(text, projectId)),
+    getSessionPage: (sessionId, offset, limit) =>
+      call(r.getSessionPage(sessionId, offset, limit)),
+    listPrograms: (projectId) => call(r.listPrograms(projectId)),
+    saveProgram: (projectId, name, text) => call(r.saveProgram(projectId, name, text)),
+    listDatasetLinks: (projectId) => call(r.listDatasetLinks(projectId)),
+    parseExpression: (text) => call(r.parseExpression(text)),
+    parseCommand: (text) => call(r.parseCommand(text)),
+    printCommand: (command) => call(r.printCommand(command)),
     applyCommand: (sessionId, commandText) =>
       call(r.applyCommand(sessionId, commandText)),
     undoLast: (sessionId) => call(r.undoLast(sessionId)),
     runProgram: (sessionId, text, onEvent) =>
       call(r.runProgram(sessionId, text, Comlink.proxy(onEvent))),
     writeSession: (sessionId) => call(r.writeSession(sessionId)),
+    runSessionProcedure: (sessionId, procedure, options) =>
+      call(r.runSessionProcedure(sessionId, procedure, options)),
     runFreq: (projectId, datasetId, version, options) =>
       call(r.runFreq(projectId, datasetId, version, options)),
     runTables: (projectId, datasetId, version, options) =>

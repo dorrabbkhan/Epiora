@@ -67,8 +67,12 @@ function secsToIso(secs: bigint): string {
 /** Reads the header and per-column regions (formats 1 and 2; v1.1
  *  spec §4.3); the bytes were already verified against the stored
  *  hash by `loadEntry`. Format 2 adds a meta block per column and a
- *  trailing label-set section the grid never pages. */
-function scan(bytes: Uint8Array): { rowCount: number; columns: ColumnSlice[] } {
+ *  trailing label-set section decoded for the labels/codes toggle. */
+function scan(bytes: Uint8Array): {
+  rowCount: number;
+  columns: ColumnSlice[];
+  labelSets: Record<string, Record<string, string>>;
+} {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const magic = utf8.decode(bytes.subarray(0, 4));
   const format = view.getUint8(4);
@@ -126,7 +130,64 @@ function scan(bytes: Uint8Array): { rowCount: number; columns: ColumnSlice[] } {
     }
     columns.push(info);
   }
-  return { rowCount, columns };
+  const labelSets: Record<string, Record<string, string>> = {};
+  if (format === 2 && pos < bytes.length) {
+    const setCount = view.getUint32(pos, true);
+    pos += 4;
+    for (let setIndex = 0; setIndex < setCount; setIndex++) {
+      const idLen = view.getUint32(pos, true);
+      pos += 4;
+      const id = utf8.decode(bytes.subarray(pos, pos + idLen));
+      pos += idLen;
+      const entryCount = view.getUint32(pos, true);
+      pos += 4;
+      const entries: Record<string, string> = {};
+      for (let entry = 0; entry < entryCount; entry++) {
+        const decoded = readLabelValue(bytes, view, pos);
+        pos = decoded.pos;
+        const labelLen = view.getUint32(pos, true);
+        pos += 4;
+        entries[decoded.key] = utf8.decode(bytes.subarray(pos, pos + labelLen));
+        pos += labelLen;
+      }
+      labelSets[id] = entries;
+    }
+  }
+  return { rowCount, columns, labelSets };
+}
+
+/** Reads one canonical `Value` in a label-set entry and formats its
+ *  key exactly as the row pager formats the matching cell. */
+function readLabelValue(
+  bytes: Uint8Array,
+  view: DataView,
+  start: number,
+): { key: string; pos: number } {
+  let pos = start;
+  const tag = view.getUint8(pos);
+  pos += 1;
+  switch (tag) {
+    case 1:
+      return { key: view.getBigInt64(pos, true).toString(), pos: pos + 8 };
+    case 2:
+      return { key: String(view.getFloat64(pos, true)), pos: pos + 8 };
+    case 3: {
+      const len = view.getUint32(pos, true);
+      pos += 4;
+      const key = utf8.decode(bytes.subarray(pos, pos + len));
+      return { key, pos: pos + len };
+    }
+    case 4:
+      return { key: view.getUint8(pos) === 1 ? 'true' : 'false', pos: pos + 1 };
+    case 5:
+      return { key: daysToIso(view.getInt32(pos, true)), pos: pos + 4 };
+    case 6:
+      return { key: secsToClock(view.getInt32(pos, true)), pos: pos + 4 };
+    case 7:
+      return { key: secsToIso(view.getBigInt64(pos, true)), pos: pos + 8 };
+    default:
+      throw rpc('snapshot_unavailable', `label-set value has unknown type tag ${tag}`);
+  }
 }
 
 function present(view: DataView, col: ColumnSlice, row: number): boolean {
@@ -136,7 +197,7 @@ function present(view: DataView, col: ColumnSlice, row: number): boolean {
 /** Formats the `[offset, offset+limit)` rows of a verified snapshot
  *  for display (dates ISO, reals via `String`, i64 as decimal). */
 export function gridPage(bytes: Uint8Array, offset: number, limit: number): GridPage {
-  const { rowCount, columns } = scan(bytes);
+  const { rowCount, columns, labelSets } = scan(bytes);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = Math.min(offset + limit, rowCount);
   const rows: (string | null)[][] = [];
@@ -178,7 +239,13 @@ export function gridPage(bytes: Uint8Array, offset: number, limit: number): Grid
     rows.push(row);
   }
   return {
-    columns: columns.map(({ name, type, missing }) => ({ name, type, missing })),
+    columns: columns.map(({ name, type, missing, labelSet }) => ({
+      name,
+      type,
+      missing,
+      ...(labelSet !== undefined ? { labelSet } : {}),
+    })),
+    labelSets,
     rows,
     total: rowCount,
   };

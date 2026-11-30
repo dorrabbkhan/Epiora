@@ -48,7 +48,15 @@ pub(super) fn set(p: &Parser, i: usize, toks: &[Lexed]) -> Result<StmtOut, LangE
         if !matches!(toks.get(j).map(|t| &t.tok), Some(Tok::Eq)) {
             return Ok(p.unsup(i, i + 1));
         }
-        let (v, end) = p.opt_value(toks, j + 1);
+        // A SET value is one scalar word/literal. Taking one identifier
+        // here (rather than the procedure parser's identifier-list
+        // `opt_value`) keeps the `END` of `END-SET` out of the value;
+        // the local `n` above only bounds clause iteration, it cannot
+        // stop `idlist` inside `opt_value`.
+        let (v, end) = match toks.get(j + 1).map(|t| &t.tok) {
+            Some(Tok::Ident(w)) => (Some(serde_json::Value::String(w.clone())), j + 2),
+            _ => p.opt_value(toks, j + 1),
+        };
         let Some(v) = v else {
             return Ok(p.unsup(i, i + 1));
         };

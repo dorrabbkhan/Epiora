@@ -30,6 +30,14 @@ export function ReceiptPanel({ receipt }: { receipt: Receipt }) {
           <dd>
             <code>{JSON.stringify(receipt.options)}</code>
           </dd>
+          {receipt.working_view != null && (
+            <>
+              <dt>Recipe</dt>
+              <dd>
+                <code>{receipt.working_view.recipe_text}</code>
+              </dd>
+            </>
+          )}
           <dt>{t.analysis.receiptSha}</dt>
           <dd>{receipt.receipt_sha256}</dd>
         </dl>
