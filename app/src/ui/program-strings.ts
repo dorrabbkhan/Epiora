@@ -53,6 +53,22 @@ export const pt = {
     mergeNote:
       'Bare MERGE is match-or-insert; when source keys repeat, the last source row wins and can hide earlier source rows — this is Epiora’s choice.',
     defineNote: 'DEFINE x = expression creates a zero-filled column; it does not evaluate the expression. A well-typed function expression is zero-filled too, as Epiora’s compatibility extension.',
+    defineMode: 'Definition mode',
+    defineTyped: 'Typed column',
+    defineExpressionMode: 'Expression column',
+    defineName: 'Name',
+    defineType: 'Type',
+    defineExpression: 'Expression',
+    defineTypeNumeric: 'NUMERIC',
+    defineTypeTextInput: 'TEXTINPUT',
+    defineTypeYn: 'YN',
+    defineTypeDate: 'DATEFORMAT',
+    defineTypeTime: 'TIMEFORMAT',
+    defineTypeDateTime: 'DATETIMEFORMAT',
+    mergeMode: 'Mode',
+    mergeMatchOrInsert: 'Match or insert',
+    mergeUpdate: 'Update only',
+    mergeAppend: 'Append all',
     assignNote:
       'For TEXTINPUT variables, a literal value is uppercased; a value taken from a field keeps its case.',
     relateNote:

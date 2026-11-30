@@ -307,14 +307,21 @@ test('tables_stratavar_from_program_maps_to_engine_options', async ({ page }) =>
 test('labels_codes_toggle', async ({ page }) => {
   const projectId = await importSample(page);
   const datasets = await page.evaluate((id) => window.dataApi.listDatasets(id), projectId);
-  const oswego = datasets.find((d) => d.name === 'Oswego');
-  expect(oswego).toBeDefined();
-  await page.goto(`/p/${projectId}/d/${oswego!.id}`);
+  const surveillance = datasets.find((d) => d.name === 'Surveillance');
+  expect(surveillance).toBeDefined();
+  await page.goto(`/p/${projectId}/d/${surveillance!.id}`);
   await expect(page.getByRole('button', { name: 'Codes' })).toBeVisible();
   await expect(page.getByRole('gridcell').first()).toBeVisible();
   expect(await page.getByRole('gridcell').count()).toBeLessThan(800);
+  // Sample fixture: Surveillance row 0 stores the CountyName label FULTON;
+  // its label set maps code 60 to that label (column index 9).
+  const county = page.locator('[role="gridcell"][data-r="0"][data-c="9"]');
+  await expect(county).toHaveText('FULTON');
   await page.getByRole('button', { name: 'Codes' }).click();
   await expect(page.getByRole('button', { name: 'Labels' })).toBeVisible();
+  await expect(county).toHaveText('60');
+  await page.getByRole('button', { name: 'Labels' }).click();
+  await expect(county).toHaveText('FULTON');
   await expectNoA11yViolations(page, 'dataset labels/codes toggle');
 });
 

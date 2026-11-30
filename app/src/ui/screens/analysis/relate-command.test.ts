@@ -10,18 +10,26 @@ describe('relateCommand', () => {
         sourceKey: 'C',
         joinMode: 'matching',
       }),
-    ).toBe('RELATE Child P::C');
+    ).toEqual({
+      relate: { dataset: { name: 'Child', join: 'matching' }, keys: [['P', 'C']] },
+    });
     expect(
       relateCommand({ dataset: 'Child', destinationKey: '', sourceKey: '', joinMode: 'matching' }),
-    ).toBe('RELATE Child');
+    ).toEqual({
+      relate: { dataset: { name: 'Child', join: 'matching' }, keys: [] },
+    });
   });
 
-  it('appends ALL only for the all-rows join mode', () => {
+  it('uses the all-rows join mode only when chosen', () => {
     expect(
       relateCommand({ dataset: 'Child', destinationKey: 'P', sourceKey: 'C', joinMode: 'all' }),
-    ).toBe('RELATE Child P::C ALL');
+    ).toEqual({
+      relate: { dataset: { name: 'Child', join: 'all' }, keys: [['P', 'C']] },
+    });
     expect(
       relateCommand({ dataset: 'Child', destinationKey: '', sourceKey: '', joinMode: 'all' }),
-    ).toBe('RELATE Child ALL');
+    ).toEqual({
+      relate: { dataset: { name: 'Child', join: 'all' }, keys: [] },
+    });
   });
 });

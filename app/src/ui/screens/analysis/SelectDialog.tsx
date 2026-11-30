@@ -20,7 +20,9 @@ export function SelectDialog({
       fields={[{ key: 'expression', label: 'Expression', required: true }]}
       open={open}
       onOpenChange={onOpenChange}
-      buildCommand={(values) => `SELECT ${values.expression?.trim() ?? ''}`}
+      buildCommand={async (values, parseExpression) => ({
+        select: await parseExpression(values.expression?.trim() ?? ''),
+      })}
       apply={apply}
     />
   );

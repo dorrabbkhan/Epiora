@@ -14,8 +14,8 @@ mod parity;
 use epiora_core::dataset::DatasetLink;
 use epiora_core::snapshot::{decode_snapshot, encode_snapshot};
 use epiora_lang::{
-    parse_program, plan, plan_with, print_command, register_json, replay, Command, LangError,
-    ProgramSource, Recipe, StoredLinks, WorkingView,
+    parse_expr, parse_program, plan, plan_with, print_command, register_json, replay, Command,
+    LangError, ProgramSource, Recipe, StoredLinks, WorkingView,
 };
 use js_sys::{Error, Reflect};
 use std::collections::BTreeMap;
@@ -54,6 +54,14 @@ fn to_json<T: serde::Serialize>(v: &T) -> Result<JsValue, JsValue> {
 pub fn parse_program_js(text: &str) -> Result<JsValue, JsValue> {
     let program = parse_program(text).map_err(|e| js_error(&e))?;
     to_json(&program)
+}
+
+/// `parseExpr(text) -> ExprJson | LangErrorJson` — the crate's complete
+/// expression parser exposed for dialog command construction.
+#[wasm_bindgen(js_name = parseExpr)]
+pub fn parse_expr_js(text: &str) -> Result<JsValue, JsValue> {
+    let expr = parse_expr(text).map_err(|e| js_error(&e))?;
+    to_json(&expr)
 }
 
 /// `planProgram(text) -> ActionJson[]` — parse + `plan` against the

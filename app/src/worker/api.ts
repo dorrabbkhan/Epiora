@@ -23,7 +23,7 @@ import type { RecordKey } from '@import-types/RecordKey';
 import type { ValueType } from '@import-types/ValueType';
 import * as analysis from './analysis';
 import * as commit from './commit';
-import { engine } from './engines';
+import { engine, lang } from './engines';
 import * as rexport from './export';
 import { rpc } from './errors';
 import { wire } from './rpc-wire';
@@ -146,12 +146,7 @@ export interface DataApi extends LegacyDataApi {
   listDatasets(projectId: string): Promise<DatasetInfo[]>;
   getDataset(id: string): Promise<DatasetInfo>;
   listVersions(datasetId: string): Promise<VersionInfo[]>;
-  getVersionPage(
-    datasetId: string,
-    version: number,
-    offset: number,
-    limit: number,
-  ): Promise<GridPage>;
+  getVersionPage(datasetId: string, version: number, offset: number, limit: number): Promise<GridPage>;
   inspectFile(
     name: string,
     bytes: ArrayBuffer,
@@ -191,9 +186,9 @@ export interface DataApi extends LegacyDataApi {
     name: string,
     text: string,
   ): Promise<import('../store/repo/legacy').Program>;
-  listDatasetLinks(
-    projectId: string,
-  ): Promise<import('../store/repo/legacy').DatasetLink[]>;
+  listDatasetLinks(projectId: string): Promise<import('../store/repo/legacy').DatasetLink[]>;
+  parseExpression(text: string): Promise<unknown>;
+  printCommand(command: unknown): Promise<string>;
   applyCommand(sessionId: string, commandText: string): Promise<SessionState>;
   undoLast(sessionId: string): Promise<SessionState>;
   runProgram(
@@ -358,6 +353,8 @@ export const api: DataApi = {
     }),
   ),
   listDatasetLinks: wire((projectId) => withStore((s) => legacyRepo.links(s, projectId))),
+  parseExpression: wire(async (text) => (await lang()).parseExpr(text)),
+  printCommand: wire(async (command) => (await lang()).printCommand(command)),
   applyCommand: wire((sessionId, commandText) =>
     withStore((s) => langWorker.applyCommand(s, sessionId, commandText)),
   ),

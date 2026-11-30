@@ -5,11 +5,14 @@ export interface RelateCommandInput {
   joinMode: 'matching' | 'all';
 }
 
-export function relateCommand(input: RelateCommandInput): string {
-  const dataset = input.dataset.trim();
+/** The exact serde command object `printCommand` consumes for RELATE. */
+export function relateCommand(input: RelateCommandInput): Record<string, unknown> {
   const destinationKey = input.destinationKey.trim();
   const sourceKey = input.sourceKey.trim();
-  const keys = destinationKey === '' || sourceKey === '' ? '' : ` ${destinationKey}::${sourceKey}`;
-  const all = input.joinMode === 'all' ? ' ALL' : '';
-  return `RELATE ${dataset}${keys}${all}`;
+  return {
+    relate: {
+      dataset: { name: input.dataset.trim(), join: input.joinMode },
+      keys: destinationKey === '' || sourceKey === '' ? [] : [[destinationKey, sourceKey]],
+    },
+  };
 }

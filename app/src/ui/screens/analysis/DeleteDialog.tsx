@@ -24,10 +24,10 @@ export function DeleteDialog({
       canApply={(values) =>
         values.undelete === 'true' || (values.expression ?? '').trim() !== ''
       }
-      buildCommand={(values) =>
+      buildCommand={async (values, parseExpression) =>
         values.undelete === 'true'
-          ? 'UNDELETE *'
-          : `DELETE (${values.expression?.trim() ?? ''})`
+          ? { undelete: null }
+          : { delete_records: await parseExpression(values.expression?.trim() ?? '') }
       }
       apply={apply}
     />

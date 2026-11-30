@@ -18,6 +18,7 @@ import {
   TextField,
 } from '../../components';
 import { RpcError } from '../../../worker/errors';
+import { dataApi } from '../../../worker/client';
 import { t } from '../../strings';
 import { pt } from '../../program-strings';
 import styles from './analysis.module.css';
@@ -27,6 +28,23 @@ export interface CleaningField {
   label: string;
   multiline?: boolean;
   required?: boolean;
+  visibleWhen?: { key: string; value: string };
+}
+
+export type ParseExpression = (text: string) => Promise<unknown>;
+export type CommandObject = Record<string, unknown>;
+export type CommandBuilder = (
+  values: Record<string, string>,
+  parseExpression: ParseExpression,
+) => CommandObject | Promise<CommandObject>;
+
+const RAW_COMMAND = '__epioraRawCommand';
+
+/** Explicit temporary escape hatch for dialogs whose free-text grammar is
+ *  not cheap to structure (SORT's key list and RECODE's rules); every
+ *  other dialog returns the engine command object `printCommand` consumes. */
+export function rawCommand(text: string): CommandObject {
+  return { [RAW_COMMAND]: text };
 }
 
 export interface CleaningCheckbox {
@@ -39,6 +57,7 @@ export interface CleaningRadioGroup {
   label: string;
   defaultValue: string;
   options: { value: string; label: string }[];
+  visibleWhen?: { key: string; value: string };
 }
 
 export function CleaningShell({
@@ -60,23 +79,35 @@ export function CleaningShell({
   radioGroups?: CleaningRadioGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  buildCommand: (values: Record<string, string>) => string;
+  buildCommand: CommandBuilder;
   canApply?: ((values: Record<string, string>) => boolean) | undefined;
   apply: (command: string) => Promise<void>;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const defaults = () =>
+    Object.fromEntries(radioGroups.map((group) => [group.key, group.defaultValue]));
+  const [values, setValues] = useState<Record<string, string>>(defaults);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ detail: string; message: string } | null>(null);
+  const visible = <T extends { visibleWhen?: { key: string; value: string } }>(items: T[]) =>
+    items.filter(
+      (item) =>
+        item.visibleWhen === undefined || values[item.visibleWhen.key] === item.visibleWhen.value,
+    );
+  const visibleFields = visible(fields);
+  const visibleRadioGroups = visible(radioGroups);
   const ready =
-    fields.every((f) => f.required !== true || (values[f.key] ?? '').trim() !== '') &&
+    visibleFields.every((f) => f.required !== true || (values[f.key] ?? '').trim() !== '') &&
     (canApply?.(values) ?? true);
 
   async function submit(): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      await apply(buildCommand(values));
-      setValues({});
+      const built = await buildCommand(values, (text) => dataApi.parseExpression(text));
+      const raw = built[RAW_COMMAND];
+      const command = typeof raw === 'string' ? raw : await dataApi.printCommand(built);
+      await apply(command);
+      setValues(defaults());
       onOpenChange(false);
     } catch (e) {
       setError(
@@ -96,7 +127,7 @@ export function CleaningShell({
           <Heading slot="title">{title}</Heading>
           <div className={styles.form} aria-busy={busy}>
             <p className={styles.hint}>{note}</p>
-            {fields.map((field) => (
+            {visibleFields.map((field) => (
               <TextField
                 key={field.key}
                 value={values[field.key] ?? ''}
@@ -107,7 +138,7 @@ export function CleaningShell({
                 {field.multiline === true ? <TextArea rows={5} /> : <Input />}
               </TextField>
             ))}
-            {radioGroups.map((group) => (
+            {visibleRadioGroups.map((group) => (
               <RadioGroup
                 key={group.key}
                 value={values[group.key] ?? group.defaultValue}

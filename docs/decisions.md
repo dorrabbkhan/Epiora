@@ -7891,25 +7891,60 @@ The CSV use is the same test-only correction, not a production behavior change: 
 
 ### v1.1 Task 16 — program editor integration choices (2026-11-29)
 
-Exact file accounting. Files block members created or modified by full path:
+Exact file accounting (`git diff --name-only main`):
+- `app/e2e/analysis-session.spec.ts`
+- `app/e2e/program-define.spec.ts`
+- `app/e2e/program-output.spec.ts`
 - `app/e2e/program.spec.ts`
+- `app/src/store/repo/legacy.ts`
+- `app/src/ui/components/TextField.tsx`
+- `app/src/ui/error-strings.ts`
+- `app/src/ui/program-strings.ts`
+- `app/src/ui/queries.ts`
 - `app/src/ui/routes/analysis.tsx`
+- `app/src/ui/routes/dataset.tsx`
 - `app/src/ui/screens/DataGrid.tsx`
 - `app/src/ui/screens/analysis/AssignDialog.tsx`
+- `app/src/ui/screens/analysis/CleaningShell.tsx`
 - `app/src/ui/screens/analysis/DefineDialog.tsx`
 - `app/src/ui/screens/analysis/DeleteDialog.tsx`
 - `app/src/ui/screens/analysis/MergeDialog.tsx`
 - `app/src/ui/screens/analysis/ProcedureMenu.tsx`
+- `app/src/ui/screens/analysis/ReceiptPanel.tsx`
 - `app/src/ui/screens/analysis/RecodeDialog.tsx`
 - `app/src/ui/screens/analysis/RelateDialog.tsx`
 - `app/src/ui/screens/analysis/ResultCard.tsx`
 - `app/src/ui/screens/analysis/SelectDialog.tsx`
 - `app/src/ui/screens/analysis/SortDialog.tsx`
 - `app/src/ui/screens/analysis/WorkingViewBar.tsx`
+- `app/src/ui/screens/analysis/analysis.module.css`
+- `app/src/ui/screens/analysis/relate-command.test.ts`
+- `app/src/ui/screens/analysis/relate-command.ts`
+- `app/src/ui/screens/label-display.ts`
 - `app/src/ui/screens/program/ProgramEditor.tsx`
 - `app/src/ui/screens/program/highlight.ts`
 - `app/src/ui/screens/program/program.module.css`
 - `app/src/ui/strings.ts`
+- `app/src/worker/api-test-hooks.ts`
+- `app/src/worker/api.ts`
+- `app/src/worker/client.ts`
+- `app/src/worker/contract.test.ts`
+- `app/src/worker/integration-sessions.browser.test.ts`
+- `app/src/worker/lang-move.ts`
+- `app/src/worker/lang-permanent.ts`
+- `app/src/worker/lang-read.ts`
+- `app/src/worker/lang-session.ts`
+- `app/src/worker/lang-state.ts`
+- `app/src/worker/lang-write.ts`
+- `app/src/worker/lang.ts`
+- `app/src/worker/legacy-records.ts`
+- `app/src/worker/program-actions.ts`
+- `app/src/worker/session-inspect.ts`
+- `app/src/worker/snapshot-codec.ts`
+- `crates/epiora-lang-wasm/src/lib.rs`
+- `crates/epiora-lang/src/pgm/parser/manage_stmt/set.rs`
+- `crates/epiora-lang/tests/pgm/plan.rs`
+- `docs/decisions.md`
 
 Files outside the Files block modified or created by full path:
 - `app/src/store/repo/legacy.ts` — update-in-place support for saved program documents; the editor otherwise could not save over an imported `.pgm` identity.
@@ -7955,3 +7990,11 @@ Additional files outside the Files block in this round:
 - `app/src/worker/lang-move.ts` — type-level adoption of the extended session state in the existing move-after-reimport path.
 - `crates/epiora-lang/src/pgm/parser/manage_stmt/set.rs` — parses the pinned `SET … END-SET` spelling as a SET clause by keeping the `END` terminator out of the scalar option value; no statistical result or fixture changes.
 - `crates/epiora-lang/tests/pgm/plan.rs` — parser regression coverage for `SET … END-SET` manage actions.
+
+Review round 4 (2026-11-30): DEFINE now exposes the grammar's two distinct forms as typed-column and expression-column modes. The dialog builds the corresponding serde `Command` object, the worker parses expression text with the crate's own `parse_expr` binding, `printCommand` produces the canonical text, and only then does the existing `applyCommand` path run. SELECT, ASSIGN, MERGE, RELATE and DELETE/UNDELETE use the same command-object path. SORT and RECODE remain explicit `rawCommand` exceptions in this round because their free-text key-list and rules grammars are not cheap to structure without reimplementing parser logic; `applyCommand` still parses and canonically reprints them. The labels/codes toggle now resolves labels forward in labels mode and a unique label back to its code in codes mode; unmatched or ambiguous values keep their stored text.
+
+Additional files outside the Files block in this round:
+- `app/e2e/program-define.spec.ts` — result-based coverage of both DEFINE modes, exact canonical editor text, WRITE, and the resulting grid column names/types.
+- `app/src/ui/screens/label-display.ts` — forward/reverse label mapping kept out of the near-limit virtualized grid file.
+
+Already-accounted files outside the Files block modified for the same fix: `app/src/ui/screens/analysis/CleaningShell.tsx` (conditional dialog fields and print-before-apply flow), `app/src/ui/screens/analysis/relate-command.ts` and its test (RELATE command object), `app/src/worker/api.ts` and `app/src/worker/client.ts` (`parseExpression`/`printCommand` RPC plumbing), `app/src/worker/contract.test.ts` (RPC/mocked-binding contract), and `crates/epiora-lang-wasm/src/lib.rs` (type-conversion-only export of the crate's existing `parse_expr`).

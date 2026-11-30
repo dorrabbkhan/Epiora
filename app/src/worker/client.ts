@@ -88,6 +88,8 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     listPrograms: (projectId) => call(r.listPrograms(projectId)),
     saveProgram: (projectId, name, text) => call(r.saveProgram(projectId, name, text)),
     listDatasetLinks: (projectId) => call(r.listDatasetLinks(projectId)),
+    parseExpression: (text) => call(r.parseExpression(text)),
+    printCommand: (command) => call(r.printCommand(command)),
     applyCommand: (sessionId, commandText) =>
       call(r.applyCommand(sessionId, commandText)),
     undoLast: (sessionId) => call(r.undoLast(sessionId)),

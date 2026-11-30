@@ -20,7 +20,12 @@ export function AssignDialog({
       fields={[{ key: 'target', label: 'Target variable', required: true },{ key: 'expression', label: 'Expression', required: true }]}
       open={open}
       onOpenChange={onOpenChange}
-      buildCommand={(values) => `ASSIGN ${values.target?.trim() ?? ''} = ${values.expression?.trim() ?? ''}`}
+      buildCommand={async (values, parseExpression) => ({
+        assign: {
+          name: values.target?.trim() ?? '',
+          expr: await parseExpression(values.expression?.trim() ?? ''),
+        },
+      })}
       apply={apply}
     />
   );

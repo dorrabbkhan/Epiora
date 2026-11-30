@@ -31,6 +31,7 @@ import {
 } from 'react';
 import { useVersionPages } from '../queries';
 import { Button } from '../components';
+import { displayLabeledValue } from './label-display';
 import { pt } from '../program-strings';
 import { t } from '../strings';
 import styles from './DataGrid.module.css';
@@ -309,8 +310,9 @@ export function DataGrid({
           >
             {(() => {
               const raw = loaded.get(r)?.[c] ?? '';
-              if (!showLabels || raw === '' || col.labelSet === undefined) return raw;
-              return meta.current?.labelSets?.[col.labelSet]?.[raw] ?? raw;
+              if (raw === '' || col.labelSet === undefined) return raw;
+              const labels = meta.current?.labelSets?.[col.labelSet];
+              return labels === undefined ? raw : displayLabeledValue(raw, labels, showLabels);
             })()}
           </div>
         ))}
