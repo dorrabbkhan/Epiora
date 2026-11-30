@@ -18,8 +18,8 @@
 // The scenario bodies live in perf/scenarios/*.ts (v1.0 Task 18 split
 // — the single file had grown past the ~400-line rule; behaviour is
 // unchanged). One sample runs, in order: empty_store_opfs,
-// create_project, import_1m, reimport_1m, open_tables_1m, means_1m,
-// grid_scroll_10k, grid_scroll_1m — each dependent records its own
+// create_project, import_1m, legacy_import_large, reimport_1m,
+// open_tables_1m, means_1m, grid_scroll_10k, grid_scroll_1m — each dependent records its own
 // skip when the scenario it needs failed.
 //
 // Run with EPIORA_PERF=1 (playwright.config.ts switches testDir to
@@ -83,6 +83,7 @@ import {
 import type { SampleCtx } from './scenarios/shared';
 import { runStore } from './scenarios/store';
 import { runImport } from './scenarios/import';
+import { runLegacy } from './scenarios/legacy';
 import { runTables } from './scenarios/tables';
 import { runMeans } from './scenarios/means';
 import { runGrid } from './scenarios/grid';
@@ -175,6 +176,7 @@ for (let i = 0; i < RUNS; i++) {
     await page.goto('/');
     await runStore(ctx);
     await runImport(ctx);
+    await runLegacy(ctx);
     await runTables(ctx);
     await runMeans(ctx);
     await runGrid(ctx);

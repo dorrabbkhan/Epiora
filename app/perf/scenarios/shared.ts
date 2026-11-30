@@ -21,6 +21,7 @@ import { batchId } from '../gate-eval';
 export const PERF_DIR = dirname(fileURLToPath(import.meta.url));
 const WORK = fileURLToPath(new URL('../../../target/perf', import.meta.url));
 const GEN = resolve(PERF_DIR, '..', 'gen-csv.mjs');
+const LEGACY_GEN = resolve(PERF_DIR, '../../../scripts/bench/legacy-large.mjs');
 
 export const ROWS = Number(process.env.PERF_ROWS ?? 1_000_000);
 export const RUNS = Number(process.env.PERF_RUNS ?? 1);
@@ -35,6 +36,9 @@ export const BIG_CSV =
   process.env.PERF_CSV ?? resolve(WORK, `perf-${ROWS}.csv`);
 export const SMALL_CSV =
   process.env.PERF_CSV_10K ?? resolve(WORK, 'perf-10000.csv');
+export const LEGACY_ROWS = Number(process.env.PERF_LEGACY_ROWS ?? 22_176);
+export const LEGACY_MDB =
+  process.env.PERF_LEGACY_MDB ?? resolve(WORK, 'legacy-large.mdb');
 export const EDITED_CSV = `${BIG_CSV}.edited.csv`;
 export const OUT = process.env.PERF_OUT ?? resolve(WORK, 'results.jsonl');
 export const GATES_MD = resolve(dirname(OUT), 'gates.md');
@@ -91,6 +95,15 @@ export function ensureCsv(path: string, rows: number): void {
   }
 }
 
+export function ensureLegacyMdb(): void {
+  if (!existsSync(LEGACY_MDB)) {
+    mkdirSync(dirname(LEGACY_MDB), { recursive: true });
+    execFileSync('node', [LEGACY_GEN, String(LEGACY_ROWS), LEGACY_MDB], {
+      stdio: 'inherit',
+    });
+  }
+}
+
 export function ensureEditedCsv(): void {
   if (existsSync(EDITED_CSV)) return;
   // Carryover (v0.3 Task 9): "the biggest generated CSV with one
@@ -127,6 +140,7 @@ export async function routeCsv(page: Page): Promise<void> {
   await page.route('**/perf-csv/big', (r) => r.fulfill({ path: BIG_CSV }));
   await page.route('**/perf-csv/edited', (r) => r.fulfill({ path: EDITED_CSV }));
   await page.route('**/perf-csv/small', (r) => r.fulfill({ path: SMALL_CSV }));
+  await page.route('**/perf-legacy/large.mdb', (r) => r.fulfill({ path: LEGACY_MDB }));
 }
 
 /** inspectFile (untimed) + timed commitImport of `url` — the plan's

@@ -227,6 +227,43 @@ if (!existsSync(join(DIST, 'index.html'))) {
   );
 }
 
+// Lazily loaded v1.1 modules (Task 18): reported with the perf numbers
+// so the owner can pick budgets in Task 19. These are the shipping dist
+// files, gzip -9 exactly as the first-load table above; none is part of
+// FIRST_LOAD_BUDGET because each loads on first use of its feature.
+const moduleGzipSizes = (dist) => {
+  if (!existsSync(join(dist, 'index.html'))) return null;
+  const assets = readdirSync(join(dist, 'assets'));
+  const legacy = assets.find((f) => /^epiora_legacy_wasm_bg-.*\.wasm$/.test(f));
+  const lang = assets.find((f) => /^epiora_lang_wasm_bg-.*\.wasm$/.test(f));
+  return [
+    {
+      name: 'epiora-legacy-wasm',
+      rel: legacy === undefined ? null : `assets/${legacy}`,
+      path: legacy === undefined ? null : join(dist, 'assets', legacy),
+    },
+    {
+      name: 'epiora-lang-wasm',
+      rel: lang === undefined ? null : `assets/${lang}`,
+      path: lang === undefined ? null : join(dist, 'assets', lang),
+    },
+    { name: 'mdb module', rel: 'mdb/mdb.wasm', path: join(dist, 'mdb', 'mdb.wasm') },
+  ].map((row) => ({
+    ...row,
+    bytes: row.path !== null && existsSync(row.path) ? gzip9(row.path) : null,
+  }));
+};
+
+const moduleRows = moduleGzipSizes(DIST);
+if (moduleRows !== null) {
+  console.log('\n### Lazy module sizes (gzip -9, bytes; reported, not gated)');
+  console.log('| module | file | bytes |');
+  console.log('|---|---|---|');
+  for (const row of moduleRows) {
+    console.log(`| ${row.name} | \`${row.rel ?? 'missing'}\` | ${row.bytes ?? 'missing'} |`);
+  }
+}
+
 if (existsSync(IMPORT_WASM)) {
   console.log(`\nimport-wasm gzip -9: **${gzip9(IMPORT_WASM)} bytes** (\`${IMPORT_WASM.slice(REPO.length + 1)}\`)`);
 } else {

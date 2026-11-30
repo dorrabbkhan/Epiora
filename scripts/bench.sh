@@ -6,12 +6,19 @@
 # 5 runs of `datasetFromColumns` + stratified `tables` is ≥ 1000 ms.
 #
 #   scripts/bench.sh
+#   scripts/bench.sh legacy-large [rows] [output.mdb]
 #
+# The second form is the v1.1 legacy perf generator entry point; it
+# only writes the synthetic Access project and exits.
 # Chromium is installed only under CI (`npx playwright install
 # --with-deps chromium`); locally it must already be present — the
 # version is pinned by the exact @playwright/test in package-lock.json.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+if [ "${1:-}" = legacy-large ]; then
+  exec node scripts/bench/legacy-large.mjs "${2:-22176}" "${3:-target/perf/legacy-large.mdb}"
+fi
 
 scripts/wasm-build.sh release
 
