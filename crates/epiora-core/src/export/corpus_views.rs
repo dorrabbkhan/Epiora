@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 const RECIPE: &str = "AS-OF 2026-11-22 00:00:00\n\
 RECODE AGE TO AGEGRP\n\
 LOVALUE - 30 = 0\n\
-41 - HIVALUE = 1\n\
+31 - HIVALUE = 1\n\
 END\n\
 SELECT (ILL = 1)";
 
@@ -73,7 +73,8 @@ fn integer_column<'a>(ds: &'a Dataset, name: &str) -> Result<&'a [Option<i64>], 
 }
 
 /// The materialized view the recipe produces: `AGEGRP` appended by
-/// the RECODE, then only rows with `ILL = 1`. This helper is case
+/// the RECODE (`LOVALUE - 30 = 0`, `31 - HIVALUE = 1`; a missing AGE
+/// stays missing), then only rows with `ILL = 1`. This helper is case
 /// construction only; replay correctness itself is covered in
 /// `epiora-lang`, and the export under test receives only the view.
 fn oswego_working_view(source: &Dataset) -> Result<(Dataset, WorkingViewStamp), EngineError> {
@@ -96,7 +97,10 @@ fn oswego_working_view(source: &Dataset) -> Result<(Dataset, WorkingViewStamp), 
         name: "AGEGRP".to_string(),
         data: ColumnData::Integer(
             rows.iter()
-                .map(|&i| age[i].map(|age| if age <= 30 { 0 } else { 1 }))
+                // Mirror the recipe's total integer-age rule: 31 and
+                // above is 1; every other non-missing age is at most
+                // 30 and is 0.
+                .map(|&i| age[i].map(|age| if age >= 31 { 1 } else { 0 }))
                 .collect(),
         ),
     });

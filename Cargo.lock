@@ -468,6 +468,7 @@ version = "1.0.0"
 dependencies = [
  "arbitrary",
  "criterion",
+ "epiora-lang",
  "libm",
  "proptest",
  "rand_chacha",

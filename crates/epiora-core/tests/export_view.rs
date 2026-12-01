@@ -11,7 +11,7 @@ use sha2::Digest;
 const RECIPE: &str = "AS-OF 2026-11-22 00:00:00\n\
 RECODE AGE TO AGEGRP\n\
 LOVALUE - 30 = 0\n\
-41 - HIVALUE = 1\n\
+31 - HIVALUE = 1\n\
 END\n\
 SELECT (ILL = 1)";
 
@@ -107,7 +107,7 @@ fn recipe_in_header_comments() {
 # AS-OF 2026-11-22 00:00:00\n\
 # RECODE AGE TO AGEGRP\n\
 # LOVALUE - 30 = 0\n\
-# 41 - HIVALUE = 1\n\
+# 31 - HIVALUE = 1\n\
 # END\n\
 # SELECT (ILL = 1)\n\n";
     assert!(export.script.contains(block), "{}", export.script);
@@ -116,5 +116,102 @@ fn recipe_in_header_comments() {
             < export.script.find("epi_walk").expect("R prelude"),
         "recipe comments belong in the header, before executable R\n{}",
         export.script
+    );
+}
+
+#[cfg(feature = "corpus")]
+struct NoLinks;
+
+#[cfg(feature = "corpus")]
+impl epiora_lang::LinkedDatasets for NoLinks {
+    fn get(&self, _name: &str) -> Option<&Dataset> {
+        None
+    }
+
+    fn link(&self, _parent: &str, _child: &str) -> Option<&epiora_core::dataset::DatasetLink> {
+        None
+    }
+}
+
+#[cfg(feature = "corpus")]
+fn recipe_comments(script: &str) -> String {
+    let start = script
+        .lines()
+        .position(|line| line == "# Recipe (Epi Info commands, not executed by this script):")
+        .expect("script carries the recipe comment header");
+    let mut lines = Vec::new();
+    for line in script.lines().skip(start + 1) {
+        if line.is_empty() {
+            break;
+        }
+        lines.push(line.strip_prefix("# ").expect("recipe lines are comments"));
+    }
+    assert!(!lines.is_empty(), "recipe comment block is empty");
+    lines.join("\n")
+}
+
+#[cfg(feature = "corpus")]
+fn csv_agegrp(csv: &str) -> Vec<Option<i64>> {
+    let mut lines = csv.lines();
+    let header = lines.next().expect("data.csv has a header");
+    assert_eq!(header.split(',').next_back(), Some("AGEGRP"));
+    lines
+        .map(|line| {
+            let cell = line.rsplit(',').next().expect("row has AGEGRP");
+            if cell == "\u{2205}" {
+                None
+            } else {
+                Some(cell.parse::<i64>().expect("AGEGRP CSV cell is integer"))
+            }
+        })
+        .collect()
+}
+
+/// The corpus case's materialized CSV is what the recipe stamped in
+/// its own script produces through epiora-lang's parser and replay —
+/// not through a second implementation of the RECODE rule.
+#[cfg(feature = "corpus")]
+#[test]
+fn working_view_cases_match_recipe_semantics() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    let datasets = epiora_core::corpus::load_datasets(&root).expect("corpus datasets");
+    let source = datasets.get("oswego").expect("oswego corpus dataset");
+    let cases = epiora_core::export::corpus_views::working_view_case_exports(&datasets)
+        .expect("working-view cases");
+    let case = cases
+        .iter()
+        .find(|case| case.name == "freq_agegrp")
+        .expect("freq_agegrp case");
+    let csv = String::from_utf8(
+        case.export
+            .data_csv
+            .clone()
+            .expect("working-view case has data.csv"),
+    )
+    .expect("data.csv is UTF-8");
+    let recipe = epiora_lang::Recipe::parse(&recipe_comments(&case.export.script))
+        .expect("recipe comments parse as a recipe");
+    let replayed = epiora_lang::replay(source, &NoLinks, &recipe)
+        .expect("recipe replays over oswego")
+        .materialize();
+    let csv_agegrp = csv_agegrp(&csv);
+    assert_eq!(replayed.row_count(), csv_agegrp.len());
+    assert_eq!(replayed.row_count(), 46);
+    let agegrp = match &replayed.column("AGEGRP").expect("AGEGRP column").data {
+        ColumnData::Integer(values) => values.clone(),
+        other => panic!("AGEGRP is {:?}, not integer", other.value_type()),
+    };
+    assert_eq!(agegrp, csv_agegrp);
+    let ill = match &replayed.column("ILL").expect("ILL column").data {
+        ColumnData::Integer(values) => values,
+        other => panic!("ILL is {:?}, not integer", other.value_type()),
+    };
+    assert!(ill.iter().all(|value| *value == Some(1)));
+    let zero = agegrp.iter().filter(|value| **value == Some(0)).count();
+    let one = agegrp.iter().filter(|value| **value == Some(1)).count();
+    let missing = agegrp.iter().filter(|value| value.is_none()).count();
+    assert_eq!((zero, one, missing), (16, 30, 0));
+    eprintln!(
+        "working_view_cases_match_recipe_semantics: rows=46, AGEGRP 0={zero}, 1={one}, missing={missing}"
     );
 }

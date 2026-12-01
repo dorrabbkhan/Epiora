@@ -53,6 +53,7 @@ required-features = ["corpus"]
 
 [dev-dependencies]
 criterion = "0.8.2"
+epiora-lang = { path = "../epiora-lang" }
 proptest = "1"
 
 # Native report of the spec §5.3 workload; the gate is the Chromium

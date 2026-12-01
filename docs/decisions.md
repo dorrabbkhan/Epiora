@@ -8137,25 +8137,31 @@ receipt hash. `ExportBundle` is an alias of the unchanged v1.0 `RExport` bundle 
 whose `view_sha256` does not match the materialized `Dataset` is rejected instead of exporting provenance for
 the wrong table.
 
-The three CI working-view cases use `RECODE AGE TO AGEGRP` with boundary 30 followed by `SELECT (ILL = 1)`
-over the Oswego corpus dataset. The exact boundary is the builder's choice because the plan names the commands
-but not their parameters. Boundary 40 was tried first and produced a mathematically near-zero Yates statistic
-whose engine and R reference expressions differ only by floating-point cancellation noise (about `6.6e-32`
-versus `4.6e-33`); boundary 30 exercises the same export path without that numerically degenerate statistic.
+The three CI working-view cases use `RECODE AGE TO AGEGRP` with the total integer-age rule
+`LOVALUE - 30 = 0` / `31 - HIVALUE = 1` followed by `SELECT (ILL = 1)` over the Oswego corpus dataset.
+The exact boundary is the builder's choice because the plan names the commands but not their parameters.
+Boundary 40 was tried first and produced a mathematically near-zero Yates statistic whose engine and R
+reference expressions differ only by floating-point cancellation noise (about `6.6e-32` versus `4.6e-33`);
+boundary 30 exercises the same export path without that numerically degenerate statistic. The second rule
+starts at 31 so the recipe covers every non-missing integer age; a missing AGE stays missing under RECODE.
 No tolerance, fixture or decision rule changed.
 
 `export-corpus` runs inside `epiora-core`, while recipe replay lives in `epiora-lang` and `epiora-lang`
 already depends on `epiora-core`; the bin therefore constructs the fixed Oswego view directly for case input
-rather than introducing a circular crate dependency. This helper is case construction only: replay correctness
-remains covered by `epiora-lang`, and the export path under test receives exactly one stamped materialized
-view. The CI check compares the R output with values computed by the engine on that same view at the registry
-classes.
+rather than introducing a production circular crate dependency. This helper is case construction only:
+replay correctness remains covered by `epiora-lang`, and the export path under test receives exactly one
+stamped materialized view. `epiora-core`'s test-only dev-dependency on `epiora-lang` lets
+`export_view.rs::working_view_cases_match_recipe_semantics` parse and replay the recipe carried by the
+generated script and compare its materialized view with the case CSV. The CI check compares the R output
+with values computed by the engine on that same view at the registry classes.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/r-export.yml`
+- `Cargo.lock`
 - `app/src/worker/export-view.browser.test.ts`
 - `app/src/worker/export.ts`
 - `app/src/worker/lang.ts`
+- `crates/epiora-core/Cargo.toml`
 - `crates/epiora-core/src/bin/export-corpus.rs`
 - `crates/epiora-core/src/export/corpus_views.rs`
 - `crates/epiora-core/src/export/mod.rs`
@@ -8166,10 +8172,13 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `scripts/r-export/compare.mjs`
 
 Files outside the Files block modified or created by full path:
+- `Cargo.lock` — records the test-only `epiora-core` → `epiora-lang` dev-dependency edge.
 - `app/src/worker/export-view.browser.test.ts` — integration coverage for the worker wiring the task changes;
   tests ship with the code they test.
 - `app/src/worker/lang.ts` — factors the existing replay call into `replayRecipe` so export replays the
   receipt's canonical recipe text verbatim instead of reconstructing a live session.
+- `crates/epiora-core/Cargo.toml` — declares the test-only `epiora-lang` dev-dependency used by the recipe
+  replay equivalence test; it is not a production dependency edge.
 - `crates/epiora-core/src/bin/export-corpus.rs` — the existing emission entry point must write the three new
   `working_view/` cases consumed by `r-export.yml`.
 - `docs/decisions.md` — this entry.
