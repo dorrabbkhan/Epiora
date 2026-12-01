@@ -9,6 +9,8 @@ on:
       - 'rust-toolchain.toml'
       - 'fixtures/**'
       - 'scripts/check*.sh'
+      - 'scripts/wasm-size.sh'
+      - 'app/public/mdb/**'
       - '.github/workflows/engine.yml'
       - '.github/workflows/fuzz-nightly.yml'
   # push to main so a merge touching these paths writes the Rust cache
@@ -22,6 +24,8 @@ on:
       - 'rust-toolchain.toml'
       - 'fixtures/**'
       - 'scripts/check*.sh'
+      - 'scripts/wasm-size.sh'
+      - 'app/public/mdb/**'
       - '.github/workflows/engine.yml'
       - '.github/workflows/fuzz-nightly.yml'
   workflow_dispatch:
@@ -142,17 +146,19 @@ jobs:
             echo "bytes=${size}" >> "$GITHUB_OUTPUT"
           fi
 
-      # Lazily-loaded modules (v1.1 Task 13): built so the sizes the
-      # report prints come from this run's binaries — reported, never
-      # gated.
+      # Lazily-loaded modules (v1.1 Task 13): built so the size gate
+      # measures this run's binaries. Budgets are owner-picked on
+      # PR #131 (v1.1 Task 19); the mdb module is the committed
+      # app/public/mdb/mdb.wasm file.
       - name: Build legacy/lang wasm (release)
         run: |
           ./scripts/wasm-build.sh release epiora-legacy-wasm
           ./scripts/wasm-build.sh release epiora-lang-wasm
 
-      - name: Lazy module sizes in job summary
-        if: always()
-        run: ./scripts/wasm-size.sh report >> "$GITHUB_STEP_SUMMARY"
+      - name: Lazy module size gates
+        run: |
+          set -o pipefail
+          ./scripts/wasm-size.sh gate | tee -a "$GITHUB_STEP_SUMMARY"
 
       # v1.1 Task 13: the gate's `cargo test --workspace --all-features`
       # ran `native_and_wasm_bit_identical` in both crates, which wrote

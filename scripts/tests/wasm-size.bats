@@ -19,3 +19,69 @@ REPO="$BATS_TEST_DIRNAME/../.."
   run "$REPO/scripts/wasm-size.sh" "$BATS_TEST_TMPDIR/big.wasm"
   [ "$status" -eq 1 ]
 }
+
+write_incompressible() {
+  python3 - "$1" "$2" <<'PYTHON'
+import hashlib
+import sys
+
+n = int(sys.argv[1])
+out = bytearray()
+counter = 0
+while len(out) < n:
+    out.extend(hashlib.sha256(f"wasm-size-gate-{counter}".encode()).digest())
+    counter += 1
+with open(sys.argv[2], "wb") as f:
+    f.write(out[:n])
+PYTHON
+}
+
+make_module_tree() {
+  root="$1"
+  mkdir -p \
+    "$root/crates/epiora-legacy-wasm/pkg" \
+    "$root/crates/epiora-lang-wasm/pkg" \
+    "$root/app/public/mdb"
+  head -c 1024 /dev/zero > "$root/crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm"
+  head -c 1024 /dev/zero > "$root/crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm"
+  head -c 1024 /dev/zero > "$root/app/public/mdb/mdb.wasm"
+}
+
+@test "gate_fails_above_threshold" {
+  cases=(
+    "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm 149340"
+    "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm 257988"
+    "mdb app/public/mdb/mdb.wasm 51487"
+  )
+  for case in "${cases[@]}"; do
+    read -r name rel limit <<< "$case"
+    root="$BATS_TEST_TMPDIR/tree-$name"
+    make_module_tree "$root"
+    write_incompressible "$((limit + 128))" "$root/$rel"
+
+    run "$REPO/scripts/wasm-size.sh" gate "$root"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"wasm size gate: $name is "* ]]
+    [[ "$output" == *"bytes > $limit after gzip -9"* ]]
+  done
+}
+
+@test "gate passes modules at or below the owner budgets" {
+  root="$BATS_TEST_TMPDIR/tree-pass"
+  make_module_tree "$root"
+  run "$REPO/scripts/wasm-size.sh" gate "$root"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"epiora-legacy-wasm: "* ]]
+  [[ "$output" == *"epiora-lang-wasm: "* ]]
+  [[ "$output" == *"mdb: "* ]]
+}
+
+@test "gate fails when a module is missing" {
+  root="$BATS_TEST_TMPDIR/tree-missing"
+  make_module_tree "$root"
+  rm "$root/app/public/mdb/mdb.wasm"
+  run "$REPO/scripts/wasm-size.sh" gate "$root"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"mdb: not built"* ]]
+  [[ "$output" == *"wasm size gate: mdb is not built at app/public/mdb/mdb.wasm"* ]]
+}
