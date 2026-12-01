@@ -8094,3 +8094,37 @@ Files outside the Files block modified or created by full path:
 - `app/perf/summarise.mjs` — emits the gzip -9 sizes of the three lazily loaded modules in the perf step summary, which is the measurement evidence the task requires.
 - `scripts/tests/legacy-large.bats` — generator determinism/error-contract coverage; tests ship with the code they test.
 - `docs/decisions.md` — this entry.
+
+### v1.1 Task 19 — owner-picked legacy gates (2026-12-01)
+
+Decision: the four v1.1 Task 18 measurements become gates, owner-picked on PR #131, with no other threshold or budget changed:
+
+- `legacy_import_large`: median of successful samples ≤ **3,255 ms** in the perf job.
+- `epiora-legacy-wasm`: ≤ **149,340 bytes** after `gzip -9`.
+- `epiora-lang-wasm`: ≤ **257,988 bytes** after `gzip -9`.
+- mdb module (`app/public/mdb/mdb.wasm`): ≤ **51,487 bytes** after `gzip -9`.
+
+`legacy_import_large` uses the existing `app/perf/gate-eval.ts` rule: the median of successful samples in the invocation's batch/profile must be at or below the threshold, a scenario with no successful sample fails, and a filtered dispatch whose scenario list omits it reports `not run (filtered)` instead of failing. Push to main is unfiltered and runs it. Because its name and input do not depend on the CSV row count, it is evaluated even when `PERF_ROWS` gives the CSV scenarios a non-`1m` label; the CSV-row gates keep their existing `1m`-only rule. The D7 CPU×4 pass remains report-only and does not evaluate this gate.
+
+`scripts/wasm-size.sh report` keeps its v1.1 Task 18 report-only behavior. The new `gate` mode prints the same package/public-module sizes and fails when one is missing or above its owner-picked budget. Both modes resolve module paths from the repository root by default rather than depending on the caller's cwd; the optional root argument exists so the bats test can use a stub measurement tree. `engine.yml` builds the two Rust wasm modules first and then runs this gate. Its path filters also include `scripts/wasm-size.sh` and `app/public/mdb/**` because both are direct inputs to that gate.
+
+`app.yml` and `scripts/bench.sh` are documentation-only changes: the filtered-dispatch behavior was already generic in the perf harness, and `bench.sh` remains the engine benchmark/generator entry point rather than the browser perf driver.
+
+Exact file accounting (`git diff --name-only main`):
+- `.github/workflows/app.yml`
+- `.github/workflows/engine.yml`
+- `app/perf/gate-eval.ts`
+- `app/perf/perf.spec.ts`
+- `app/perf/scenarios/legacy.ts`
+- `app/scripts/perf-gate.test.mjs`
+- `docs/decisions.md`
+- `scripts/bench.sh`
+- `scripts/tests/wasm-size.bats`
+- `scripts/wasm-size.sh`
+
+Files outside the Files block modified by full path:
+- `app/perf/gate-eval.ts` — the existing perf-owner-gate evaluator is the only correct place for the `legacy_import_large` threshold and filtered-dispatch verdicts.
+- `app/perf/perf.spec.ts` — updates the harness contract comment so it no longer describes every non-v0.3/v1.0 scenario as ungated; no behavior change.
+- `app/perf/scenarios/legacy.ts` — updates the scenario comment from report-only to gated and records that D7 remains report-only; no behavior change.
+- `app/scripts/perf-gate.test.mjs` — gate-eval unit coverage for the exact 3,255 ms boundary, above-threshold failure, missing unfiltered scenario, filtered dispatch behavior, and the row-independent non-`1m` case.
+- `scripts/tests/wasm-size.bats` — the task-required bats `gate_fails_above_threshold` coverage, using stub module trees outside the repository.

@@ -2,8 +2,8 @@
 // import pipeline for the synthetic Epi Info 7 Access project built by
 // scripts/bench/legacy-large.mjs. `ms` is inspectLegacy + commitLegacy;
 // the two phases are also recorded separately so the report can show
-// where the time goes. Reported only — no gate before the owner picks
-// the threshold.
+// where the time goes. Gated since v1.1 Task 19 at the owner-picked
+// 3,255 ms median (PR #131); the D7 throttled pass stays report-only.
 
 import {
   ensureLegacyMdb,

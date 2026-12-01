@@ -14,15 +14,22 @@
 // means_1m: the owner's pick recorded on PR #94 (2026-11-19, via
 // docs/conductor/notes/v1.0/task19.md) — the Task 18 proposal in
 // docs/perf/v1.0-measurement.md, slowest attempt's p90 2,538.2 × 1.25.
+// legacy_import_large: owner-picked on PR #131 (2026-11-30) — the
+// Task 18 proposal in docs/perf/v1.1-legacy-import.md, p90 2,603.3 × 1.25.
 // A scenario passes when the median `ms` of its successful samples is
 // ≤ the threshold; a scenario with no successful sample cannot pass.
-// The gates evaluate the `1m` scenario names only: a run at another
-// PERF_ROWS records `*_<label>` names the gate does not apply.
+// The CSV-row gates evaluate the `1m` scenario names only: a run at
+// another PERF_ROWS records `*_<label>` names they do not apply to.
+// `legacy_import_large` has no row suffix, so it is evaluated whenever
+// the harness runs it, at any PERF_ROWS label.
 export const GATES: Record<string, number> = {
   import_1m: 89_550, // p90 71,639.3 ms × 1.25
   open_tables_1m: 2_874, // p90 2,299.2 ms × 1.25
   means_1m: 3_173, // p90 2,538.2 ms × 1.25 (owner pick, PR #94)
+  legacy_import_large: 3_255, // p90 2,603.3 ms × 1.25 (owner pick, PR #131)
 };
+
+const ROW_LABEL_GATES = new Set(['import_1m', 'open_tables_1m', 'means_1m']);
 
 export type PerfLine = Record<string, unknown> & {
   scenario?: string;
@@ -85,17 +92,20 @@ export function evaluateGates(
   ];
   const failures: string[] = [];
 
-  if (opts.label !== '1m') {
+  const rowGatesApply = opts.label === '1m';
+  if (!rowGatesApply) {
     out.push(
-      `Not evaluated — scenarios are \`*_${opts.label}\`; the owner thresholds ` +
-        'apply to `import_1m` / `open_tables_1m` / `means_1m` only.',
+      `Not evaluated for the CSV-row gates — scenarios are \`*_${opts.label}\`; ` +
+        'those owner thresholds apply to the `1m` names only. ' +
+        '`legacy_import_large` is row-independent and is still evaluated.',
+      '',
     );
-    return { markdown: `${out.join('\n')}\n`, failures };
   }
 
   out.push('| scenario | ok | failed | skipped | median ms | threshold ms | verdict |');
   out.push('|---|---|---|---|---|---|---|');
   for (const [name, limit] of Object.entries(GATES)) {
+    if (!rowGatesApply && ROW_LABEL_GATES.has(name)) continue;
     if (
       opts.filtered === true &&
       !mine.some((l) => l.scenario === name)

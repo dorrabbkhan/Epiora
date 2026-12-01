@@ -5,30 +5,71 @@
 # import .wasm gate passes the owner's 573,616 limit (v0.3 Task 17,
 # PR #52).
 #
-# scripts/wasm-size.sh report — prints (never gates) the gzip -9
+# scripts/wasm-size.sh report [root] — prints (never gates) the gzip -9
 # sizes of the lazily-loaded modules: epiora-legacy-wasm,
 # epiora-lang-wasm and the mdb module. Missing builds are reported,
 # not fatal (v1.1 Task 13).
+#
+# scripts/wasm-size.sh gate [root] — prints the same sizes and exits 1
+# when a module is missing or exceeds its owner-picked v1.1 Task 19
+# budget (PR #131): epiora-legacy-wasm 149,340 bytes,
+# epiora-lang-wasm 257,988 bytes, mdb 51,487 bytes after gzip -9.
 set -euo pipefail
-if [ "${1:-}" = "report" ]; then
-  for pair in \
-    "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm" \
-    "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm" \
-    "mdb app/public/mdb/mdb.wasm"; do
-    set -- $pair
-    if [ -f "$2" ]; then
-      printf '%s: %s\n' "$1" "$(gzip -9 -c "$2" | wc -c | tr -d ' ')"
+
+script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+gzip_bytes() {
+  gzip -9 -c "$1" | wc -c | tr -d ' '
+}
+
+module_sizes() {
+  local mode="$1"
+  local root="$2"
+  local fail=0
+  local triple name rel limit path bytes
+  for triple in \
+    "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm 149340" \
+    "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm 257988" \
+    "mdb app/public/mdb/mdb.wasm 51487"; do
+    set -- $triple
+    name="$1"
+    rel="$2"
+    limit="$3"
+    path="$root/$rel"
+    if [ -f "$path" ]; then
+      bytes="$(gzip_bytes "$path")"
+      printf '%s: %s\n' "$name" "$bytes"
+      if [ "$mode" = gate ] && [ "$bytes" -gt "$limit" ]; then
+        printf 'wasm size gate: %s is %s bytes > %s after gzip -9\n' \
+          "$name" "$bytes" "$limit" >&2
+        fail=1
+      fi
     else
-      printf '%s: not built\n' "$1"
+      printf '%s: not built\n' "$name"
+      if [ "$mode" = gate ]; then
+        printf 'wasm size gate: %s is not built at %s\n' "$name" "$rel" >&2
+        fail=1
+      fi
     fi
   done
-  exit 0
-fi
-file="${1:?usage: wasm-size.sh <file.wasm> [limit-bytes]|report}"
-limit="${2:-409600}"
-bytes="$(gzip -9 -c "$file" | wc -c | tr -d ' ')"
-echo "$bytes"
-if [ "$bytes" -gt "$limit" ]; then
-  echo "wasm size gate: ${bytes} bytes > ${limit} after gzip -9" >&2
-  exit 1
-fi
+  return "$fail"
+}
+
+case "${1:-}" in
+  report)
+    module_sizes report "${2:-$script_root}"
+    ;;
+  gate)
+    module_sizes gate "${2:-$script_root}"
+    ;;
+  *)
+    file="${1:?usage: wasm-size.sh <file.wasm> [limit-bytes]|report [root]|gate [root]}"
+    limit="${2:-409600}"
+    bytes="$(gzip_bytes "$file")"
+    echo "$bytes"
+    if [ "$bytes" -gt "$limit" ]; then
+      echo "wasm size gate: ${bytes} bytes > ${limit} after gzip -9" >&2
+      exit 1
+    fi
+    ;;
+esac

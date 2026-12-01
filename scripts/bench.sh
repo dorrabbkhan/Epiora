@@ -9,7 +9,9 @@
 #   scripts/bench.sh legacy-large [rows] [output.mdb]
 #
 # The second form is the v1.1 legacy perf generator entry point; it
-# only writes the synthetic Access project and exits.
+# only writes the synthetic Access project and exits. The browser
+# scenario consuming that file is gated in app/perf/gate-eval.ts at
+# the owner-picked 3,255 ms (v1.1 Task 19, PR #131), not here.
 # Chromium is installed only under CI (`npx playwright install
 # --with-deps chromium`); locally it must already be present — the
 # version is pinned by the exact @playwright/test in package-lock.json.
