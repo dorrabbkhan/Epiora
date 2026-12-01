@@ -613,7 +613,7 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 | D9 | Competitor scan confirming USP claims | **Resolved (2026-11-12):** [competitor scan](../../research/d9-competitor-scan.md); user signals added 2026-11-13 |
 | D10 | Verification route for SAS script export (for example whether SAS OnDemand for Academics terms allow verifying an export generator), alongside the Stata route (v1.0 spec G6) | Before v1.2 |
 | D11 | DAG adjustment-set helper: via WebR (`dagitty`, GPL-2: check the licence for running it from an AGPL app) or an own implementation validated against `dagitty` | Before v1.2 |
-| D12 | Whether Epi Info 3.x tutorial project samples may be redistributed | **Resolved (v1.1 Task 2):** "redistributable" — CDC hosts `EIHATProjectFiles.zip` and the tutorial states copying and distribution are public domain; the NYSDOH pages remain excluded because their terms are not the CDC public-domain grant; when a sample cannot be vendored, `ei3/fetch.json` plus `scripts/legacy/fetch-ei3.sh` fetches it by pinned URL and checksum |
+| D12 | Whether Epi Info 3.x tutorial project samples may be redistributed | **Resolved (v1.1 Task 2, owner-accepted on #108):** "redistributable" — CDC hosts `EIHATProjectFiles.zip`; the tutorial's copyright page says Epi Info programs "may be freely translated, copied, or distributed"; a U.S.-government work (17 U.S.C. §105); caveat: the tutorial credits a CDC/AI/NYSDOH collaboration and NYSDOH-provided asthma data; fallback: a download-only `ei3/fetch.json` route if the owner prefers caution |
 
 ## 18. Sources
 

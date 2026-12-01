@@ -8196,11 +8196,11 @@ run 46687790438, engine run 46687790714, r-export run 46687790564, desktop run 4
 46687790683 and legacy workflow-dispatch run 46688044438. The owner note named r-export run 46687790687, but
 that id does not exist in the repository; 46687790564 is the r-export run at the same commit and is used as
 the unambiguous correction. The workflow keeps dispatch overrides for every source run and `report_version`
-keeps v0.3/v1.0 reproducible. A local collection against those completed source runs rendered 806 lines:
-engine, desktop, r-export, import and legacy were green; app was red because its perf job failed before a
-perf result table, so the report renders the missing perf measurements and import-wasm size as
-`not reported by run 46687790438` rather than passing them. Command-level worst errors are likewise not
-emitted by the engine run and render as `not reported by run 46687790714`, as the owner note requires.
+keeps v0.3/v1.0 reproducible. The source runs are described here by id only: the report itself states the
+gate table it reads from the source app run's perf artifact and each earlier attempt's result from that
+attempt's job log. A value absent from a run renders as `not reported by run <id>`; command-level worst
+errors are not emitted by the engine run and render as `not reported by run 46687790714`, as the owner note
+requires.
 
 Spec §12 item 4 did require a roadmap change: MATCH, CALL/CMD/SUB and program-time DIALOG/FILEDIALOG were
 placed at v1.6 by Task 1's register but were not named in the platform roadmap, so the v1.6 line now names

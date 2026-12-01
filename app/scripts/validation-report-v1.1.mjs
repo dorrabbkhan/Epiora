@@ -6,6 +6,7 @@
 // not emit a value the report says so (`not reported by run <id>`)
 // rather than inventing it.
 
+import { collectV11 } from './collect-validation-run-v1.1.mjs';
 import {
   cell,
   clean,
@@ -21,6 +22,8 @@ import {
 const num = (s) => +String(s).replace(/,/g, '');
 const missing = (id) => `not reported by run ${id}`;
 const passfail = (ok) => (ok ? 'PASS' : 'FAIL');
+const mdCell = (v) => String(v).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|');
+const row = (cells) => `| ${cells.map(mdCell).join(' | ')} |`;
 
 function parseEngineMd(md) {
   const wasm = /`gzip -9`: ([\d,]+|not measured) bytes \(budget ([\d,]+)\)/.exec(md);
@@ -71,21 +74,35 @@ function parseRExport(log) {
   return {
     scripts: ran === null ? null : +ran[1],
     checked: verified === null ? null : +verified[1],
-    mismatches: failed === null ? 0 : +failed[1],
+    mismatches: failed === null ? (verified === null ? null : 0) : +failed[1],
     workingCases: cases === null ? [] : cases[1].trim().split(/\s+/)
   };
 }
 
 function testResultAfter(log, testName) {
   const lines = log.split('\n').map(clean);
-  const i = lines.findIndex((l) => l.includes(`test ${testName} ... ok`));
-  if (i < 0) return { ok: false, passed: null, failed: null };
+  const i = lines.findIndex((l) => l.includes(`test ${testName} ...`));
+  if (i < 0) return { ok: false, failedTest: false, passed: null, failed: null };
+  const status = lines[i].includes('... ok') ? 'ok' : lines[i].includes('... FAILED') ? 'failed' : 'unknown';
+  let passed = null;
+  let failed = null;
+  let summaryFailed = false;
   for (let j = i + 1; j < lines.length; j++) {
-    const m = /test result: ok\. (\d+) passed; (\d+) failed/.exec(lines[j]);
-    if (m) return { ok: true, passed: +m[1], failed: +m[2] };
+    const m = /test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed/.exec(lines[j]);
+    if (m) {
+      passed = +m[1];
+      failed = +m[2];
+      summaryFailed = failed > 0 || lines[j].includes('FAILED.');
+      break;
+    }
   }
-  return { ok: true, passed: null, failed: null };
+  return { ok: status === 'ok' && !summaryFailed, failedTest: status === 'failed' || summaryFailed, passed, failed };
 }
+
+const resultState = (r, conclusion) =>
+  r.ok ? 'PASS' : r.failedTest || conclusion === 'failure' ? 'FAIL' : 'not reported';
+const combineResults = (states) =>
+  states.includes('FAIL') ? 'FAIL' : states.every((s) => s === 'PASS') ? 'PASS' : 'not reported';
 
 function parseSmoke(log) {
   const steps = log.split('\n').map(clean).filter((l) => l.includes('[smoke]'));
@@ -106,7 +123,7 @@ function parityReport(files, key) {
 }
 
 function gateRow(name, threshold, measured, verdict) {
-  return `| ${name} | ${threshold} | ${measured} | ${verdict} |`;
+  return row([name, threshold, measured, verdict]);
 }
 
 export function buildReportV11(input) {
@@ -211,16 +228,21 @@ export function buildReportV11(input) {
   } else {
     out.push('| scenario | ok | failed | skipped | field | median | p90 |', '|---|---|---|---|---|---|---|');
     for (const s of summary.scenarios) {
-      out.push(`| ${s.scenario} | ${s.ok} | ${s.failed} | ${s.skipped} | ${s.field} | ${cell(s.median)} | ${cell(s.p90)} |`);
+      out.push(row([s.scenario, s.ok, s.failed, s.skipped, s.field, cell(s.median), cell(s.p90)]));
     }
     out.push('');
   }
   if ((input.earlierAttempts ?? []).length > 0) {
     out.push(`### Earlier attempts of run ${source.id}`, '');
     for (const a of input.earlierAttempts) {
-      const f = parseAttemptFacts(a.perfJobLog);
-      const bits = f.gateErrors.map((e) => `\`${e}\``);
-      for (const [name, s] of [...f.medians.entries()].sort()) bits.push(`\`${name}\` median ${fmt(s.median)} ms`);
+      const f = parseAttemptFacts(a.perfJobLog, ['import_1m', 'open_tables_1m', 'means_1m', 'legacy_import_large']);
+      const bits = f.setupErrors.map((e) => `setup failed before measurement: \`${e}\``);
+      for (const e of f.gateErrors) bits.push(`the owner-gates test failed: \`${e}\``);
+      for (const [name, s] of [...f.medians.entries()].sort()) {
+        const g = gateOf(name);
+        const cmp = g === undefined ? '' : s.median <= g.thresholdMs ? ' ≤ ' : ' > ';
+        bits.push(`\`${name}\` median ${fmt(s.median)} ms${g === undefined ? '' : `${cmp}threshold ${fmt(g.thresholdMs)} ms`}`);
+      }
       out.push(`- **Attempt ${a.attempt}** — \`perf\` conclusion **${a.conclusion}**${bits.length ? ` — ${bits.join('; ')}` : ''}.`);
     }
     out.push('');
@@ -240,20 +262,20 @@ export function buildReportV11(input) {
   );
   for (const s of json.statistics) {
     const refs = Object.values(s.references ?? {});
-    out.push(`| ${s.id} | ${s.method} | ${s.class} | ${refs.length === 0 ? '—' : refs.join('; ')} | ${s.cases} | ${fmtWorst(s)} |`);
+    out.push(row([s.id, s.method, s.class, refs.length === 0 ? '—' : refs.join('; '), s.cases, fmtWorst(s)]));
   }
   out.push(
     '',
     '| reference check | mapped values | mismatches | tolerance |',
     '|---|---|---|---|',
   );
-  if (eng.ei7 !== null) out.push(`| Epi Info 7 (${eng.ei7.version}, \`ei7/oswego.json\`) | ${eng.ei7.mapped} | ${eng.ei7.mismatches} | \`ei7_display\` |`);
-  if (eng.openepi !== null) out.push(`| OpenEpi (\`openepi/*.json\`, ${fmt(eng.openepi.calculators)} calculators) | ${eng.openepi.mapped} | ${eng.openepi.mismatches} | \`openepi_display\` |`);
+  if (eng.ei7 !== null) out.push(row([`Epi Info 7 (${eng.ei7.version}, \`ei7/oswego.json\`)`, eng.ei7.mapped, eng.ei7.mismatches, '`ei7_display`']));
+  if (eng.openepi !== null) out.push(row([`OpenEpi (\`openepi/*.json\`, ${fmt(eng.openepi.calculators)} calculators)`, eng.openepi.mapped, eng.openepi.mismatches, '`openepi_display`']));
   out.push('');
 
   // Command corpus ---------------------------------------------------------
-  const commandOk = (input.engineRun?.jobLog ?? '').includes('test every_reference_program_step_matches ... ok');
-  const commandResult = commandOk ? 'PASS' : 'not reported';
+  const command = testResultAfter(input.engineRun?.jobLog ?? '', 'every_reference_program_step_matches');
+  const commandResult = resultState(command, input.engineRun?.jobConclusion ?? input.engineRun?.conclusion);
   const programs = [
     ['select_sort', 'SELECT, CANCEL SELECT, SORT, CANCEL SORT, LIST, FREQ'],
     ['define_assign_if', 'DEFINE, ASSIGN, IF…THEN…ELSE…END, UNDEFINE, MEANS, FREQ'],
@@ -274,15 +296,15 @@ export function buildReportV11(input) {
     '|---|---|---|---|---|---|',
   );
   for (const [program, commands] of programs) {
-    out.push(`| \`${program}\` | ${commands} | Epi Info 7 ${eng.ei7?.version ?? ''} | \`ei7_display\` | ${engineMissing} | ${commandResult} |`);
+    out.push(row([`\`${program}\``, commands, `Epi Info 7 ${eng.ei7?.version ?? ''}`, '`ei7_display`', engineMissing, commandResult]));
   }
   const legacyParity = parityReport(input.engineRun?.parity, 'legacy');
   const langParity = parityReport(input.engineRun?.parity, 'lang');
   out.push('', '### Native/wasm parity artifacts', '', '| module | native lines | wasm lines | result |', '|---|---|---|---|');
   for (const [name, p] of [['epiora-legacy-wasm', legacyParity], ['epiora-lang-wasm', langParity]]) {
     out.push(p === null
-      ? `| ${name} | ${engineMissing} | ${engineMissing} | not reported |`
-      : `| ${name} | ${fmt(p.nativeLines)} | ${fmt(p.wasmLines)} | ${p.identical ? 'parity PASS' : 'parity FAIL'} |`);
+      ? row([name, engineMissing, engineMissing, 'not reported'])
+      : row([name, fmt(p.nativeLines), fmt(p.wasmLines), p.identical ? 'parity PASS' : 'parity FAIL']));
   }
   out.push('');
 
@@ -294,38 +316,59 @@ export function buildReportV11(input) {
   const sqlLog = input.legacyRun?.sqlserverJobLog ?? '';
   const sql = testResultAfter(sqlLog, 'sqlserver_copy_matches_access_hashes');
   const count = (r) => (r.passed === null ? legacyMissing : `${r.passed} passed / ${r.failed} failed`);
+  const mdbConclusion = input.legacyRun?.mdbConclusion ?? input.legacyRun?.conclusion;
+  const sqlConclusion = input.legacyRun?.sqlserverConclusion ?? input.legacyRun?.conclusion;
+  const ei7Result = combineResults([resultState(ei7, mdbConclusion), resultState(sqlite, mdbConclusion)]);
   out.push('## Golden imports and SQL Server', '', '| check | measured test counts | result |', '|---|---|---|');
-  out.push(`| Epi Info 7 golden imports (\`every_ei7_sample_matches_golden\`; SQLite copy \`sqlite_copy_matches_access\`) | ${count(ei7)} | ${ei7.ok && sqlite.ok ? 'PASS' : 'not reported'} |`);
-  out.push(`| Epi Info 3.5.x golden imports (\`every_ei3_sample_matches_golden\`) | ${count(ei3)} | ${ei3.ok ? 'PASS' : 'not reported'} |`);
-  out.push(`| SQL Server copy matches Access hashes (sqlserver_copy_matches_access_hashes; connection_not_persisted) | ${count(sql)} | ${sql.ok ? 'PASS' : 'not reported'} |`);
+  out.push(row(['Epi Info 7 golden imports (`every_ei7_sample_matches_golden`; SQLite copy `sqlite_copy_matches_access`)', count(ei7.passed === null ? sqlite : ei7), ei7Result]));
+  out.push(row(['Epi Info 3.5.x golden imports (`every_ei3_sample_matches_golden`)', count(ei3), resultState(ei3, mdbConclusion)]));
+  out.push(row(['SQL Server copy matches Access hashes (sqlserver_copy_matches_access_hashes; connection_not_persisted)', count(sql), resultState(sql, sqlConclusion)]));
   out.push('', `Read from legacy run ${input.legacyRun.url}; the SQL Server job log is used only for test results, never connection values.`, '');
 
   // R export -----------------------------------------------------------------
   out.push(`## R export (r-export run ${input.rExportRun.url}, conclusion ${input.rExportRun.conclusion})`, '');
+  const rMissing = missing(input.rExportRun.id);
+  const rJobConclusion = input.rExportRun.jobConclusion ?? input.rExportRun.conclusion;
+  const workingResult = rJobConclusion === 'failure' ? 'FAIL'
+    : rexport.workingCases.length > 0 && rJobConclusion === 'success' ? 'PASS' : 'not reported';
   out.push(
-    `- Exported scripts run under the pinned renv: **${rexport.scripts ?? missing(input.rExportRun.id)}**.`,
-    `- Statistic leaves compared at their tolerance classes: **${rexport.checked === null ? missing(input.rExportRun.id) : fmt(rexport.checked)}**, mismatches: **${fmt(rexport.mismatches)}**.`,
-    `- Working-view cases required by the job: ${rexport.workingCases.length ? rexport.workingCases.map((x) => `\`${x}\``).join(', ') : missing(input.rExportRun.id)}.`,
-    `- Working-view artifact check: ${rexport.workingCases.length && input.rExportRun.conclusion === 'success' ? 'PASS' : 'not reported'}.`,
+    `- Exported scripts run under the pinned renv: **${rexport.scripts ?? rMissing}**.`,
+    `- Statistic leaves compared at their tolerance classes: **${rexport.checked === null ? rMissing : fmt(rexport.checked)}**, mismatches: **${rexport.mismatches === null ? rMissing : fmt(rexport.mismatches)}**.`,
+    `- Working-view cases required by the job: ${rexport.workingCases.length ? rexport.workingCases.map((x) => `\`${x}\``).join(', ') : rMissing}.`,
+    `- Working-view artifact check: ${workingResult}.`,
     '',
   );
 
   // Accessibility / desktop ----------------------------------------------------
   out.push('## Accessibility — axe (e2e/a11y.spec.ts)', '', '| engine | routes | themes | scans | violations |', '|---|---|---|---|---|');
-  for (const [engine, a] of [...axe.entries()].sort()) out.push(`| ${engine} | ${a.routes.size} | ${a.themes.size} | ${a.scans} | 0 |`);
-  if (axe.size === 0) out.push(`| all engines | ${appMissing} | ${appMissing} | ${appMissing} | not reported |`);
+  for (const [engine, a] of [...axe.entries()].sort()) out.push(row([engine, a.routes.size, a.themes.size, a.scans, 0]));
+  if (axe.size === 0) out.push(row(['all engines', appMissing, appMissing, appMissing, 'not reported']));
   if (e2ePassed !== null) out.push('', `Playwright end-to-end total: **${fmt(e2ePassed)} tests passed** across the three engines.`);
   out.push('', `## Desktop (desktop run ${input.desktopRun.url}, conclusion ${input.desktopRun.conclusion})`, '');
   for (const a of input.desktopRun?.artifacts ?? []) out.push(`- \`${a.name}\` — ${fmt(a.size_in_bytes)} bytes`);
   if ((input.desktopRun?.artifacts ?? []).length === 0) out.push(`- Artifacts: ${missing(input.desktopRun.id)}.`);
-  out.push('', `Linux smoke test: **${smoke.passed ? `PASSED — ${smoke.files ?? ''}` : missing(input.desktopRun.id)}**.`, '');
+  const linuxConclusion = input.desktopRun.linuxBundleConclusion ?? input.desktopRun.conclusion;
+  const smokeText = smoke.passed ? `PASSED — ${smoke.files ?? ''}`
+    : smoke.files !== null || linuxConclusion === 'failure' ? 'FAILED' : missing(input.desktopRun.id);
+  out.push('', `Linux smoke test: **${smokeText}**.`, '');
 
   // Sizes / sign-off ---------------------------------------------------------------
   out.push('## Sizes from the perf summary (gzip -9, bytes)', '', '| file | bytes |', '|---|---|');
-  for (const f of summary.files) out.push(`| ${f.rel} | ${fmt(f.bytes)} |`);
-  if (summary.firstLoadTotal !== null) out.push(`| **first-load total** | **${fmt(summary.firstLoadTotal)}** |`);
-  if (summary.files.length === 0) out.push(`| all files | ${appMissing} |`);
+  for (const f of summary.files) out.push(row([f.rel, fmt(f.bytes)]));
+  if (summary.firstLoadTotal !== null) out.push(row(['**first-load total**', `**${fmt(summary.firstLoadTotal)}**`]));
+  if (summary.files.length === 0) out.push(row(['all files', appMissing]));
   out.push('', '## Sign-off', '');
   out.push('- Epidemiologist adviser sign-off: **pending** (v1.1 spec G5; v1.1 ships as a pre-release).', '');
   return `${out.join('\n')}\n`;
+}
+
+export function renderV11(runUrl, env) {
+  const overrides = {
+    engine: env.ENGINE_VALIDATION_RUN,
+    import: env.IMPORT_VALIDATION_RUN,
+    rExport: env.R_EXPORT_VALIDATION_RUN,
+    desktop: env.DESKTOP_VALIDATION_RUN,
+    legacy: env.LEGACY_VALIDATION_RUN,
+  };
+  return buildReportV11(collectV11(runUrl, overrides));
 }

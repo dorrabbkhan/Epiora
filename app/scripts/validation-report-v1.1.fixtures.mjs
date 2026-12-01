@@ -29,6 +29,22 @@ export const V11_GATES_MD = [
   '',
 ].join('\n');
 
+export const V11_GATES_FAIL_MD = V11_GATES_MD.replace(
+  '| legacy_import_large | 5 | 0 | 0 | 2603.3 | 3255 | PASS |',
+  '| legacy_import_large | 5 | 0 | 0 | 3311.6 | 3255 | FAIL |',
+);
+
+export const V11_ATTEMPT1_PERF_LOG = [
+  '2026-12-01T16:12:21.2705297Z curl: (22) The requested URL returned error: 618',
+  '2026-12-01T16:13:22.3074419Z Error: Timed out waiting 60000ms from config.webServer.',
+].join('\n');
+
+export const V11_ATTEMPT2_PERF_LOG = [
+  '2026-12-01T17:08:54.4210120Z     Error: legacy_import_large: median 3311.600000000035 ms > 3255 ms',
+  '2026-12-01T17:13:44.3831275Z | legacy_import_large | 5 | 0 | 0 | ms | 3311.6 | 3415.4 |',
+  '2026-12-01T17:13:44.3834088Z | open_tables_1m | 5 | 0 | 0 | ms | 2408.9 | 2531.5 |',
+].join('\n');
+
 export const V11_SUMMARY_MD = [
   'profile(s): persistent',
   '',
@@ -214,6 +230,8 @@ export function buildV11Input(overrides = {}) {
       id: 46688044438,
       url: V11_LEGACY_URL,
       conclusion: 'success',
+      mdbConclusion: 'success',
+      sqlserverConclusion: 'success',
       mdbJobLog: V11_LEGACY_MDB_LOG,
       sqlserverJobLog: V11_SQLSERVER_LOG,
     },

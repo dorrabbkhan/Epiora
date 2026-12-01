@@ -13,12 +13,18 @@ import test from 'node:test';
 import { buildReportV11 } from './validation-report.mjs';
 import {
   buildV11Input,
+  V11_ATTEMPT1_PERF_LOG,
+  V11_ATTEMPT2_PERF_LOG,
   V11_DESKTOP_URL,
   V11_ENGINE_JSON,
+  V11_ENGINE_JOB_LOG,
   V11_ENGINE_URL,
+  V11_GATES_FAIL_MD,
+  V11_LEGACY_MDB_LOG,
   V11_LEGACY_URL,
   V11_R_EXPORT_URL,
   V11_SHA,
+  V11_SQLSERVER_LOG,
   V11_URL,
 } from './validation-report-v1.1.fixtures.mjs';
 
@@ -117,6 +123,125 @@ test('report_renders_legacy_sqlserver_r_export_desktop_and_signoff', () => {
   }
   assert.match(report, /adviser sign-off:\s*\**\s*pending/i);
   assert.ok(!/sign-off:\s*\**\s*(approved|complete|done|signed)/i.test(report));
+});
+
+test('report_escapes_pipes_in_interpolated_table_cells', () => {
+  const input = buildV11Input();
+  input.engineRun.validationJson = {
+    ...input.engineRun.validationJson,
+    statistics: [{
+      id: 'calc.dose_response.xmh.cc.value',
+      method: 'a|b',
+      class: 'closed_form',
+      references: { r: 'R 4.6.2' },
+      cases: 1,
+      worst_error: 0,
+    }],
+  };
+  const out = buildReportV11(input);
+  const row = out.split('\n').find((l) => l.includes('calc.dose_response.xmh.cc.value'));
+  assert.ok(row !== undefined, 'statistics row missing');
+  assert.ok(row.includes('a\\|b'), `pipe was not escaped: ${row}`);
+  const columns = (line) => line.split(/(?<!\\)\|/).length;
+  const header = out.split('\n').find((l) => l.startsWith('| Statistic |'));
+  assert.equal(columns(row), columns(header), `column count changed: ${row}`);
+});
+
+test('r_export_without_comparison_output_is_not_reported', () => {
+  const input = buildV11Input();
+  const out = buildReportV11({
+    ...input,
+    rExportRun: { ...input.rExportRun, jobLog: 'r-export: ran 141 scripts\n' },
+  });
+  assert.ok(
+    out.includes('mismatches: **not reported by run 46687790564**'),
+    `missing comparison output rendered as a count:\n${out}`,
+  );
+  assert.ok(!out.includes('mismatches: **0**'), 'zero mismatches invented without comparison output');
+});
+
+test('failed_golden_imports_and_sqlserver_render_fail', () => {
+  const input = buildV11Input();
+  const mdbFailure = V11_LEGACY_MDB_LOG
+    .replace('test every_ei7_sample_matches_golden ... ok', 'test every_ei7_sample_matches_golden ... FAILED')
+    .replace('test result: ok. 9 passed; 0 failed', 'test result: FAILED. 8 passed; 1 failed');
+  const sqlFailure = V11_SQLSERVER_LOG
+    .replace('test sqlserver_copy_matches_access_hashes ... ok', 'test sqlserver_copy_matches_access_hashes ... FAILED')
+    .replace('test result: ok. 3 passed; 0 failed', 'test result: FAILED. 2 passed; 1 failed');
+  const failed = buildReportV11({
+    ...input,
+    legacyRun: {
+      ...input.legacyRun,
+      conclusion: 'failure',
+      mdbConclusion: 'failure',
+      sqlserverConclusion: 'failure',
+      mdbJobLog: mdbFailure,
+      sqlserverJobLog: sqlFailure,
+    },
+  });
+  const ei7Row = failed.split('\n').find((l) => l.startsWith('| Epi Info 7 golden imports'));
+  const sqlRow = failed.split('\n').find((l) => l.startsWith('| SQL Server copy matches Access hashes'));
+  assert.ok(ei7Row.includes('| 8 passed / 1 failed |'), ei7Row);
+  assert.ok(ei7Row.endsWith('| FAIL |'), ei7Row);
+  assert.ok(sqlRow.includes('| 2 passed / 1 failed |'), sqlRow);
+  assert.ok(sqlRow.endsWith('| FAIL |'), sqlRow);
+
+  const absent = buildReportV11({
+    ...input,
+    legacyRun: {
+      ...input.legacyRun,
+      conclusion: 'failure',
+      mdbConclusion: 'failure',
+      sqlserverConclusion: 'failure',
+      mdbJobLog: '',
+      sqlserverJobLog: '',
+    },
+  });
+  for (const prefix of ['| Epi Info 7 golden imports', '| Epi Info 3.5.x golden imports', '| SQL Server copy matches Access hashes']) {
+    const row = absent.split('\n').find((l) => l.startsWith(prefix));
+    assert.ok(row.endsWith('| FAIL |'), `${prefix} did not render the job failure: ${row}`);
+  }
+});
+
+test('failed_command_corpus_and_working_views_render_fail', () => {
+  const input = buildV11Input();
+  const failedCommands = buildReportV11({
+    ...input,
+    engineRun: {
+      ...input.engineRun,
+      conclusion: 'failure',
+      jobLog: V11_ENGINE_JOB_LOG.replace(
+        'test every_reference_program_step_matches ... ok',
+        'test every_reference_program_step_matches ... FAILED',
+      ),
+    },
+  });
+  const commandRow = failedCommands.split('\n').find((l) => l.startsWith('| `select_sort`'));
+  assert.ok(commandRow.endsWith('| FAIL |'), commandRow);
+
+  const failedViews = buildReportV11({
+    ...input,
+    rExportRun: { ...input.rExportRun, conclusion: 'failure' },
+  });
+  assert.ok(failedViews.includes('Working-view artifact check: FAIL'), failedViews);
+});
+
+test('report_renders_failed_gate_and_earlier_attempt_facts', () => {
+  const out = buildReportV11(buildV11Input({
+    gatesMd: V11_GATES_FAIL_MD,
+    earlierAttempts: [
+      { attempt: 1, conclusion: 'failure', perfJobLog: V11_ATTEMPT1_PERF_LOG },
+      { attempt: 2, conclusion: 'failure', perfJobLog: V11_ATTEMPT2_PERF_LOG },
+    ],
+  }));
+  const gate = out.split('\n').find((l) => l.startsWith('| `legacy_import_large`'));
+  assert.ok(gate.includes('3,311.6'), gate);
+  assert.ok(gate.endsWith('| FAIL |'), gate);
+  assert.ok(out.includes('curl: (22) The requested URL returned error: 618'), out);
+  assert.ok(
+    out.includes('`legacy_import_large` median 3,311.6 ms > threshold 3,255 ms'),
+    out,
+  );
 });
 
 test('report_marks_missing_measurements_not_reported', () => {
