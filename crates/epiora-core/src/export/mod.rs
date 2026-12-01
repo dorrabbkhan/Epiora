@@ -16,6 +16,8 @@ pub mod command;
 pub mod corpus_datasets;
 #[cfg(feature = "corpus")]
 pub mod corpus_export;
+#[cfg(feature = "corpus")]
+pub mod corpus_views;
 pub mod csv;
 mod r_calc;
 pub(crate) mod r_emit;
@@ -25,4 +27,4 @@ pub(crate) mod r_snippets;
 
 pub use command::epi_info_command;
 pub use csv::{dataset_csv, missing_markers};
-pub use r_script::{export_r_calculator, export_r_procedure, RExport};
+pub use r_script::{export_r, export_r_calculator, export_r_procedure, ExportBundle, RExport};

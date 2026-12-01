@@ -7,6 +7,7 @@
 use epiora_core::corpus::{corpus_lines_with, load_datasets};
 use epiora_core::export::corpus_datasets::{dataset_echo_export, hostile_text_dataset};
 use epiora_core::export::corpus_export::case_export;
+use epiora_core::export::corpus_views::working_view_case_exports;
 use serde_json::{json, Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -73,6 +74,20 @@ fn main() {
         &json!({"kind": "dataset", "cells": Value::Object(cells)}),
     );
     n += 1;
+    match working_view_case_exports(&datasets) {
+        Ok(cases) => {
+            for case in cases {
+                write_case(
+                    &out.join("working_view").join(case.name),
+                    &case.export.script,
+                    case.export.data_csv.as_deref(),
+                    &expected_stats(&case.export),
+                );
+                n += 1;
+            }
+        }
+        Err(e) => failures.push(format!("working_view: {e}")),
+    }
     for f in &failures {
         eprintln!("export-corpus: {f}");
     }

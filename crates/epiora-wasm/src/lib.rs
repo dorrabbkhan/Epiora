@@ -10,7 +10,7 @@ use epiora_core::procedures::{
     freq as freq_core, means as means_core, tables as tables_core, FreqOptions, MeansOptions,
     ProcOutput, RunContext, TablesOptions,
 };
-use epiora_core::receipt::EngineStamp;
+use epiora_core::receipt::{EngineStamp, WorkingViewStamp};
 use epiora_core::EngineError;
 use js_sys::{Error, Reflect};
 use serde::de::DeserializeOwned;
@@ -259,19 +259,33 @@ fn r_export_object(export: &epiora_core::export::RExport) -> Result<JsValue, JsV
     Ok(obj.into())
 }
 
-/// The R export of one procedure run (v1.0 spec §8.2): `procedure` is
-/// `"freq"`, `"tables"` or `"means"`, `options` the canonical options
-/// the run took, `receiptSha` the run's sealed receipt hash.
+/// The R export of one procedure run (v1.0 spec §8.2, v1.1 spec
+/// §8.3): `viewSnapshot` is the exact dataset or materialized working
+/// view the procedure ran on; `stamp` is the receipt's working-view
+/// stamp or `null`. `procedure` is `"freq"`, `"tables"` or `"means"`,
+/// `options` the canonical options the run took, `receiptSha` the
+/// run's sealed receipt hash.
 #[wasm_bindgen(js_name = exportR)]
 pub fn export_r(
-    handle: &DatasetHandle,
+    id: &str,
+    version: f64,
+    view_snapshot: &[u8],
+    stamp_value: JsValue,
     procedure: &str,
     options_value: JsValue,
     receipt_sha: &str,
 ) -> Result<JsValue, JsValue> {
+    let version = check_version(version)?;
+    let view = epiora_core::snapshot::decode_snapshot(id, version, view_snapshot)
+        .map_err(|e| js_error(&e))?;
+    let stamp: Option<WorkingViewStamp> = if stamp_value.is_null() || stamp_value.is_undefined() {
+        None
+    } else {
+        Some(options(stamp_value)?)
+    };
     let opts: serde_json::Value = options(options_value)?;
     let export =
-        epiora_core::export::export_r_procedure(&handle.dataset, procedure, &opts, receipt_sha)
+        epiora_core::export::export_r(&view, stamp.as_ref(), procedure, &opts, receipt_sha)
             .map_err(|e| js_error(&e))?;
     r_export_object(&export)
 }

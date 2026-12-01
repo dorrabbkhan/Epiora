@@ -38,6 +38,18 @@ let checked = 0;
 for (const dir of caseDirs(root)) {
   const rel = dir.slice(root.length + 1);
   const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'));
+  if (rel.startsWith('working_view/')) {
+    const script = readFileSync(join(dir, 'analysis.R'), 'utf8');
+    for (const line of [
+      '# Recipe (Epi Info commands, not executed by this script):',
+      '# RECODE AGE TO AGEGRP',
+      '# SELECT (ILL = 1)',
+    ]) {
+      if (!script.includes(line)) {
+        failures.push(`${rel}: analysis.R is missing recipe comment ${JSON.stringify(line)}`);
+      }
+    }
+  }
   const lines = readFileSync(join(dir, 'out.txt'), 'utf8')
     .split('\n')
     .filter((l) => l.startsWith('EPIORA '))

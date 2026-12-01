@@ -10,10 +10,13 @@ import { zipSync } from 'fflate';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { Receipt } from '@engine-types/Receipt';
+import type { WorkingViewStamp } from '@engine-types/WorkingViewStamp';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import { engine } from './engines';
-import { rpc } from './errors';
-import { loadHandle } from './snapshots';
+import { rpc, RpcError } from './errors';
+import { replayRecipe } from './lang';
+import { loadEntry } from './snapshots';
+import * as datasets from '../store/repo/datasets';
 import * as runs from '../store/repo/runs';
 import type { Store } from '../store/types';
 
@@ -52,23 +55,74 @@ export function zipRExport(
   };
 }
 
-/** The export of one stored dataset run (spec §8.2). */
+interface ViewForExport {
+  bytes: Uint8Array;
+  stamp: WorkingViewStamp | null;
+}
+
+/** The exact table a stored run ran on. A plain run reads its version's
+ *  snapshot; a receipt-v4 run replays the receipt's canonical recipe
+ *  over its source and refuses to export when the replay no longer
+ *  reproduces either stamped hash. */
+async function viewForRun(
+  store: Store,
+  run: runs.Run,
+  receipt: Receipt,
+): Promise<ViewForExport> {
+  const stamp = receipt.working_view ?? null;
+  if (stamp === null) {
+    const entry = await loadEntry(store, run.datasetId, run.datasetVersion);
+    return { bytes: entry.bytes, stamp };
+  }
+  const dataset = await datasets.get(store, stamp.source.id);
+  if (dataset === null) {
+    throw rpc('not_found', `dataset ${stamp.source.id} does not exist`);
+  }
+  const source = await loadEntry(store, stamp.source.id, stamp.source.version);
+  const replayed = await replayRecipe(
+    store,
+    {
+      projectId: run.projectId,
+      datasetId: dataset.id,
+      datasetName: dataset.name,
+      source: source.bytes,
+    },
+    stamp.recipe_text,
+  );
+  if (
+    replayed.recipeSha256 !== stamp.recipe_sha256 ||
+    replayed.viewSha256 !== stamp.view_sha256
+  ) {
+    throw new RpcError(
+      'EngineError',
+      'recipe_replay_mismatch',
+      'the stored working-view recipe does not reproduce its receipt hashes',
+    );
+  }
+  return { bytes: replayed.view, stamp };
+}
+
+/** The export of one stored dataset run (spec §8.2, v1.1 spec §8.3). */
 export async function exportRun(store: Store, runId: string): Promise<RExportZip> {
   const run = await runs.get(store, runId);
   if (run === null || run.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
   }
-  const handle = await loadHandle(store, run.datasetId, run.datasetVersion);
+  const receipt = JSON.parse(run.receipt) as Receipt;
+  const view = await viewForRun(store, run, receipt);
   const eng = await engine();
   const options = JSON.parse(run.options) as
     | FreqOptions
     | TablesOptions
     | MeansOptions;
-  const wasm = eng.exportR(handle, run.procedure, options, run.receiptHash) as WasmExport;
-  return zipRExport(
+  const wasm = eng.exportR(
+    run.datasetId,
+    run.datasetVersion,
+    view.bytes,
+    view.stamp,
     run.procedure,
+    options,
     run.receiptHash,
-    wasm,
-    JSON.parse(run.receipt) as Receipt,
-  );
+  ) as WasmExport;
+  return zipRExport(run.procedure, run.receiptHash, wasm, receipt);
 }

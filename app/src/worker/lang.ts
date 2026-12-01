@@ -128,7 +128,7 @@ export function recipeTextOf(s: SessionMem): string {
  *  for `LinkedDatasets::get` (which lower-cases lookups itself). */
 async function linkedSnapshots(
   store: Store,
-  s: SessionMem,
+  s: Pick<SessionMem, 'projectId' | 'datasetId'>,
 ): Promise<Record<string, Uint8Array>> {
   const out: Record<string, Uint8Array> = {};
   for (const d of await datasets.listByProject(store, s.projectId)) {
@@ -151,27 +151,51 @@ function linkJson(l: legacyRepo.DatasetLink): DatasetLink {
   };
 }
 
-/** Replay the recipe over the stored source — the one code path all
- *  mutating session calls funnel through. `replay` gets only the
- *  stored links whose `parent` names the session's source dataset
- *  (`SessionMem.datasetName`, case-insensitive): a RELATE's parent
- *  is always that source. */
-export async function replaySession(store: Store, s: SessionMem): Promise<void> {
+export interface ReplayedView {
+  view: Uint8Array;
+  viewSha256: string;
+  recipeSha256: string;
+  settings: ViewSettings;
+}
+
+/** Replay canonical recipe text over a stored source snapshot. This is
+ *  the one lang-wasm replay path: sessions pass their current recipe,
+ *  and working-view export passes the receipt stamp's text verbatim.
+ *  `replay` gets only the stored links whose `parent` names the source
+ *  dataset (`datasetName`, case-insensitive): a RELATE's parent is
+ *  always that source. */
+export async function replayRecipe(
+  store: Store,
+  s: Pick<SessionMem, 'projectId' | 'datasetId' | 'datasetName' | 'source'>,
+  recipeText: string,
+): Promise<ReplayedView> {
   const langWasm = await lang();
   const linked = await linkedSnapshots(store, s);
   const links = (await sessionLinks(store, s.projectId))
     .filter((l) => l.parentDataset.toLowerCase() === s.datasetName.toLowerCase())
     .map(linkJson);
-  const out = langWasm.replay(s.source, linked, recipeTextOf(s), links) as {
+  const out = langWasm.replay(s.source, linked, recipeText, links) as {
     view: Uint8Array;
     viewSha256: string;
     recipeSha256: string;
     settings: ViewSettings;
   };
-  s.view = new Uint8Array(out.view);
+  return {
+    view: new Uint8Array(out.view),
+    viewSha256: out.viewSha256,
+    recipeSha256: out.recipeSha256,
+    settings: { ...out.settings },
+  };
+}
+
+/** Replay the session's current recipe — the one code path all
+ *  mutating session calls funnel through. */
+export async function replaySession(store: Store, s: SessionMem): Promise<void> {
+  const out = await replayRecipe(store, s, recipeTextOf(s));
+  s.view = out.view;
   s.viewSha256 = out.viewSha256;
   s.recipeSha256 = out.recipeSha256;
-  s.settings = { ...out.settings };
+  s.settings = out.settings;
 }
 
 export async function persistSession(store: Store, s: SessionMem, sessionId: string): Promise<void> {
