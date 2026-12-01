@@ -48,12 +48,37 @@ on:
         description: 'validation-report job: app-workflow run URL to read'
         required: false
         type: string
-        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/44715067404'
-      report_version:
-        description: 'validation-report job: report version (v1.0, or v0.3 to reproduce the old report)'
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790438'
+      engine_validation_run:
+        description: 'validation-report job: engine run URL override (v1.1)'
         required: false
         type: string
-        default: 'v1.0'
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790714'
+      import_validation_run:
+        description: 'validation-report job: import run URL override (v1.1)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790683'
+      r_export_validation_run:
+        description: 'validation-report job: r-export run URL override (v1.1)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790564'
+      desktop_validation_run:
+        description: 'validation-report job: desktop run URL override (v1.1)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790498'
+      legacy_validation_run:
+        description: 'validation-report job: legacy workflow-dispatch run URL override (v1.1)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46688044438'
+      report_version:
+        description: 'validation-report job: report version (v1.1, v1.0, or v0.3)'
+        required: false
+        type: string
+        default: 'v1.1'
   release:
     types: [published]
 
@@ -607,14 +632,14 @@ jobs:
             target/perf/gates.md
           if-no-files-found: warn
 
-  # Validation report (v0.3 Task 18, spec §10.5; v1.0 Task 21,
+  # Validation report (v0.3 Task 18, spec §10.5; v1.0/v1.1 Task 21,
   # platform §12.10): renders docs/validation/<version>.md from the
-  # source run's artifacts and job logs via the Actions API. The perf
+  # source runs' artifacts and job logs via the Actions API. The perf
   # and desktop results it reports exist only on main-push and manual
-  # runs, so the canonical source for v1.0 is the 9448ab6 main-push
-  # app run (Task 24's merge), overridable with the `validation_run`
-  # dispatch input; `report_version` keeps v0.3 reproducible from the
-  # e19042c run (43208388072). The artifact is committed unchanged as
+  # runs. v1.1's canonical sources are the five 8dbb193 Task-20-merge
+  # runs plus the legacy workflow_dispatch run, overridable with the
+  # dispatch inputs; `report_version` keeps v0.3 and v1.0 reproducible
+  # from their recorded runs. The artifact is committed unchanged as
   # docs/validation/<version>.md.
   validation-report:
     runs-on: ubuntu-latest
@@ -624,8 +649,23 @@ jobs:
     env:
       VALIDATION_RUN: >-
         ${{ inputs.validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/44715067404' }}
-      REPORT_VERSION: ${{ inputs.report_version || 'v1.0' }}
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790438' }}
+      ENGINE_VALIDATION_RUN: >-
+        ${{ inputs.engine_validation_run ||
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790714' }}
+      IMPORT_VALIDATION_RUN: >-
+        ${{ inputs.import_validation_run ||
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790683' }}
+      R_EXPORT_VALIDATION_RUN: >-
+        ${{ inputs.r_export_validation_run ||
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790564' }}
+      DESKTOP_VALIDATION_RUN: >-
+        ${{ inputs.desktop_validation_run ||
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790498' }}
+      LEGACY_VALIDATION_RUN: >-
+        ${{ inputs.legacy_validation_run ||
+        'https://github.com/dorrabbkhan/Epiora/actions/runs/46688044438' }}
+      REPORT_VERSION: ${{ inputs.report_version || 'v1.1' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

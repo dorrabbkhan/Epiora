@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// app/scripts/validation-report.mjs <run-url> [v0.3|v1.0] — the
+// app/scripts/validation-report.mjs <run-url> [v0.3|v1.0|v1.1] — the
 // validation reports. No version (or `v0.3`) renders
 // docs/validation/v0.3.md (v0.3 plan Task 18, spec §10.5) from the
 // named `app` workflow run's artifacts and job logs, fetched through
@@ -22,9 +22,11 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collect, collectV1 } from './collect-validation-run.mjs';
+import { collectV11 } from './collect-validation-run-v1.1.mjs';
 import { buildReportV1 } from './validation-report-v1.mjs';
+import { buildReportV11 } from './validation-report-v1.1.mjs';
 
-export { buildReportV1 };
+export { buildReportV1, buildReportV11 };
 
 // ---------- small helpers -------------------------------------------
 
@@ -388,11 +390,15 @@ const invoked = process.argv[1] !== undefined &&
 if (invoked) {
   const url = process.argv[2];
   const version = process.argv[3] ?? 'v0.3';
-  if (url === undefined || !['v0.3', 'v1.0'].includes(version)) {
-    console.error('usage: validation-report.mjs <run-url> [v0.3|v1.0]');
+  if (url === undefined || !['v0.3', 'v1.0', 'v1.1'].includes(version)) {
+    console.error('usage: validation-report.mjs <run-url> [v0.3|v1.0|v1.1]');
     process.exit(2);
   }
-  process.stdout.write(
-    version === 'v1.0' ? buildReportV1(collectV1(url)) : buildReport(collect(url)),
-  );
+  const env = process.env;
+  const overrides = {
+    engine: env.ENGINE_VALIDATION_RUN, import: env.IMPORT_VALIDATION_RUN,
+    rExport: env.R_EXPORT_VALIDATION_RUN, desktop: env.DESKTOP_VALIDATION_RUN, legacy: env.LEGACY_VALIDATION_RUN,
+  };
+  process.stdout.write(version === 'v1.1' ? buildReportV11(collectV11(url, overrides))
+    : version === 'v1.0' ? buildReportV1(collectV1(url)) : buildReport(collect(url)));
 }

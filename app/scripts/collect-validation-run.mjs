@@ -32,14 +32,14 @@ const escapeFlag = execFileSync('gh', ['api', '--help'], { encoding: 'utf8' })
   ? ['--allow-escape-sequences']
   : [];
 
-const ghText = (endpoint) =>
+export const ghText = (endpoint) =>
   execFileSync('gh', ['api', endpoint, ...escapeFlag], {
     encoding: 'utf8',
     maxBuffer: 128 * 1024 * 1024,
   });
-const ghJson = (endpoint) => JSON.parse(ghText(endpoint));
+export const ghJson = (endpoint) => JSON.parse(ghText(endpoint));
 
-function ghUnzip(endpoint, destDir) {
+export function ghUnzip(endpoint, destDir) {
   mkdirSync(destDir, { recursive: true });
   const zip = join(destDir, 'artifact.zip');
   writeFileSync(
