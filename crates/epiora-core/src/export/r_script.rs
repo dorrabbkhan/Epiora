@@ -12,6 +12,7 @@ use super::r_emit::{header, needs_epitools, reader, ATTACH_EPITOOLS, PRELUDE};
 use super::r_proc::{freq_driver, means_driver, tables_driver, var_spec};
 use super::r_snippets::snippet_set;
 use crate::dataset::Dataset;
+use crate::receipt::WorkingViewStamp;
 use crate::EngineError;
 use serde_json::Value;
 
@@ -24,6 +25,10 @@ pub struct RExport {
     /// `data.csv` bytes (UTF-8) when the script reads one.
     pub data_csv: Option<Vec<u8>>,
 }
+
+/// The export bundle named by the v1.1 working-view interface — the
+/// same bundle shape v1.0 ships as [`RExport`].
+pub type ExportBundle = RExport;
 
 pub(crate) fn invalid(reason: impl Into<String>) -> EngineError {
     EngineError::InvalidOptions {
@@ -82,12 +87,27 @@ fn header_for(title: &str, receipt_sha256: &str, script_body: &str, extra: &[&st
     header(title, &refs, receipt_sha256)
 }
 
+/// The working-view recipe as header comments (v1.1 spec §8.3). The
+/// commands are provenance only: the script analyses the materialized
+/// CSV and never executes them.
+fn recipe_comments(recipe_text: &str) -> String {
+    let mut out = String::from("# Recipe (Epi Info commands, not executed by this script):\n");
+    for line in recipe_text.lines() {
+        out.push_str("# ");
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.push('\n');
+    out
+}
+
 /// Header + prelude + verbatim snippets + body = `analysis.R`.
-fn assemble(
+fn assemble_with_recipe(
     title: &str,
     receipt_sha256: &str,
     seeds: &[&str],
     body: &str,
+    recipe_text: Option<&str>,
 ) -> Result<String, EngineError> {
     let snippets = snippet_set(seeds)?;
     let mut script = String::new();
@@ -103,7 +123,21 @@ fn assemble(
         &[]
     };
     let head = header_for(title, receipt_sha256, &script, extra);
-    Ok(format!("{head}{script}"))
+    let mut out = head;
+    if let Some(recipe) = recipe_text {
+        out.push_str(&recipe_comments(recipe));
+    }
+    out.push_str(&script);
+    Ok(out)
+}
+
+fn assemble(
+    title: &str,
+    receipt_sha256: &str,
+    seeds: &[&str],
+    body: &str,
+) -> Result<String, EngineError> {
+    assemble_with_recipe(title, receipt_sha256, seeds, body, None)
 }
 
 /// The R script for one calculator run (spec §8.2): no `data.csv` —
@@ -122,14 +156,29 @@ pub fn export_r_calculator(
     })
 }
 
-/// The app-facing procedure export (spec §8.2): `procedure` is
-/// `tables`/`freq`/`means`, `options` the JSON options the run took.
-pub fn export_r_procedure(
-    ds: &Dataset,
+/// The app-facing procedure export (spec §8.2, v1.1 spec §8.3):
+/// `view` is the dataset the procedure ran on. When it is a working
+/// view, `stamp` is its receipt v4 working-view stamp; the CSV is the
+/// materialized view and the stamp's canonical recipe is carried in
+/// header comments. A stamp whose view hash does not match `view` is
+/// rejected rather than exporting provenance for the wrong table.
+pub fn export_r(
+    view: &Dataset,
+    stamp: Option<&WorkingViewStamp>,
     procedure: &str,
     options: &Value,
     receipt_sha256: &str,
-) -> Result<RExport, EngineError> {
+) -> Result<ExportBundle, EngineError> {
+    if let Some(stamp) = stamp {
+        if stamp.view_sha256 != view.content_hash_hex() {
+            return Err(invalid(format!(
+                "working-view stamp view_sha256 {} does not match the materialized view {}",
+                stamp.view_sha256,
+                view.content_hash_hex()
+            )));
+        }
+    }
+    let ds = view;
     let markers = missing_markers(ds);
     let (seeds, body) = match procedure {
         "tables" => {
@@ -187,14 +236,27 @@ pub fn export_r_procedure(
         other => return Err(not_exportable(format!("procedure {other:?}"))),
     };
     let body = reader(ds.row_count()) + &body;
-    let script = assemble(
+    let script = assemble_with_recipe(
         &format!("procedure {procedure}"),
         receipt_sha256,
         &seeds,
         &body,
+        stamp.map(|stamp| stamp.recipe_text.as_str()),
     )?;
     Ok(RExport {
         script,
         data_csv: Some(dataset_csv(ds)),
     })
+}
+
+/// The v1.0 procedure export: a run directly on a dataset has no
+/// working-view stamp. Kept as the compatibility wrapper every v1.0
+/// caller and corpus path uses.
+pub fn export_r_procedure(
+    ds: &Dataset,
+    procedure: &str,
+    options: &Value,
+    receipt_sha256: &str,
+) -> Result<RExport, EngineError> {
+    export_r(ds, None, procedure, options, receipt_sha256)
 }

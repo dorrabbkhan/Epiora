@@ -8128,3 +8128,48 @@ Files outside the Files block modified by full path:
 - `app/perf/scenarios/legacy.ts` — updates the scenario comment from report-only to gated and records that D7 remains report-only; no behavior change.
 - `app/scripts/perf-gate.test.mjs` — gate-eval unit coverage for the exact 3,255 ms boundary, above-threshold failure, missing unfiltered scenario, filtered dispatch behavior, and the row-independent non-`1m` case.
 - `scripts/tests/wasm-size.bats` — the task-required bats `gate_fails_above_threshold` coverage, using stub module trees outside the repository.
+
+### v1.1 Task 20 — R export over working views (2026-12-01)
+
+Decision: the v1.1 `export_r` interface keeps v1.0's receipt-hash argument even though the plan's abbreviated
+signature does not write it out: spec §8.1 requires every generated script header to name the run's sealed
+receipt hash. `ExportBundle` is an alias of the unchanged v1.0 `RExport` bundle shape. A working-view stamp
+whose `view_sha256` does not match the materialized `Dataset` is rejected instead of exporting provenance for
+the wrong table.
+
+The three CI working-view cases use `RECODE AGE TO AGEGRP` with boundary 30 followed by `SELECT (ILL = 1)`
+over the Oswego corpus dataset. The exact boundary is the builder's choice because the plan names the commands
+but not their parameters. Boundary 40 was tried first and produced a mathematically near-zero Yates statistic
+whose engine and R reference expressions differ only by floating-point cancellation noise (about `6.6e-32`
+versus `4.6e-33`); boundary 30 exercises the same export path without that numerically degenerate statistic.
+No tolerance, fixture or decision rule changed.
+
+`export-corpus` runs inside `epiora-core`, while recipe replay lives in `epiora-lang` and `epiora-lang`
+already depends on `epiora-core`; the bin therefore constructs the fixed Oswego view directly for case input
+rather than introducing a circular crate dependency. This helper is case construction only: replay correctness
+remains covered by `epiora-lang`, and the export path under test receives exactly one stamped materialized
+view. The CI check compares the R output with values computed by the engine on that same view at the registry
+classes.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/r-export.yml`
+- `app/src/worker/export-view.browser.test.ts`
+- `app/src/worker/export.ts`
+- `app/src/worker/lang.ts`
+- `crates/epiora-core/src/bin/export-corpus.rs`
+- `crates/epiora-core/src/export/corpus_views.rs`
+- `crates/epiora-core/src/export/mod.rs`
+- `crates/epiora-core/src/export/r_script.rs`
+- `crates/epiora-core/tests/export_view.rs`
+- `crates/epiora-wasm/src/lib.rs`
+- `docs/decisions.md`
+- `scripts/r-export/compare.mjs`
+
+Files outside the Files block modified or created by full path:
+- `app/src/worker/export-view.browser.test.ts` — integration coverage for the worker wiring the task changes;
+  tests ship with the code they test.
+- `app/src/worker/lang.ts` — factors the existing replay call into `replayRecipe` so export replays the
+  receipt's canonical recipe text verbatim instead of reconstructing a live session.
+- `crates/epiora-core/src/bin/export-corpus.rs` — the existing emission entry point must write the three new
+  `working_view/` cases consumed by `r-export.yml`.
+- `docs/decisions.md` — this entry.

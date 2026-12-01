@@ -81,6 +81,20 @@ jobs:
       - name: Emit corpus scripts
         run: ./target/release/export-corpus r-export-out
 
+      - name: Require working-view cases
+        run: |
+          missing=0
+          for case in freq_agegrp tables_agegrp_vanilla means_age_sex; do
+            for file in analysis.R data.csv expected.json; do
+              path="r-export-out/working_view/$case/$file"
+              if [ ! -f "$path" ]; then
+                echo "missing working-view case artifact: $path"
+                missing=1
+              fi
+            done
+          done
+          exit "$missing"
+
       - name: Run generated R
         run: Rscript scripts/r-export/run.R r-export-out
 
