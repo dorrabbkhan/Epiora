@@ -8066,3 +8066,31 @@ Additional files outside the Files block modified or created in this round:
 - `docs/decisions.md` — this entry.
 
 Already-accounted `app/src/legacy/report/ei7-parse.test.ts` removes the former known-crash exception list and asserts whole-fixture parser agreement.
+
+### v1.1 Task 18 — legacy import measurement surface (2026-11-30)
+
+Decision: `legacy_import_large` measures the complete legacy-import pipeline — `inspectLegacy` (mdb module read plus legacy mapping) followed by `beginLegacyImport`/`commitLegacy` (the single store transaction) — on a synthetic copy of the pinned `Sample.mdb` project. `ms` is the sum; `inspect_ms` and `commit_ms` are recorded separately. The synthetic size is 22,176 records in the `Epi10` view: 5,544 records (the largest principal table in the committed legacy samples, `BRFSS2003` in `Asthma Final.mdb`) × 4. Values are sequential deterministic arithmetic patterns, so no RNG seed is needed. The scenario is reported only; no threshold or module budget is gated before the owner's pick.
+
+The generator (`scripts/bench/legacy-large.mjs`) verifies Sample.mdb's pinned SHA-256 (`c3f70af4aef2de572aadeb127e74661667642b325d9f0f2792f1e60e00f9078e`) and then appends Jet4 data pages to its `Epi10` and `Epi105` tables, expanding the tables' type-0 usage/free bitmaps and updating their row counts. It does not extend primary-key indexes; the measured mdbtools import path scans table pages and never reads those indexes. This limitation is deliberate and is disclosed in the perf report rather than hidden.
+
+`scripts/bench.sh` predates the app perf harness and is the engine benchmark entry point, not the `app.yml` perf driver. The plan's required modification is therefore an additive `legacy-large` mode that delegates to the generator; the no-argument engine benchmark path is unchanged. The browser measurement necessarily lives in the existing `app/perf` harness.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/app.yml`
+- `app/perf/perf.spec.ts`
+- `app/perf/scenarios/legacy.ts`
+- `app/perf/scenarios/shared.ts`
+- `app/perf/summarise.mjs`
+- `docs/decisions.md`
+- `docs/perf/v1.1-legacy-import.md`
+- `scripts/bench.sh`
+- `scripts/bench/legacy-large.mjs`
+- `scripts/tests/legacy-large.bats`
+
+Files outside the Files block modified or created by full path:
+- `app/perf/perf.spec.ts` — the existing app perf harness is the only runner of browser import scenarios; the Files block names the workflow but not this harness.
+- `app/perf/scenarios/legacy.ts` — the measured scenario implementation, kept in the existing one-scenario-module pattern.
+- `app/perf/scenarios/shared.ts` — generated-file routing and the fallback generator hook shared by local and CI perf runs.
+- `app/perf/summarise.mjs` — emits the gzip -9 sizes of the three lazily loaded modules in the perf step summary, which is the measurement evidence the task requires.
+- `scripts/tests/legacy-large.bats` — generator determinism/error-contract coverage; tests ship with the code they test.
+- `docs/decisions.md` — this entry.
