@@ -438,17 +438,19 @@ jobs:
   # diagnosis only). One sample per Playwright test, each in a fresh
   # browser context/store. The spec's last test gates
   # import_1m ≤ 89,550 ms, open_tables_1m ≤ 2,874 ms,
-  # means_1m ≤ 3,173 ms and legacy_import_large ≤ 3,255 ms (median of
-  # successful samples ≤ threshold); the second pass below is the D7
+  # means_1m ≤ 3,173 ms and legacy_import_large ≤ 5,343 ms (owner
+  # re-pick 2026-12-02, PR #134; Task 19's 3,255 ms superseded; median
+  # of successful samples ≤ threshold); the second pass below is the D7
   # report — both D7 scenarios under CPU throttling ×4, medians in the
   # step summary, not gated. v1.0 Task 18 added `means_1m` to the
   # measured set (cold snapshot load + MEANS age/grp on the 1M
   # dataset); Task 19 gates it at the owner's 3,173 ms. v1.1 Task 18
   # added `legacy_import_large` (synthetic Epi Info 7 Access project,
-  # 22,176 rows/table); v1.1 Task 19 gates it at the owner-picked
-  # 3,255 ms on PR #131. The dispatch `scenarios` input (owner
-  # instruction 2026-11-19) restricts the measured set — fixture
-  # dependencies still run — and `cpu4` gates the D7 pass; push to
+  # 22,176 rows/table); its threshold is 5,343 ms (owner re-pick
+  # 2026-12-02, PR #134; Task 19's 3,255 ms superseded). The dispatch
+  # `scenarios` input (owner instruction 2026-11-19) restricts the
+  # measured set — fixture dependencies still run — and `cpu4` gates
+  # the D7 pass; push to
   # main is unchanged and runs everything. A filtered dispatch that
   # omits a gated scenario reports it `not run (filtered)`.
   perf:

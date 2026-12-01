@@ -188,7 +188,7 @@ export function buildReportV11(input) {
     eng.wasmBytes === null || eng.wasmBudget === null ? 'not reported' : passfail(eng.wasmBytes <= eng.wasmBudget),
   ));
   const perfGates = [
-    ['import_1m', 89550], ['open_tables_1m', 2874], ['means_1m', 3173], ['legacy_import_large', 3255],
+    ['import_1m', 89550], ['open_tables_1m', 2874], ['means_1m', 3173], ['legacy_import_large', 5343],
   ];
   for (const [name, ownerLimit] of perfGates) {
     const g = gateOf(name);

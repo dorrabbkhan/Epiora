@@ -8250,3 +8250,52 @@ Files outside the Files block modified or created by full path:
 Open decisions carried forward: epidemiologist adviser sign-off remains pending (v1.1 spec G5); Stata export
 and the D10/D11 routes remain as recorded in the v1.0 close.
 Supersedes: —
+
+### v1.1 Task 21 — legacy_import_large threshold re-pick (2026-12-02)
+
+Decision: `legacy_import_large` is gated at a median of successful samples ≤ **5,343 ms**. The owner picked
+this threshold in chat on 2026-12-02 and folded it into PR #134: worst observed p90 **4,273.9 ms** in
+filtered dispatch [46737257704](https://github.com/dorrabbkhan/Epiora/actions/runs/46737257704) × 1.25,
+rounded up under Task 18's convention. Every other threshold and budget is unchanged. The v1.1 validation
+report's perf source becomes a full `app.yml` dispatch on PR #134's branch, re-rendered by the conductor;
+`docs/validation/v1.1.md` is intentionally unchanged in this commit.
+
+Evidence: repeated measurements at the same commit vary by more than the old margin, so the failures are
+runner noise rather than a product regression. Medians are the perf summary's `legacy_import_large` `ms`:
+
+| evidence | run | median |
+|---|---|---:|
+| filtered dispatch at `1685ed5` | [46737240072](https://github.com/dorrabbkhan/Epiora/actions/runs/46737240072) | 3,363.8 ms |
+| filtered dispatch at `1685ed5` | [46737251451](https://github.com/dorrabbkhan/Epiora/actions/runs/46737251451) | 3,771.4 ms |
+| filtered dispatch at `8dbb193` | [46737245433](https://github.com/dorrabbkhan/Epiora/actions/runs/46737245433) | 2,506.8 ms |
+| filtered dispatch at `8dbb193` | [46737257704](https://github.com/dorrabbkhan/Epiora/actions/runs/46737257704) | 4,133.5 ms |
+| main push at `1685ed5` | [46658679140](https://github.com/dorrabbkhan/Epiora/actions/runs/46658679140) | 3,218.2 ms |
+| main push at `8dbb193`, attempt 2 | [46687790438](https://github.com/dorrabbkhan/Epiora/actions/runs/46687790438/attempts/2) | 3,311.6 ms |
+| main push at `8dbb193`, attempt 3 | [46687790438](https://github.com/dorrabbkhan/Epiora/actions/runs/46687790438/attempts/3) | 3,154.5 ms |
+| filtered dispatch at `8dbb193` | [46708571132](https://github.com/dorrabbkhan/Epiora/actions/runs/46708571132) | 3,751.3 ms |
+
+Exact file accounting for this re-pick:
+- `.github/workflows/app.yml`
+- `app/perf/gate-eval.ts`
+- `app/perf/scenarios/legacy.ts`
+- `app/scripts/perf-gate.test.mjs`
+- `app/scripts/validation-report-v1.1.fixtures.mjs`
+- `app/scripts/validation-report-v1.1.mjs`
+- `app/scripts/validation-report-v1.1.test.mjs`
+- `docs/decisions.md`
+- `scripts/bench.sh`
+
+Files outside the Task 21 Files block modified by full path:
+- `.github/workflows/app.yml` — comment-only threshold provenance in the perf job.
+- `app/perf/gate-eval.ts` — the existing owner-gate evaluator is the only correct place for the threshold.
+- `app/perf/scenarios/legacy.ts` — comment-only threshold provenance; no behavior change.
+- `app/scripts/perf-gate.test.mjs` — exact-boundary, above-threshold and filtered-dispatch gate coverage;
+  tests ship with the code they test.
+- `app/scripts/validation-report-v1.1.fixtures.mjs` and `app/scripts/validation-report-v1.1.test.mjs` —
+  renderer coverage for the current threshold; the retained 3,255 ms strings model the historical failed
+  run's `gates.md` and attempt-2 job log.
+- `app/scripts/validation-report-v1.1.mjs` — fallback threshold used only when a perf artifact omits the
+  gate row.
+- `scripts/bench.sh` — comment-only threshold provenance; no behavior change.
+
+Supersedes: v1.1 Task 19 — `legacy_import_large` ≤ 3,255 ms only.

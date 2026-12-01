@@ -25,12 +25,12 @@ export const V11_GATES_MD = [
   '| import_1m | 5 | 0 | 0 | 71621.8 | 89550 | PASS |',
   '| open_tables_1m | 5 | 0 | 0 | 2263.3 | 2874 | PASS |',
   '| means_1m | 5 | 0 | 0 | 2102.4 | 3173 | PASS |',
-  '| legacy_import_large | 5 | 0 | 0 | 2603.3 | 3255 | PASS |',
+  '| legacy_import_large | 5 | 0 | 0 | 2603.3 | 5343 | PASS |',
   '',
 ].join('\n');
 
 export const V11_GATES_FAIL_MD = V11_GATES_MD.replace(
-  '| legacy_import_large | 5 | 0 | 0 | 2603.3 | 3255 | PASS |',
+  '| legacy_import_large | 5 | 0 | 0 | 2603.3 | 5343 | PASS |',
   '| legacy_import_large | 5 | 0 | 0 | 3311.6 | 3255 | FAIL |',
 );
 

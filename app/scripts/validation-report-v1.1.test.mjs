@@ -38,7 +38,7 @@ test('report_lists_every_v1_0_and_v1_1_gate', () => {
     { name: 'import_1m', threshold: '89,550', measured: '71,621.8' },
     { name: 'open_tables_1m', threshold: '2,874', measured: '2,263.3' },
     { name: 'means_1m', threshold: '3,173', measured: '2,102.4' },
-    { name: 'legacy_import_large', threshold: '3,255', measured: '2,603.3' },
+    { name: 'legacy_import_large', threshold: '5,343', measured: '2,603.3' },
     { name: 'epiora-legacy-wasm', threshold: '149,340', measured: '135,739' },
     { name: 'epiora-lang-wasm', threshold: '257,988', measured: '234,523' },
     { name: 'mdb module', threshold: '51,487', measured: '46,806' },
@@ -262,6 +262,8 @@ test('report_marks_missing_measurements_not_reported', () => {
     rExportRun: { id: 46687790564, url: V11_R_EXPORT_URL, conclusion: 'failure', jobLog: '' },
     legacyRun: { id: 46688044438, url: V11_LEGACY_URL, conclusion: 'failure', mdbJobLog: '', sqlserverJobLog: '' },
   }));
+  const missingLegacyGate = missing.split('\n').find((l) => l.startsWith('| `legacy_import_large`'));
+  assert.ok(missingLegacyGate.includes('≤ 5,343 ms'), missingLegacyGate);
   assert.ok(missing.includes('not reported by run 46687790438'), missing);
   assert.ok(missing.includes('not reported by run 46687790714'), missing);
   assert.ok(missing.includes('not reported by run 46688044438'), missing);
