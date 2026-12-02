@@ -8301,3 +8301,41 @@ Files outside the Task 21 Files block modified by full path:
 - `scripts/bench.sh` — comment-only threshold provenance; no behavior change.
 
 Supersedes: v1.1 Task 19 — `legacy_import_large` ≤ 3,255 ms only.
+
+### v1.1 Task 22 — release checkpoint (2026-12-02)
+
+Decision: the v1.1 release checkpoint is release tooling only. `scripts/release/checkpoint.sh` remains the
+read-only-by-default entry point; its explicit `--dispatch` exception is limited to the missing or stale
+workflow-dispatch commands collected in the report. No workflow, product, fixture, threshold, baseline or
+engine-version file changed.
+
+Implementation choices resolved inside the plan's scope:
+
+- `--no-net` skips only the live Netlify preview HTTP probe. GitHub evidence is still read through `gh`;
+  without it the checkpoint cannot perform its release-evidence purpose.
+- A completed but non-success `app.yml` dispatch at the release commit is a WARN rather than a FAIL: R6 makes
+  only a failed `verify-deploy.py` probe a FAIL, and the deploy step can be green before a later perf job
+  fails. A missing run and an in-progress run are the WARN cases R6 names.
+- `desktop-check.sh` exits non-zero for FAIL rows. SKIP rows are visible owner instructions but do not by
+  themselves make the script fail; the release checklist still requires all PASS.
+- Stale advisory reference runs print the same `gh workflow run <file> --ref main` command as missing runs
+  because the plan's `--dispatch` constraint covers rows naming a missing or stale run.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/release-notes/v1.1.md`
+- `docs/releasing.md`
+- `docs/superpowers/plans/2026-12-02-epiora-v1.1-release-checkpoint.md`
+- `scripts/release/checkpoint.sh`
+- `scripts/release/desktop-check.sh`
+- `scripts/release/lib/ci.sh`
+- `scripts/release/lib/common.sh`
+- `scripts/release/lib/notes.py`
+- `scripts/release/lib/release-checks.sh`
+- `scripts/release/lib/render-release-notes.py`
+- `scripts/release/lib/report.sh`
+- `scripts/tests/release.bats`
+
+Files outside the Task 22 Files block: none.
+
+Supersedes: —
