@@ -8339,3 +8339,51 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 Files outside the Task 22 Files block: none.
 
 Supersedes: —
+
+### v1.1 Task 23 — release fixes (2026-12-02)
+
+Decision: the three v1.1.0 Phase 2 regressions are fixed without fixture, golden, engine, threshold or
+budget changes. The virtualised grid sizes columns deterministically from the header name and the
+`type · N missing` line (128–240 px, with ellipsis and the full name in `title` above the maximum), shares
+those widths between header and body, scrolls horizontally inside the grid and keeps the existing vertical
+windowing/compressed-scroll geometry unchanged. Result tables scroll inside the output card's `.result`
+container rather than the card article or the page. A multi-database legacy selection first follows the
+Epi Info `.prj` basename/`name`/plaintext connection string; when that is not decisive, the crate's
+`legacyDetect` is the layout oracle. One recognised database is used, several recognised databases show
+the chooser, and none recognised preserves the plain-table offer while naming the inspected file.
+
+Implementation choices resolved inside the plan's scope:
+
+- Column widths are character-count estimates because the virtualised grid must know one shared width before
+  the first render. The estimates deliberately include cell chrome; overflow remains ellipsised.
+- The provisional preview created while probing several recognised databases is discarded immediately; the
+  chooser re-inspects the original selection with only the chosen database, so no placeholder project can be
+  committed.
+- The new community-folder e2e asserts the view row by its rowheader and separately asserts the 800-record
+  cell because the grid's accessible row name comes from the rowheader, not every cell concatenated.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `app/e2e/helpers/legacy.ts`
+- `app/e2e/legacy.spec.ts`
+- `app/e2e/wide-data.spec.ts`
+- `app/src/legacy/ImportLegacy.tsx`
+- `app/src/legacy/strings.ts`
+- `app/src/ui/screens/DataGrid.module.css`
+- `app/src/ui/screens/DataGrid.tsx`
+- `app/src/ui/screens/analysis/ResultCard.tsx`
+- `app/src/ui/screens/analysis/analysis.module.css`
+- `app/src/ui/screens/grid-columns.test.ts`
+- `app/src/ui/screens/grid-columns.ts`
+- `app/src/worker/legacy-data-file.test.ts`
+- `app/src/worker/legacy-eptb.ts`
+- `app/src/worker/legacy-shared.ts`
+- `app/src/worker/legacy.ts`
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-02-epiora-v1.1-release-fixes.md`
+
+Files outside the Task 23 Files block modified by full path:
+- `app/src/worker/legacy-shared.ts` — the preview type carries the optional recognised-database chooser list.
+- `app/src/worker/legacy.ts` — unresolved multi-database selections must probe layouts in the worker before
+  `legacyMap`; this is the only place with access to the throwaway legacy handle.
+
+Supersedes: —

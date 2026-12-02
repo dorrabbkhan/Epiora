@@ -20,6 +20,21 @@ export const PLAIN_MDB = fileURLToPath(
 export const MISMATCH_DB = fileURLToPath(
   new URL('../../../fixtures/legacy/samples/ei7/BeefPrevention/BeefPrevention.db', import.meta.url),
 );
+export const ECOLI_FILES = [
+  fileURLToPath(new URL('../../../fixtures/legacy/samples/ei7/EColi/EColi.prj', import.meta.url)),
+  fileURLToPath(new URL('../../../fixtures/legacy/samples/ei7/EColi/EColi.mdb', import.meta.url)),
+];
+const COMMUNITY_DIR = '../../../fixtures/legacy/samples/ei7/CommunityHealthAssessment';
+// The owner's folder selection in the file picker's case-insensitive
+// alphabetical order: `albany_demogz.mdb` precedes the project's own
+// database and reproduces the v1.1.0 Phase 2 mis-pick.
+export const COMMUNITY_FILES = [
+  'Albany County Boundary_region.prj',
+  'albany_demogz.mdb',
+  'ALBZCTA_region.prj',
+  'CommunityHealthAssessment.mdb',
+  'CommunityHealthAssessment.prj',
+].map((name) => fileURLToPath(new URL(`${COMMUNITY_DIR}/${name}`, import.meta.url)));
 
 interface DbExport {
   sqlite3_js_db_export(db: unknown, schema: string): Uint8Array;

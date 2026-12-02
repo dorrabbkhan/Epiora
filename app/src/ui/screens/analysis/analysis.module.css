@@ -118,7 +118,6 @@
   background: var(--color-surface);
   padding: var(--space-3);
   margin-bottom: var(--space-3);
-  overflow-x: auto;
 }
 
 .card h3 {
@@ -143,6 +142,7 @@
 
 .result {
   margin: var(--space-2) 0;
+  overflow-x: auto;
 }
 
 .result table {

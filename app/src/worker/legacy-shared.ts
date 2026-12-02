@@ -74,6 +74,10 @@ export interface RefreshPlanJson {
 export interface LegacyPreview {
   previewId: string;
   project: LegacyProjectJson;
+  /** Several recognised project databases in one folder selection. The
+   *  UI must ask which one to open; the preview is only a placeholder
+   *  to carry the names across the RPC and is discarded immediately. */
+  dataFileChoices?: string[];
 }
 
 export interface RefreshPreview {

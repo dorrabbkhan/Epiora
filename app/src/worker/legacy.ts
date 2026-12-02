@@ -9,7 +9,7 @@
 
 import { importer, legacy } from './engines';
 import { writeLegacyVersion } from './legacy-records';
-import { dataFile, pushFile } from './legacy-eptb';
+import { dataFileChoice, pushFile, type NamedBytes } from './legacy-eptb';
 import { rpc } from './errors';
 import { hasPlainPreview } from './legacy-plain';
 import {
@@ -64,14 +64,51 @@ function makePreview(
   return { previewId, project: enriched };
 }
 
+/** Probes each database in an unresolved multi-database selection.
+ *  `legacyDetect` is the crate's layout oracle; a file that cannot be
+ *  read or has no recognised layout simply is not a project candidate. */
+async function recognisedDataFiles(
+  leg: Awaited<ReturnType<typeof legacy>>,
+  candidates: NamedBytes[],
+  codePage?: string,
+): Promise<NamedBytes[]> {
+  const recognised: NamedBytes[] = [];
+  for (const file of candidates) {
+    const probe = leg.legacyNew();
+    try {
+      await pushFile(leg, probe, file.name, file.bytes, codePage);
+      leg.legacyDetect(probe);
+      recognised.push(file);
+    } catch {
+      // Not a readable, recognised Epi Info project database.
+    } finally {
+      probe.free();
+    }
+  }
+  return recognised;
+}
+
 export async function inspectLegacy(
   files: FileInput[],
   codePage?: string,
 ): Promise<LegacyPreview> {
   const leg = await legacy();
+  const input = await toNameBytes(files);
+  const choice = dataFileChoice(input);
+  let f = choice.file;
+  let dataFileChoices: string[] | undefined;
+  if (!choice.definitive && choice.databases.length > 1) {
+    const recognised = await recognisedDataFiles(leg, choice.databases, codePage);
+    if (recognised.length === 1) {
+      f = recognised[0]!;
+    } else if (recognised.length > 1) {
+      f = recognised[0]!;
+      dataFileChoices = recognised.map((file) => file.name);
+    }
+  }
+
   const h = leg.legacyNew();
   try {
-    const f = dataFile(await toNameBytes(files));
     const format = await pushFile(leg, h, f.name, f.bytes, codePage);
     const mapped = leg.legacyMap(h, f.name, format) as {
       project: LegacyProjectJson;
@@ -79,7 +116,8 @@ export async function inspectLegacy(
     };
     const snapshots = mapped.snapshots.map((s) => new Uint8Array(s));
     const sourceSha256 = (await importer()).sha256(f.bytes);
-    return makePreview(f.name, sourceSha256, mapped.project, snapshots);
+    const preview = makePreview(f.name, sourceSha256, mapped.project, snapshots);
+    return dataFileChoices === undefined ? preview : { ...preview, dataFileChoices };
   } finally {
     h.free();
   }

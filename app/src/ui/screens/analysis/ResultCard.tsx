@@ -118,7 +118,7 @@ export function ResultCard({
           </Button>
         </p>
       )}
-      <div className={styles.result}>
+      <div className={styles.result} data-wide-result-scroller>
         {run.procedure === 'freq'
           ? renderFreq(run.result as FreqResult, setExplaining)
           : run.procedure === 'means'

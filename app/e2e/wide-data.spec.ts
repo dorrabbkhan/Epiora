@@ -1,0 +1,172 @@
+// v1.1 Task 23 release-fix regression tests: a 77-column legacy grid
+// scrolls horizontally inside itself, and a wide output-log result
+// table scrolls inside its own table container — never the page.
+import { readFileSync } from 'node:fs';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { chooseFiles, ECOLI_FILES } from './helpers/legacy';
+
+const UTF8_COMMA = readFileSync(
+  new URL('../../fixtures/import/utf8_comma/input.csv', import.meta.url),
+  'utf8',
+);
+
+async function attachViewportScreenshot(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+): Promise<void> {
+  await testInfo.attach(name, {
+    body: await page.screenshot({ fullPage: false }),
+    contentType: 'image/png',
+  });
+}
+
+async function expectInsideHorizontalBox(inner: Locator, outer: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const innerBox = await inner.boundingBox();
+      const outerBox = await outer.boundingBox();
+      if (innerBox === null || outerBox === null) return false;
+      return (
+        innerBox.x >= outerBox.x - 1 &&
+        innerBox.x + innerBox.width <= outerBox.x + outerBox.width + 1
+      );
+    })
+    .toBe(true);
+}
+
+test('wide_legacy_grid_scrolls_inside_itself_and_arrowright_reveals_the_last_column', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/legacy');
+  await chooseFiles(page, ECOLI_FILES);
+  await expect(page.getByRole('heading', { name: /Preview EColi/ })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.getByRole('button', { name: 'Confirm import' }).click();
+  await expect(page.getByRole('heading', { name: 'EColi' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('link', { name: 'FoodHistory', exact: true }).click();
+
+  const grid = page.getByRole('grid', { name: /FoodHistory/ });
+  await expect(grid).toBeVisible();
+  const firstHeader = grid.getByRole('columnheader').first();
+  await expect(firstHeader).toContainText('UniqueKey');
+  const firstHeaderSize = await firstHeader.evaluate((el) => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+  }));
+  expect(firstHeaderSize.scrollWidth).toBeLessThanOrEqual(firstHeaderSize.clientWidth);
+
+  const gridSize = await grid.evaluate((el) => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+  }));
+  expect(gridSize.scrollWidth).toBeGreaterThan(gridSize.clientWidth);
+
+  const lastHeader = grid.getByRole('columnheader').last();
+  await expect(lastHeader).toContainText('LabResults');
+  await grid.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expectInsideHorizontalBox(lastHeader, grid);
+  await attachViewportScreenshot(page, testInfo, 'ecoli-foodhistory-grid-1280x800');
+
+  await grid.evaluate((el) => {
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+  });
+  const columnCount = Number(await grid.getAttribute('aria-colcount'));
+  await grid.locator('[role="gridcell"][data-r="0"][data-c="0"]').click();
+  for (let i = 1; i < columnCount; i++) {
+    await page.keyboard.press('ArrowRight');
+  }
+  const active = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el instanceof HTMLElement ? { r: el.dataset.r, c: el.dataset.c } : null;
+  });
+  expect(active).toEqual({ r: '0', c: String(columnCount - 1) });
+  await expectInsideHorizontalBox(
+    grid.locator(`[role="gridcell"][data-r="0"][data-c="${columnCount - 1}"]`),
+    grid,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    1280,
+  );
+});
+
+async function seedAgeNameTables(page: Page): Promise<string> {
+  return page.evaluate(async (csv) => {
+    const api = window.dataApi;
+    const project = await api.createProject('Wide result table');
+    const bytes = new TextEncoder().encode(csv);
+    const { sessionId, inspection } = await api.inspectFile(
+      'input.csv',
+      bytes.buffer as ArrayBuffer,
+    );
+    const result = await api.commitImport(
+      sessionId,
+      { projectId: project.id, datasetName: 'input.csv' },
+      inspection.settings,
+      false,
+      () => {},
+    );
+    await api.runTables(project.id, result.datasetId, 1, {
+      exposure: { name: 'AGE', levels: null },
+      outcome: {
+        name: 'NAME',
+        levels: [
+          { type: 'text', value: 'alice' },
+          { type: 'text', value: 'bob' },
+        ],
+      },
+      stratify_by: [],
+      include_missing: false,
+    });
+    return project.id;
+  }, UTF8_COMMA);
+}
+
+test('wide_result_table_scrolls_inside_its_own_container_not_the_page', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const projectId = await seedAgeNameTables(page);
+  await page.goto(`/p/${projectId}/analysis`);
+
+  const card = page.getByRole('article', { name: 'TABLES AGE × NAME — input.csv v1' });
+  await expect(card).toBeVisible();
+  const chiTable = card.getByRole('table', { name: 'χ² test' });
+  await expect(chiTable).toBeVisible();
+  const explainHeader = chiTable.getByRole('columnheader', { name: 'Explain' });
+  await expect(explainHeader).toBeAttached();
+
+  const marked = await explainHeader.evaluate((el) => {
+    let node = el.parentElement;
+    while (node !== null) {
+      const style = getComputedStyle(node);
+      if (
+        (style.overflowX === 'auto' || style.overflowX === 'scroll') &&
+        node.scrollWidth > node.clientWidth
+      ) {
+        node.setAttribute('data-wide-result-scroller', '');
+        return { found: true, tag: node.tagName.toLowerCase() };
+      }
+      node = node.parentElement;
+    }
+    return { found: false, tag: '' };
+  });
+  expect(marked).toEqual({ found: true, tag: 'div' });
+  const scroller = page.locator('[data-wide-result-scroller]');
+  await scroller.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expectInsideHorizontalBox(explainHeader, scroller);
+  await attachViewportScreenshot(page, testInfo, 'tables-age-name-result-1280x800');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    1280,
+  );
+});
