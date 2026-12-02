@@ -28,12 +28,12 @@ import {
   Select,
   SelectValue,
 } from '../../components';
-import { dataApi } from '../../../worker/client';
 import type { GridPage } from '../../../worker/api';
 import { RpcError } from '../../../worker/errors';
 import { t } from '../../strings';
 import { canRunTables, levelsMissing, type TablesDraft } from './tables-run';
 import styles from './analysis.module.css';
+import type { ProcedureSource } from './procedure-source';
 
 const TEST_HOOKS = import.meta.env.VITE_TEST_HOOKS === '1';
 
@@ -42,14 +42,13 @@ const PAGE = 5000;
 /** Distinct values of a text column, or `null` when it is not
  *  exactly two-level (missing values don't count as a level). */
 async function textLevels(
-  datasetId: string,
-  version: number,
+  readPage: ProcedureSource['readPage'],
   name: string,
 ): Promise<string[] | null> {
   const found = new Set<string>();
   let offset = 0;
   for (;;) {
-    const page = await dataApi.getVersionPage(datasetId, version, offset, PAGE);
+    const page = await readPage(offset, PAGE);
     const index = page.columns.findIndex((c) => c.name === name);
     if (index < 0) return null;
     for (const row of page.rows) {
@@ -135,22 +134,14 @@ function LevelPicker({
 export function TablesDialog({
   open,
   onOpenChange,
-  datasetId,
-  version,
+  source,
   run,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  datasetId: string;
-  version: number;
+  source: ProcedureSource;
   run: (options: TablesOptions) => Promise<void>;
 }) {
-  const columns = useQuery({
-    queryKey: ['columns', datasetId, version],
-    queryFn: async () =>
-      (await dataApi.getVersionPage(datasetId, version, 0, 1)).columns,
-    staleTime: Infinity,
-  });
   const [exposure, setExposure] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [expLevels, setExpLevels] = useState<[string | null, string | null]>([
@@ -171,20 +162,20 @@ export function TablesDialog({
   useEffect(() => setExpLevels([null, null]), [exposure]);
   useEffect(() => setOutLevels([null, null]), [outcome]);
 
-  const cols = columns.data ?? [];
+  const cols = source.columns ?? [];
   const colType = (name: string | null) =>
     cols.find((c) => c.name === name)?.type;
 
   const expLevelQuery = useQuery({
-    queryKey: ['text-levels', datasetId, version, exposure],
+    queryKey: ['text-levels', source.cacheKey, exposure],
     enabled: exposure !== null && colType(exposure) === 'text',
-    queryFn: () => textLevels(datasetId, version, exposure ?? ''),
+    queryFn: () => textLevels(source.readPage, exposure ?? ''),
     staleTime: Infinity,
   });
   const outLevelQuery = useQuery({
-    queryKey: ['text-levels', datasetId, version, outcome],
+    queryKey: ['text-levels', source.cacheKey, outcome],
     enabled: outcome !== null && colType(outcome) === 'text',
-    queryFn: () => textLevels(datasetId, version, outcome ?? ''),
+    queryFn: () => textLevels(source.readPage, outcome ?? ''),
     staleTime: Infinity,
   });
 

@@ -2,7 +2,6 @@
 // handling; the run appends a result card, an engine failure shows
 // inline with a retry.
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import {
   Button,
@@ -12,30 +11,22 @@ import {
   Modal,
   ModalOverlay,
 } from '../../components';
-import { dataApi } from '../../../worker/client';
 import { RpcError } from '../../../worker/errors';
 import { t } from '../../strings';
 import styles from './analysis.module.css';
+import type { ProcedureSource } from './procedure-source';
 
 export function FreqDialog({
   open,
   onOpenChange,
-  datasetId,
-  version,
+  source,
   run,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  datasetId: string;
-  version: number;
+  source: ProcedureSource;
   run: (options: FreqOptions) => Promise<void>;
 }) {
-  const columns = useQuery({
-    queryKey: ['columns', datasetId, version],
-    queryFn: async () =>
-      (await dataApi.getVersionPage(datasetId, version, 0, 1)).columns,
-    staleTime: Infinity,
-  });
   const [variables, setVariables] = useState<ReadonlySet<string>>(new Set());
   const [includeMissing, setIncludeMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,7 +66,7 @@ export function FreqDialog({
           <div className={styles.form} aria-busy={busy}>
             <fieldset className={styles.variables}>
               <legend>{t.analysis.variables}</legend>
-              {(columns.data ?? []).map((c) => (
+              {(source.columns ?? []).map((c) => (
                 <Checkbox
                   key={c.name}
                   isSelected={variables.has(c.name)}

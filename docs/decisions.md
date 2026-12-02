@@ -8362,18 +8362,47 @@ Implementation choices resolved inside the plan's scope:
 - The new community-folder e2e asserts the view row by its rowheader and separately asserts the 800-record
   cell because the grid's accessible row name comes from the rowheader, not every cell concatenated.
 
+Owner additions approved for the first fix round (2026-12-02), also without fixture, golden, engine,
+threshold or budget changes:
+
+- The analysis route owns one `ProcedureSource` for FREQ, TABLES and MEANS. With at least one working-view
+  step it is the session page reader and the columns captured by the same refresh that follows apply, undo,
+  program runs and CANCEL READ; otherwise it is the saved-version reader used before. TABLES' two-level Text
+  scan reads through that same source so its level pickers describe the data the procedure will run on.
+- The Codes/Labels toggle is rendered only when `hasDifferingLabels` finds at least one label-set entry whose
+  displayed label differs from its displayed code.
+- The program editor keeps transparent textarea text, but its selection background is
+  `color-mix(in srgb, var(--color-accent) 35%, transparent)`, so the highlight overlay remains visible through
+  selection; the high-contrast e2e check requires at least the 7:1 token contrast ratio after compositing.
+- FREQ and MEANS print exclusion lines only for variables whose exclusion count is greater than zero. TABLES'
+  `excluded_strata` list is a different empty-stratum model, not this count-map pattern, and is unchanged.
+
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `app/e2e/helpers/legacy.ts`
 - `app/e2e/legacy.spec.ts`
+- `app/e2e/program.spec.ts`
+- `app/e2e/release-fixes.spec.ts`
 - `app/e2e/wide-data.spec.ts`
 - `app/src/legacy/ImportLegacy.tsx`
 - `app/src/legacy/strings.ts`
+- `app/src/ui/routes/analysis.tsx`
 - `app/src/ui/screens/DataGrid.module.css`
 - `app/src/ui/screens/DataGrid.tsx`
+- `app/src/ui/screens/analysis/FreqDialog.tsx`
+- `app/src/ui/screens/analysis/MeansDialog.tsx`
 - `app/src/ui/screens/analysis/ResultCard.tsx`
+- `app/src/ui/screens/analysis/TablesDialog.tsx`
 - `app/src/ui/screens/analysis/analysis.module.css`
+- `app/src/ui/screens/analysis/exclusions.ts`
+- `app/src/ui/screens/analysis/procedure-source.ts`
+- `app/src/ui/screens/analysis/render-freq.tsx`
+- `app/src/ui/screens/analysis/render-means.tsx`
+- `app/src/ui/screens/analysis/render-result.test.tsx`
 - `app/src/ui/screens/grid-columns.test.ts`
 - `app/src/ui/screens/grid-columns.ts`
+- `app/src/ui/screens/label-display.test.ts`
+- `app/src/ui/screens/label-display.ts`
+- `app/src/ui/screens/program/program.module.css`
 - `app/src/worker/legacy-data-file.test.ts`
 - `app/src/worker/legacy-eptb.ts`
 - `app/src/worker/legacy-shared.ts`
@@ -8385,5 +8414,23 @@ Files outside the Task 23 Files block modified by full path:
 - `app/src/worker/legacy-shared.ts` — the preview type carries the optional recognised-database chooser list.
 - `app/src/worker/legacy.ts` — unresolved multi-database selections must probe layouts in the worker before
   `legacyMap`; this is the only place with access to the throwaway legacy handle.
+- `app/e2e/program.spec.ts` — the owner-required positive Codes/Labels e2e assertion lives in the existing
+  labels/codes toggle regression.
+- `app/e2e/release-fixes.spec.ts` — new owner-required working-view procedure-column and program-selection
+  e2e coverage.
+- `app/src/ui/routes/analysis.tsx` — the route owns the session/version procedure source and refreshes
+  working-view columns with the session page.
+- `app/src/ui/screens/analysis/FreqDialog.tsx` — consumes the route-supplied procedure columns.
+- `app/src/ui/screens/analysis/MeansDialog.tsx` — consumes the route-supplied procedure columns.
+- `app/src/ui/screens/analysis/TablesDialog.tsx` — consumes the route-supplied procedure columns and page
+  reader for Text level pickers.
+- `app/src/ui/screens/analysis/exclusions.ts` — shared nonzero-count filter used by the FREQ and MEANS
+  renderers.
+- `app/src/ui/screens/analysis/procedure-source.ts` — the small shared type for the route-supplied columns,
+  page reader and cache key.
+- `app/src/ui/screens/label-display.test.ts` — owner-required vitest coverage for the differing-label
+  predicate.
+- `app/src/ui/screens/label-display.ts` — home of the differing-label predicate shared by the data grid.
+- `app/src/ui/screens/program/program.module.css` — the translucent program-editor selection background.
 
 Supersedes: —

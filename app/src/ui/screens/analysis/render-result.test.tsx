@@ -252,6 +252,22 @@ describe('renderFreq', () => {
     expect(container.textContent).toContain('61.33');
   });
 
+  it('freq_all_zero_exclusions_render_no_line', () => {
+    const { container } = render(<>{renderFreq(FREQ_ILL)}</>);
+    expect(container.textContent).not.toContain('Excluded records');
+  });
+
+  it('freq_exclusions_list_only_variables_with_nonzero_counts', () => {
+    const result: FreqResult = {
+      ...FREQ_ILL,
+      exclusions: { AgeGroup: 0, ILL: 3, Other: 0 },
+    };
+    const { container } = render(<>{renderFreq(result)}</>);
+    expect(container.textContent).toContain('Excluded records: ILL: 3');
+    expect(container.textContent).not.toContain('AgeGroup: 0');
+    expect(container.textContent).not.toContain('Other: 0');
+  });
+
   it('freq_renders_both_ci_methods', () => {
     const { container } = render(<>{renderFreq(FREQ_ILL)}</>);
     // Both intervals v0.2 returns appear under their own labelled,
@@ -301,6 +317,23 @@ describe('renderMeans', () => {
     expect(
       within(table).getByRole('cell', { name: '36.84' }),
     ).toBeInTheDocument();
+  });
+
+  it('means_all_zero_exclusions_render_no_line', () => {
+    const result: MeansResult = { ...MEANS_AGE, exclusions: { AGE: 0 } };
+    const { container } = render(<>{renderMeans(result)}</>);
+    expect(container.textContent).not.toContain('Excluded records');
+  });
+
+  it('means_exclusions_list_only_variables_with_nonzero_counts', () => {
+    const result: MeansResult = {
+      ...MEANS_AGE_SEX,
+      exclusions: { AGE: 0, SEX: 2, Unused: 0 },
+    };
+    const { container } = render(<>{renderMeans(result)}</>);
+    expect(container.textContent).toContain('Excluded records: SEX: 2');
+    expect(container.textContent).not.toContain('AGE: 0');
+    expect(container.textContent).not.toContain('Unused: 0');
   });
 
   it('means_tests_only_when_grouped', () => {

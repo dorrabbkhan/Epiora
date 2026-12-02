@@ -31,7 +31,7 @@ import {
 } from 'react';
 import { useVersionPages } from '../queries';
 import { Button } from '../components';
-import { displayLabeledValue } from './label-display';
+import { displayLabeledValue, hasDifferingLabels } from './label-display';
 import { columnMissingText, gridColumnLayout, horizontallyReveal } from './grid-columns';
 import { pt } from '../program-strings';
 import { t } from '../strings';
@@ -112,6 +112,7 @@ export function DataGrid({
 
   const columnLayout = gridColumnLayout(columns, t.dataset.missingSuffix);
   const gridWidth = Math.max(columnLayout.contentWidth, view.clientWidth);
+  const labelsSwitchable = hasDifferingLabels(columns, meta.current?.labelSets);
 
   // Loaded rows by absolute index; rows inside the window that have
   // not landed yet render empty cells.
@@ -320,9 +321,11 @@ export function DataGrid({
 
   return (
     <div className={styles.wrap}>
-      <Button onPress={() => setShowLabels(!showLabels)}>
-        {showLabels ? pt.data.codes : pt.data.labels}
-      </Button>
+      {labelsSwitchable && (
+        <Button onPress={() => setShowLabels(!showLabels)}>
+          {showLabels ? pt.data.codes : pt.data.labels}
+        </Button>
+      )}
       {error instanceof Error && <p role="alert">{error.message}</p>}
       {meta.current === null && error === undefined ? (
         <p>{t.common.loading}</p>

@@ -20,3 +20,20 @@ export function displayLabeledValue(
   }
   return found ?? raw;
 }
+/** Whether any column's label set has at least one entry whose label
+ *  differs from its display-formatted code. Only then can the
+ *  Codes/Labels toggle change something visible. */
+export function hasDifferingLabels(
+  columns: readonly { labelSet?: string | undefined }[],
+  labelSets: Record<string, Record<string, string>> | undefined,
+): boolean {
+  if (labelSets === undefined) return false;
+  return columns.some((column) => {
+    if (column.labelSet === undefined) return false;
+    const labels = labelSets[column.labelSet];
+    return (
+      labels !== undefined &&
+      Object.entries(labels).some(([code, label]) => code !== label)
+    );
+  });
+}

@@ -14,6 +14,7 @@ import type { ProportionCi } from '@engine-types/ProportionCi';
 import { Button } from '../../components';
 import { et, type ExplainStat } from '../../../explain';
 import { t } from '../../strings';
+import { nonzeroExclusions } from './exclusions';
 import { estimate, interval, stat, type ExplainHandler } from './stats-table';
 
 function categoryCi(cat: CategoryStats, method: ProportionCi): Ci {
@@ -110,7 +111,7 @@ function FreqTableView({
 }
 
 export function renderFreq(result: FreqResult, onExplain?: ExplainHandler | undefined): ReactNode {
-  const excluded = Object.entries(result.exclusions);
+  const excluded = nonzeroExclusions(result.exclusions);
   return (
     <>
       {result.tables.map((table, i) => (

@@ -51,6 +51,8 @@ test('wide_legacy_grid_scrolls_inside_itself_and_arrowright_reveals_the_last_col
 
   const grid = page.getByRole('grid', { name: /FoodHistory/ });
   await expect(grid).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Codes' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Labels' })).toHaveCount(0);
   const firstHeader = grid.getByRole('columnheader').first();
   await expect(firstHeader).toContainText('UniqueKey');
   const firstHeaderSize = await firstHeader.evaluate((el) => ({
