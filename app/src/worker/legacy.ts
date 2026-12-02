@@ -9,7 +9,8 @@
 
 import { importer, legacy } from './engines';
 import { writeLegacyVersion } from './legacy-records';
-import { dataFileChoice, pushFile, type NamedBytes } from './legacy-eptb';
+import { pushFile } from './legacy-eptb';
+import { resolveDataFile } from './legacy-data-file';
 import { rpc } from './errors';
 import { hasPlainPreview } from './legacy-plain';
 import {
@@ -64,48 +65,16 @@ function makePreview(
   return { previewId, project: enriched };
 }
 
-/** Probes each database in an unresolved multi-database selection.
- *  `legacyDetect` is the crate's layout oracle; a file that cannot be
- *  read or has no recognised layout simply is not a project candidate. */
-async function recognisedDataFiles(
-  leg: Awaited<ReturnType<typeof legacy>>,
-  candidates: NamedBytes[],
-  codePage?: string,
-): Promise<NamedBytes[]> {
-  const recognised: NamedBytes[] = [];
-  for (const file of candidates) {
-    const probe = leg.legacyNew();
-    try {
-      await pushFile(leg, probe, file.name, file.bytes, codePage);
-      leg.legacyDetect(probe);
-      recognised.push(file);
-    } catch {
-      // Not a readable, recognised Epi Info project database.
-    } finally {
-      probe.free();
-    }
-  }
-  return recognised;
-}
-
 export async function inspectLegacy(
   files: FileInput[],
   codePage?: string,
 ): Promise<LegacyPreview> {
   const leg = await legacy();
   const input = await toNameBytes(files);
-  const choice = dataFileChoice(input);
-  let f = choice.file;
-  let dataFileChoices: string[] | undefined;
-  if (!choice.definitive && choice.databases.length > 1) {
-    const recognised = await recognisedDataFiles(leg, choice.databases, codePage);
-    if (recognised.length === 1) {
-      f = recognised[0]!;
-    } else if (recognised.length > 1) {
-      f = recognised[0]!;
-      dataFileChoices = recognised.map((file) => file.name);
-    }
-  }
+  const resolution = await resolveDataFile(leg, input, codePage);
+  const f = resolution.kind === 'choices' ? resolution.files[0]! : resolution.file;
+  const dataFileChoices =
+    resolution.kind === 'choices' ? resolution.files.map((file) => file.name) : undefined;
 
   const h = leg.legacyNew();
   try {

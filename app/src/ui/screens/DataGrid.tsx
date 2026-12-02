@@ -348,12 +348,12 @@ export function DataGrid({
           }}
         >
           <div className={styles.content} style={{ width: gridWidth, minWidth: '100%' }}>
-            <div role="rowgroup">
+            <div role="rowgroup" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
               <div
                 role="row"
                 aria-rowindex={1}
                 style={{
-                  position: 'sticky', top: 0, zIndex: 1, display: 'flex', width: '100%',
+                  display: 'flex', width: '100%',
                   height: HEADING_HEIGHT,
                   background: 'var(--color-bg)',
                   borderBottom: '1px solid var(--color-border)',

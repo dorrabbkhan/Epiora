@@ -114,4 +114,6 @@ export function sqlErrorText(e: unknown): string {
 export const legacyErrorT = {
   reimport_not_legacy: 'Only a project imported from Epi Info can be re-imported.',
   reimport_source_mismatch: 'That file is not a newer copy of this Epi Info project.',
+  reimport_source_ambiguous:
+    'Several selected files are Epi Info project databases. Choose only the newer copy of this project.',
 } as const;

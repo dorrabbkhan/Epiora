@@ -8377,6 +8377,16 @@ threshold or budget changes:
 - FREQ and MEANS print exclusion lines only for variables whose exclusion count is greater than zero. TABLES'
   `excluded_strata` list is a different empty-stratum model, not this count-map pattern, and is unchanged.
 
+Second fix round (2026-12-02), still without fixture, golden, engine, threshold or budget changes:
+
+- The sticky grid header is the header rowgroup itself. Its containing block is the full scrolled content, so
+  it stays at the scroll box top vertically while remaining inside that wide content horizontally; the
+  `grid > rowgroup > row > columnheader` ownership chain and row/column indices are unchanged.
+- Import and re-import share `app/src/worker/legacy-data-file.ts`. Re-import passes the stored source file
+  name as the tie-breaker among several recognised project databases. If that tie-breaker is absent the
+  worker raises `reimport_source_ambiguous`; if no candidate has a recognised layout it raises
+  `legacy_layout_unknown` instead of reopening a known-bad database.
+
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `app/e2e/helpers/legacy.ts`
 - `app/e2e/legacy.spec.ts`
@@ -8403,8 +8413,11 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `app/src/ui/screens/label-display.test.ts`
 - `app/src/ui/screens/label-display.ts`
 - `app/src/ui/screens/program/program.module.css`
+- `app/src/worker/errors.ts`
 - `app/src/worker/legacy-data-file.test.ts`
+- `app/src/worker/legacy-data-file.ts`
 - `app/src/worker/legacy-eptb.ts`
+- `app/src/worker/legacy-refresh.ts`
 - `app/src/worker/legacy-shared.ts`
 - `app/src/worker/legacy.ts`
 - `docs/decisions.md`
@@ -8414,6 +8427,11 @@ Files outside the Task 23 Files block modified by full path:
 - `app/src/worker/legacy-shared.ts` — the preview type carries the optional recognised-database chooser list.
 - `app/src/worker/legacy.ts` — unresolved multi-database selections must probe layouts in the worker before
   `legacyMap`; this is the only place with access to the throwaway legacy handle.
+- `app/src/worker/legacy-data-file.ts` — the shared import/re-import resolver; kept separate so
+  `legacy-eptb.ts` stays under the file-size rule.
+- `app/src/worker/legacy-refresh.ts` — re-import routes through the shared resolver and uses the stored source
+  file name as its ambiguity tie-breaker.
+- `app/src/worker/errors.ts` — carries the stable worker-only `reimport_source_ambiguous` detail code.
 - `app/e2e/program.spec.ts` — the owner-required positive Codes/Labels e2e assertion lives in the existing
   labels/codes toggle regression.
 - `app/e2e/release-fixes.spec.ts` — new owner-required working-view procedure-column and program-selection

@@ -4,8 +4,9 @@
 // only changed/new versions in one transaction.
 
 import { importer, legacy } from './engines';
-import { dataFile, pushFile } from './legacy-eptb';
-import { rpc } from './errors';
+import { pushFile } from './legacy-eptb';
+import { resolveDataFile } from './legacy-data-file';
+import { rpc, RpcError } from './errors';
 import { gridPage, loadEntry } from './snapshots';
 import { writeLegacyVersion } from './legacy-records';
 import * as datasets from '../store/repo/datasets';
@@ -122,9 +123,21 @@ export async function planRefresh(
     throw rpc('reimport_not_legacy', `project ${projectId} is not a legacy import`);
   }
   const leg = await legacy();
+  const input = await toNameBytes(files);
+  const resolution = await resolveDataFile(leg, input, codePage, stored.fileName);
+  if (resolution.kind === 'choices') {
+    const names = resolution.files.map((file) => file.name).join(', ');
+    throw rpc(
+      'reimport_source_ambiguous',
+      `several recognised Epi Info project databases were selected (${names}); choose only ${stored.fileName}`,
+    );
+  }
+  if (resolution.kind === 'unknown') {
+    throw new RpcError('ImportError', 'legacy_layout_unknown');
+  }
+  const f = resolution.file;
   const h = leg.legacyNew();
   try {
-    const f = dataFile(await toNameBytes(files));
     const format = await pushFile(leg, h, f.name, f.bytes, codePage);
     const prev: Uint8Array[] = [];
     for (const d of await datasets.listByProject(store, projectId)) {

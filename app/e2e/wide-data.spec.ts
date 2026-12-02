@@ -67,6 +67,38 @@ test('wide_legacy_grid_scrolls_inside_itself_and_arrowright_reveals_the_last_col
   }));
   expect(gridSize.scrollWidth).toBeGreaterThan(gridSize.clientWidth);
 
+  await grid.evaluate((el) => {
+    el.scrollTop = 10 * 48;
+  });
+  await expect
+    .poll(async () => {
+      const headerBox = await firstHeader.boundingBox();
+      const gridBox = await grid.boundingBox();
+      return headerBox === null || gridBox === null
+        ? Number.POSITIVE_INFINITY
+        : Math.abs(headerBox.y - gridBox.y);
+    })
+    .toBeLessThanOrEqual(1);
+
+  const alignmentColumn = 5;
+  const alignedHeader = grid.getByRole('columnheader').nth(alignmentColumn);
+  const alignedBodyCell = grid.locator(
+    `[role="gridcell"][data-r="10"][data-c="${alignmentColumn}"]`,
+  );
+  await expect(alignedBodyCell).toBeAttached();
+  await grid.evaluate((el) => {
+    el.scrollLeft = 240;
+  });
+  await expect
+    .poll(async () => {
+      const headerBox = await alignedHeader.boundingBox();
+      const bodyBox = await alignedBodyCell.boundingBox();
+      return headerBox === null || bodyBox === null
+        ? Number.POSITIVE_INFINITY
+        : Math.abs(headerBox.x - bodyBox.x);
+    })
+    .toBeLessThanOrEqual(1);
+
   const lastHeader = grid.getByRole('columnheader').last();
   await expect(lastHeader).toContainText('LabResults');
   await grid.evaluate((el) => {
