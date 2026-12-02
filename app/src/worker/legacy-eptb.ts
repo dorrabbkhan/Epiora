@@ -318,6 +318,16 @@ function connectionString(text: string): string | null {
   return tag === undefined || tag === null ? null : attribute(tag, 'connectionString');
 }
 
+function connectionFileName(connection: string): string | null {
+  const match = /(?:^|;)\s*(?:data\s+source|filename)\s*=\s*(?:"([^";]*)"|'([^';]*)'|([^;]+))/i.exec(
+    connection,
+  );
+  const raw = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim();
+  if (raw === '') return null;
+  const base = baseName(raw).trim();
+  return base === '' ? null : base.toLowerCase();
+}
+
 /** The pure part of R3: an Epi Info `.prj` chooses its database by
  *  file stem, project `name`, or a plaintext connection string. When no
  *  rule is decisive the first database remains the compatibility
@@ -331,21 +341,26 @@ export function dataFileChoice(files: NamedBytes[]): DataFileChoice {
   if (databases.length === 1) return { file: databases[0]!, definitive: true, databases };
   if (databases.length === 0) return { file: first, definitive: true, databases };
 
-  const matches = new Set<NamedBytes>();
+  const stemNameMatches = new Set<NamedBytes>();
+  const connectionMatches = new Set<NamedBytes>();
   for (const prj of files.filter(isEpiInfoPrj)) {
     const text = prjText(prj.bytes);
     const names = [fileStem(prj.name), projectName(text)]
       .filter((n): n is string => n !== null && n !== '')
       .map((n) => n.toLowerCase());
-    const connection = connectionString(text)?.toLowerCase() ?? '';
+    const connectionBase = connectionFileName(connectionString(text) ?? '');
     for (const db of databases) {
       const stem = fileStem(db.name).toLowerCase();
       const base = baseName(db.name).toLowerCase();
-      if (names.includes(stem) || (connection !== '' && connection.includes(base))) {
-        matches.add(db);
+      if (names.includes(stem)) {
+        stemNameMatches.add(db);
+      }
+      if (connectionBase !== null && connectionBase === base) {
+        connectionMatches.add(db);
       }
     }
   }
+  const matches = stemNameMatches.size > 0 ? stemNameMatches : connectionMatches;
   if (matches.size === 1) {
     return { file: matches.values().next().value!, definitive: true, databases };
   }

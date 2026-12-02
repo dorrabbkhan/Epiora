@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { dataFile } from './legacy-eptb';
+import { dataFile, dataFileChoice } from './legacy-eptb';
 import { resolveDataFileSelection } from './legacy-data-file';
 import { planRefresh } from './legacy-refresh';
 import type { Store, Tx } from '../store/types';
@@ -139,6 +139,44 @@ describe('dataFile', () => {
       fixture('CommunityHealthAssessment.mdb'),
     ];
     expect(dataFile(files).name).toBe('CommunityHealthAssessment.mdb');
+  });
+
+  it('does not match a database basename as a substring of the connection file name', () => {
+    const xml = `<Project name="Wrong"><CollectedData><Database connectionString="Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\data\\data.mdb" /></CollectedData></Project>`;
+    const unrelated = { name: 'unrelated.mdb', bytes: new Uint8Array([1]) };
+    const suffixOnly = { name: 'a.mdb', bytes: new Uint8Array([2]) };
+    const choice = dataFileChoice([
+      unrelated,
+      suffixOnly,
+      { name: 'renamed.prj', bytes: new TextEncoder().encode(xml) },
+    ]);
+    expect(choice).toMatchObject({ definitive: false, file: unrelated });
+  });
+
+  it('lets a .prj stem match win over a different connection-string match', () => {
+    const xml = `<Project name="Wrong"><CollectedData><Database connectionString="Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\data\\other.mdb" /></CollectedData></Project>`;
+    const stem = { name: 'stem.mdb', bytes: new Uint8Array([1]) };
+    const other = { name: 'other.mdb', bytes: new Uint8Array([2]) };
+    const choice = dataFileChoice([
+      other,
+      stem,
+      { name: 'stem.prj', bytes: new TextEncoder().encode(xml) },
+    ]);
+    expect(choice).toMatchObject({ definitive: true, file: stem });
+  });
+
+  it('uses an exact connection-only file name match', () => {
+    for (const key of ['Data Source', 'Filename']) {
+      const xml = `<Project name="Wrong"><CollectedData><Database connectionString="Provider=Microsoft.Jet.OLEDB.4.0;${key}=C:\\data\\STORED.MDB" /></CollectedData></Project>`;
+      const stored = { name: 'stored.mdb', bytes: new Uint8Array([1]) };
+      const other = { name: 'other.mdb', bytes: new Uint8Array([2]) };
+      const choice = dataFileChoice([
+        other,
+        stored,
+        { name: 'renamed.prj', bytes: new TextEncoder().encode(xml) },
+      ]);
+      expect(choice).toMatchObject({ definitive: true, file: stored });
+    }
   });
 
   it('leaves single-file input unchanged', () => {

@@ -1,7 +1,7 @@
 // The FREQ dialog (spec §8.2): one or more variables and the missing
 // handling; the run appends a result card, an engine failure shows
 // inline with a retry.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import {
   Button,
@@ -34,12 +34,26 @@ export function FreqDialog({
     null,
   );
 
+  const cols = source.columns ?? [];
+  const columnNames = new Set(cols.map((c) => c.name));
+  const listedVariables = new Set(
+    [...variables].filter((name) => columnNames.has(name)),
+  );
+
+  useEffect(() => {
+    const names = new Set((source.columns ?? []).map((c) => c.name));
+    setVariables((current) => {
+      const next = new Set([...current].filter((name) => names.has(name)));
+      return next.size === current.size ? current : next;
+    });
+  }, [source.columns]);
+
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       await run({
-        variables: [...variables],
+        variables: [...listedVariables],
         stratify_by: null,
         include_missing: includeMissing,
         ci_method: 'clopper_pearson',
@@ -66,13 +80,13 @@ export function FreqDialog({
           <div className={styles.form} aria-busy={busy}>
             <fieldset className={styles.variables}>
               <legend>{t.analysis.variables}</legend>
-              {(source.columns ?? []).map((c) => (
+              {cols.map((c) => (
                 <Checkbox
                   key={c.name}
-                  isSelected={variables.has(c.name)}
+                  isSelected={listedVariables.has(c.name)}
                   isDisabled={busy}
                   onChange={(selected) => {
-                    const next = new Set(variables);
+                    const next = new Set(listedVariables);
                     if (selected) {
                       next.add(c.name);
                     } else {
@@ -107,7 +121,7 @@ export function FreqDialog({
             <div className={styles.actions}>
               <Button
                 onPress={() => void submit()}
-                isDisabled={busy || variables.size === 0}
+                isDisabled={busy || listedVariables.size === 0}
               >
                 {t.analysis.run}
               </Button>

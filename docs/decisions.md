@@ -8386,6 +8386,7 @@ Second fix round (2026-12-02), still without fixture, golden, engine, threshold 
   name as the tie-breaker among several recognised project databases. If that tie-breaker is absent the
   worker raises `reimport_source_ambiguous`; if no candidate has a recognised layout it raises
   `legacy_layout_unknown` instead of reopening a known-bad database.
+- Fix round 3, owner override 2026-12-02, O-1/O-2
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `app/e2e/helpers/legacy.ts`

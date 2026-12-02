@@ -3,7 +3,7 @@
 // an optional cross-tabulation variable, and missing handling; the
 // run appends a result card, an engine failure shows inline with a
 // retry.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import {
   Button,
@@ -48,19 +48,36 @@ export function MeansDialog({
 
   const cols = source.columns ?? [];
   const numeric: GridPage['columns'] = cols.filter((c) => NUMERIC.has(c.type));
+  const validVariable =
+    variable !== null && numeric.some((c) => c.name === variable) ? variable : null;
+  const validGroupBy =
+    groupBy !== 'none' && !cols.some((c) => c.name === groupBy) ? 'none' : groupBy;
   const groupItems = [
     { id: 'none', label: t.analysis.noGroup },
     ...cols.map((c) => ({ id: c.name, label: c.name })),
   ];
 
+  useEffect(() => {
+    const allNames = new Set((source.columns ?? []).map((c) => c.name));
+    const numericNames = new Set(
+      (source.columns ?? []).filter((c) => NUMERIC.has(c.type)).map((c) => c.name),
+    );
+    setVariable((current) =>
+      current !== null && !numericNames.has(current) ? null : current,
+    );
+    setGroupBy((current) =>
+      current !== 'none' && !allNames.has(current) ? 'none' : current,
+    );
+  }, [source.columns]);
+
   const submit = async () => {
-    if (variable === null) return;
+    if (validVariable === null) return;
     setBusy(true);
     setError(null);
     try {
       await run({
-        variable,
-        group_by: groupBy === 'none' ? null : groupBy,
+        variable: validVariable,
+        group_by: validGroupBy === 'none' ? null : validGroupBy,
         include_missing: includeMissing,
       });
       onOpenChange(false);
@@ -84,7 +101,7 @@ export function MeansDialog({
               form instead. */}
           <div className={styles.form} aria-busy={busy}>
             <Select
-              selectedKey={variable}
+              selectedKey={validVariable}
               onSelectionChange={(key) => setVariable(String(key))}
               aria-label={t.analysis.variable}
               isDisabled={busy}
@@ -102,7 +119,7 @@ export function MeansDialog({
               </Popover>
             </Select>
             <Select
-              selectedKey={groupBy}
+              selectedKey={validGroupBy}
               onSelectionChange={(key) => setGroupBy(String(key))}
               aria-label={t.analysis.groupBy}
               isDisabled={busy}
@@ -141,7 +158,7 @@ export function MeansDialog({
             <div className={styles.actions}>
               <Button
                 onPress={() => void submit()}
-                isDisabled={busy || variable === null}
+                isDisabled={busy || validVariable === null}
               >
                 {t.analysis.run}
               </Button>

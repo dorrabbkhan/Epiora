@@ -113,6 +113,70 @@ test('working_view_columns_feed_freq_and_disappear_after_undo', async ({ page })
   await expect(freqDialog.getByText('AgeGroup', { exact: true })).toHaveCount(0);
 });
 
+test('procedure_dialogs_prune_selections_removed_from_working_view', async ({ page }) => {
+  test.setTimeout(180_000);
+  const projectId = await seedLegacyProject(page, ECOLI_FILES);
+  await openWorkspace(page, projectId);
+  const datasetButton = page.getByRole('button', { name: /Dataset/ });
+  if (!(await datasetButton.textContent())?.includes('FoodHistory')) {
+    await pick(page, 'Dataset', 'FoodHistory');
+  }
+  const working = page.getByRole('region', { name: 'Working view' });
+  await expect(working).toContainText(/0 recipe steps · 359 rows/, { timeout: 60_000 });
+
+  await openCommandDialog(page, 'DEFINE');
+  await page.getByLabel('Name', { exact: true }).fill('AgeGroup');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(working).toContainText(/1 recipe step · 359 rows/, { timeout: 60_000 });
+
+  await openCommandDialog(page, 'RECODE');
+  await page.getByLabel('Source variable', { exact: true }).fill('Age');
+  await page.getByLabel('Target variable', { exact: true }).fill('AgeGroup');
+  await page.getByLabel('Rules', { exact: true }).fill('LOVALUE - 17 = 1\n18 - 49 = 2\n50 - HIVALUE = 3');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(working).toContainText(/2 recipe steps · 359 rows/, { timeout: 60_000 });
+
+  await openCommandDialog(page, 'FREQ');
+  const freqDialog = page.getByRole('dialog', { name: 'FREQ', exact: true });
+  const ageGroupFreq = freqDialog.getByRole('checkbox', { name: 'AgeGroup', exact: true });
+  await freqDialog.getByText('AgeGroup', { exact: true }).click();
+  await expect(ageGroupFreq).toBeChecked();
+  await freqDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(freqDialog).not.toBeVisible();
+
+  await openCommandDialog(page, 'TABLES');
+  const tablesDialog = page.getByRole('dialog', { name: 'TABLES', exact: true });
+  await pick(page, /Exposure variable/, 'AgeGroup');
+  await tablesDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(tablesDialog).not.toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo last step' }).click();
+  await expect(working).toContainText(/1 recipe step · 359 rows/, { timeout: 60_000 });
+  await page.getByRole('button', { name: 'Undo last step' }).click();
+  await expect(working).toContainText(/0 recipe steps · 359 rows/, { timeout: 60_000 });
+
+  await openCommandDialog(page, 'FREQ');
+  await expect(freqDialog.getByRole('checkbox', { name: 'AgeGroup', exact: true })).toHaveCount(0);
+  await expect(freqDialog.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  const age = freqDialog.getByRole('checkbox', { name: 'Age', exact: true });
+  await freqDialog.getByText('Age', { exact: true }).click();
+  await expect(age).toBeChecked();
+  await freqDialog.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'FREQ Age — FoodHistory v1' }),
+  ).toBeVisible({ timeout: 60_000 });
+
+  await openCommandDialog(page, 'TABLES');
+  const exposure = tablesDialog.getByRole('button', { name: /Exposure variable/ });
+  await exposure.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'AgeGroup', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(exposure).not.toContainText('AgeGroup');
+  await pick(page, /Outcome variable/, 'Age');
+  await expect(tablesDialog.getByRole('button', { name: 'Run', exact: true })).toBeDisabled();
+});
+
 interface Rgba {
   r: number;
   g: number;
