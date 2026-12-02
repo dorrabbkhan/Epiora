@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// app/scripts/validation-report.mjs <run-url> [v0.3|v1.0] — the
+// app/scripts/validation-report.mjs <run-url> [v0.3|v1.0|v1.1] — the
 // validation reports. No version (or `v0.3`) renders
 // docs/validation/v0.3.md (v0.3 plan Task 18, spec §10.5) from the
 // named `app` workflow run's artifacts and job logs, fetched through
@@ -23,8 +23,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collect, collectV1 } from './collect-validation-run.mjs';
 import { buildReportV1 } from './validation-report-v1.mjs';
+import { buildReportV11, renderV11 } from './validation-report-v1.1.mjs';
 
-export { buildReportV1 };
+export { buildReportV1, buildReportV11 };
 
 // ---------- small helpers -------------------------------------------
 
@@ -143,11 +144,12 @@ const parseBudget = (log) => {
 const parseWasmLimit = (log) =>
   +(/wasm-size\.sh "?\$f"? (\d+)/.exec(log)?.[1] ?? 0);
 
-/** A `perf` job log → {failedTests, timeouts, gateErrors, medians}. */
-function parseAttemptFacts(log) {
+/** A `perf` job log → {failedTests, timeouts, gateErrors, setupErrors, medians}. */
+function parseAttemptFacts(log, scenarios = ['import_1m', 'open_tables_1m']) {
   const failedTests = [];
   const timeouts = [];
   const gateErrors = [];
+  const setupErrors = [];
   const medians = new Map();
   for (const raw of log.split('\n')) {
     const l = clean(raw);
@@ -155,12 +157,13 @@ function parseAttemptFacts(log) {
     if (m) failedTests.push({ name: m[1].trim(), elapsed: m[2] });
     m = /Test timeout of (\d+)ms exceeded/.exec(l);
     if (m) timeouts.push(+m[1]);
-    m = /Error: ((?:import|open_tables)_1m: .+)$/.exec(l);
-    if (m) gateErrors.push(m[1].trim());
-    m = /^\| (import_1m|open_tables_1m) \| (\d+) \| (\d+) \| (\d+) \| ms \| ([\d.]+) \| ([\d.]+) \|/.exec(l);
-    if (m) medians.set(m[1], { ok: +m[2], failed: +m[3], skipped: +m[4], median: +m[5], p90: +m[6] });
+    m = /Error: ([a-z0-9_]+: .+)$/.exec(l);
+    if (m && scenarios.some((name) => m[1].startsWith(`${name}:`))) gateErrors.push(m[1].trim());
+    if (/curl: \(\d+\)/.test(l)) setupErrors.push(l.trim());
+    m = /^\| ([a-z0-9_]+) \| (\d+) \| (\d+) \| (\d+) \| ms \| ([\d.]+) \| ([\d.]+) \|/.exec(l);
+    if (m && scenarios.includes(m[1])) medians.set(m[1], { ok: +m[2], failed: +m[3], skipped: +m[4], median: +m[5], p90: +m[6] });
   }
-  return { failedTests, timeouts, gateErrors, medians };
+  return { failedTests, timeouts, gateErrors, setupErrors, medians };
 }
 
 const parseSmoke = (log) => {
@@ -388,11 +391,10 @@ const invoked = process.argv[1] !== undefined &&
 if (invoked) {
   const url = process.argv[2];
   const version = process.argv[3] ?? 'v0.3';
-  if (url === undefined || !['v0.3', 'v1.0'].includes(version)) {
-    console.error('usage: validation-report.mjs <run-url> [v0.3|v1.0]');
+  if (url === undefined || !['v0.3', 'v1.0', 'v1.1'].includes(version)) {
+    console.error('usage: validation-report.mjs <run-url> [v0.3|v1.0|v1.1]');
     process.exit(2);
   }
-  process.stdout.write(
-    version === 'v1.0' ? buildReportV1(collectV1(url)) : buildReport(collect(url)),
-  );
+  process.stdout.write(version === 'v1.1' ? renderV11(url, process.env)
+    : version === 'v1.0' ? buildReportV1(collectV1(url)) : buildReport(collect(url)));
 }

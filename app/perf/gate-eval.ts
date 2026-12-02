@@ -14,8 +14,9 @@
 // means_1m: the owner's pick recorded on PR #94 (2026-11-19, via
 // docs/conductor/notes/v1.0/task19.md) — the Task 18 proposal in
 // docs/perf/v1.0-measurement.md, slowest attempt's p90 2,538.2 × 1.25.
-// legacy_import_large: owner-picked on PR #131 (2026-11-30) — the
-// Task 18 proposal in docs/perf/v1.1-legacy-import.md, p90 2,603.3 × 1.25.
+// legacy_import_large: owner re-pick on 2026-12-02 in PR #134 —
+// worst observed p90 4,273.9 ms (run 46737257704) × 1.25, rounded up;
+// this supersedes the PR #131 pick of 3,255 ms for this scenario only.
 // A scenario passes when the median `ms` of its successful samples is
 // ≤ the threshold; a scenario with no successful sample cannot pass.
 // The CSV-row gates evaluate the `1m` scenario names only: a run at
@@ -26,7 +27,7 @@ export const GATES: Record<string, number> = {
   import_1m: 89_550, // p90 71,639.3 ms × 1.25
   open_tables_1m: 2_874, // p90 2,299.2 ms × 1.25
   means_1m: 3_173, // p90 2,538.2 ms × 1.25 (owner pick, PR #94)
-  legacy_import_large: 3_255, // p90 2,603.3 ms × 1.25 (owner pick, PR #131)
+  legacy_import_large: 5_343, // worst p90 4,273.9 ms (run 46737257704) × 1.25 (owner re-pick 2026-12-02, PR #134; was 3,255, PR #131)
 };
 
 const ROW_LABEL_GATES = new Set(['import_1m', 'open_tables_1m', 'means_1m']);

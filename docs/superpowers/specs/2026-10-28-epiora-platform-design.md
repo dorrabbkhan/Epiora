@@ -154,7 +154,8 @@ the validated engine an assistant calls through MCP or the API, and every number
 | Unit | Purpose | Depends on | Licence tier |
 |---|---|---|---|
 | `epiora-core` (Rust) | Statistics, form model, check-code language, `.pgm` compatibility interpreter, importers (CSV, Excel, stats files, `.prj`), receipts | `statrs`, `faer`/`nalgebra`, `calamine`, `rust_xlsxwriter`, ReadStat (C, via FFI), `arrow-rs` | Open |
-| `epiora-mdb` | Read-only Access `.mdb` reader, mdbtools' LGPL libraries compiled to wasm and native; loaded only for legacy import | mdbtools (LGPL) | Open |
+| `epiora-mdb` | Read-only Access `.mdb` reader built from the v1.1 Task 5 pipeline: mdbtools' LGPL libraries compiled to wasm and native, with EPTB batch decoding; loaded only for legacy import | mdbtools (LGPL) | Open |
+| `epiora-legacy` | Epi Info 7 and 3.5.x project detection, mapping, import and migration-report logic; consumes EPTB batches decoded from Access, SQLite and SQL Server sources | `epiora-core`, `epiora-import` | Open |
 | `epiora-wasm` | Type conversion between engine and browser; no logic; TypeScript types generated from Rust | `wasm-bindgen`, `serde`, `ts-rs` | Open |
 | `epiora-app` (React + TypeScript) | Form Designer, Entry, Analysis workspace, Dashboards, Maps, StatCalc, Growth, Outbreak, Reports; PWA, and the same code in a Tauri 2 shell for desktop, Android and iOS | ECharts, MapLibre GL JS, PMTiles, Typst (wasm), WebR | Open (premium screens gated) |
 | Local store | SQLite on the device (browser private file system via sqlite-wasm; native SQLite in Tauri); every edit appended to a local change log | sqlite-wasm; SQLite3MultipleCiphers in Tauri | Open |
@@ -468,12 +469,13 @@ offline), MEANS (t-test, ANOVA, Bartlett, Kruskal–Wallis), explain mode, a "wh
 engine-computed assumption notes, R export verified in CI, the Epi Info command line on every result, and a
 public validation page. *Hero USP 2 (receipts) in usable form.* (v1.0 spec.)
 
-**v1.1 Epi Info projects and data management (L).** `epiora-mdb`; `.prj`/`.mdb` and SQL Server project
-import (data, form metadata, value labels); data-management commands (select, sort, recode, define, assign,
-merge, relate); the `.pgm` compatibility interpreter for every command Epiora implements, with unsupported
-commands listed; a migration report with parity results against Epi Info 7. Ships as a pre-release; the public
-"home for Epi Info users" launch, the Digital Public Good application and the first field pilot wait for v1.6
-(owner, 2026-11-22: features and UI mature first).
+**v1.1 Epi Info projects and data management (L).** `epiora-mdb` and `epiora-legacy`; Epi Info 7
+`.prj`/`.mdb`, SQLite and SQL Server/desktop project import and Epi Info 3.5.x project import (data, form
+metadata, value labels); the command register and the `.pgm` compatibility interpreter for every command Epiora
+implements, with unsupported commands listed; data-management commands (select, sort, recode, define, assign,
+merge, relate); a migration report with parity results against Epi Info 7 and, when supplied, the user's saved
+output. Ships as a pre-release; the public "home for Epi Info users" launch, the Digital Public Good application
+and the first field pilot wait for v1.6 (owner, 2026-11-22: features and UI mature first).
 
 **v1.2 Regression and the collection bridge (L).** Linear and logistic regression with explain mode and R
 export; a DAG adjustment-set helper beside regression (D11); a read-only bridge from REDCap, KoboToolbox and
@@ -493,9 +495,10 @@ population pyramids; MapLibre maps with offline PMTiles basemaps and geoBoundari
 regression, complex-sample frequencies, tables and means; growth z-scores (WHO 2006, WHO 2007,
 CDC 2000) once D4 is resolved.
 
-**v1.6 Reports, interoperability, languages and polish (L).** Typst reports and templates; SPSS, Stata, SAS
-and Parquet import and export; the `epiora` R package (§8.8); French, Spanish and Portuguese UI; design-system
-pass; independent WCAG 2.1 AA audit; hosted calculator MCP (§8.12). **🏠 Epi Info parity.** Public launch: the
+**v1.6 Reports, interoperability, languages and polish (L).** Typst reports and templates; MATCH matched
+case–control tables, CALL/CMD/SUB program subroutines and program-time DIALOG/FILEDIALOG; SPSS, Stata, SAS and
+Parquet import and export; the `epiora` R package (§8.8); French, Spanish and Portuguese UI; design-system pass;
+independent WCAG 2.1 AA audit; hosted calculator MCP (§8.12). **🏠 Epi Info parity.** Public launch: the
 "home for Epi Info users" announcement, Digital Public Good application, epidemiologist adviser and first field
 pilot all start here (owner, 2026-11-22).
 
@@ -610,6 +613,7 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 | D9 | Competitor scan confirming USP claims | **Resolved (2026-11-12):** [competitor scan](../../research/d9-competitor-scan.md); user signals added 2026-11-13 |
 | D10 | Verification route for SAS script export (for example whether SAS OnDemand for Academics terms allow verifying an export generator), alongside the Stata route (v1.0 spec G6) | Before v1.2 |
 | D11 | DAG adjustment-set helper: via WebR (`dagitty`, GPL-2: check the licence for running it from an AGPL app) or an own implementation validated against `dagitty` | Before v1.2 |
+| D12 | Whether Epi Info 3.x tutorial project samples may be redistributed | **Resolved (v1.1 Task 2, owner-accepted on #108):** "redistributable" — CDC hosts `EIHATProjectFiles.zip`; the tutorial's copyright page says Epi Info programs "may be freely translated, copied, or distributed"; a U.S.-government work (17 U.S.C. §105); caveat: the tutorial credits a CDC/AI/NYSDOH collaboration and NYSDOH-provided asthma data; fallback: a download-only `ei3/fetch.json` route if the owner prefers caution |
 
 ## 18. Sources
 

@@ -3,7 +3,7 @@
 A local-first, open-core successor to CDC's Epi Info: forms, offline data entry, validated epidemiological
 analysis, outbreak tools and reports, from a laptop or a low-end phone.
 
-Status: **v0.1 — technical spikes.** Nothing here is usable yet.
+Status: **v1.1 — Epi Info projects and data-management pre-release.**
 
 - Design and roadmap: [`docs/superpowers/specs/2026-10-28-epiora-platform-design.md`](docs/superpowers/specs/2026-10-28-epiora-platform-design.md)
 - Current plan: [`docs/superpowers/plans/2026-10-28-epiora-v0.1-spikes.md`](docs/superpowers/plans/2026-10-28-epiora-v0.1-spikes.md)
