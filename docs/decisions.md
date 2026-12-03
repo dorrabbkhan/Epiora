@@ -8453,3 +8453,27 @@ Files outside the Task 23 Files block modified by full path:
 - `app/src/ui/screens/program/program.module.css` — the translucent program-editor selection background.
 
 Supersedes: —
+
+### v1.1 Task 24 — yanked pin-project-lite, calamine RUSTSEC-2026-0628
+
+Decision: the three workspaces move off the yanked `pin-project-lite 0.2.17`, and `epiora-import` moves
+to `calamine 0.39` for RUSTSEC-2026-0628. The plan named `pin-project-lite 0.2.18`; that version is itself
+yanked in the crates.io index (`cargo update -p pin-project-lite --precise 0.2.18` warned that the selected
+package was yanked, and `cargo deny check advisories` failed on it), so the lockfiles use the next patch
+release, `0.2.19`. `calamine 0.39.0` is API-compatible for Epiora's use: `cargo test -p epiora-import`
+passed without edits under `crates/epiora-import/src/`. The ODS pre-normalisation pins do not move because
+calamine 0.39 still uses `quick-xml 0.42` and a semver-compatible `zip 9`; its new transitive `cfb 0.16`
+dependency is MIT, while `uuid` is Apache-2.0 OR MIT and `web-time` is MIT OR Apache-2.0. No fixture,
+golden file, baseline, threshold, workflow or `deny.toml` file changed.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `Cargo.lock`
+- `app/src-tauri/Cargo.lock`
+- `crates/epiora-import/Cargo.toml`
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-03-epiora-v1.1-yanked-lockfile.md`
+- `spikes/tauri-shell/src-tauri/Cargo.lock`
+
+Files outside the Task 24 Files block: none.
+
+Supersedes: —
