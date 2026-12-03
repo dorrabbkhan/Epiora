@@ -35,9 +35,14 @@ export const legacyT = {
   missingPreview: 'This import preview is no longer available. Choose the project files again.',
   writeProgress: 'Write project',
   cancelled: 'The import was cancelled; nothing was written.',
-  plainOfferTitle: 'This file is not a recognised Epi Info project.',
+  plainOfferTitle: (sourceName: string) =>
+    `${sourceName} is not a recognised Epi Info project.`,
+  plainOfferTitleUnknown: 'This file is not a recognised Epi Info project.',
   plainOffer:
     'Import its tables as plain datasets instead of an Epi Info project.',
+  projectChoiceTitle: 'Several Epi Info projects were selected.',
+  projectChoiceIntro: 'Choose the project database to open.',
+  projectChoiceConfirm: 'Open selected project',
   chooseTables: 'Choose tables to import',
   plainTablesTitle: 'Tables to import',
   plainWarnings: 'Plain import warnings',
@@ -109,4 +114,6 @@ export function sqlErrorText(e: unknown): string {
 export const legacyErrorT = {
   reimport_not_legacy: 'Only a project imported from Epi Info can be re-imported.',
   reimport_source_mismatch: 'That file is not a newer copy of this Epi Info project.',
+  reimport_source_ambiguous:
+    'Several selected files are Epi Info project databases. Choose only the newer copy of this project.',
 } as const;

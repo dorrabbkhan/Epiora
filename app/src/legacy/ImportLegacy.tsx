@@ -11,6 +11,8 @@ import {
   Column,
   FileTrigger,
   ProgressBar,
+  Radio,
+  RadioGroup,
   Row,
   Table,
   TableBody,
@@ -39,7 +41,7 @@ function describeError(e: unknown): InspectError {
   return {
     plain,
     message: plain
-      ? legacyT.plainOfferTitle
+      ? legacyT.plainOfferTitleUnknown
       : e instanceof RpcError
         ? e.userMessage
         : e instanceof Error
@@ -62,6 +64,10 @@ export function ImportLegacy() {
   const [plainFiles, setPlainFiles] = useState<File[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [choosingTables, setChoosingTables] = useState(false);
+  const [projectChoices, setProjectChoices] = useState<{ files: File[]; names: string[] } | null>(
+    null,
+  );
+  const [chosenProject, setChosenProject] = useState('');
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const plainRef = useRef<PlainPreview | null>(null);
   const mountedRef = useRef(false);
@@ -92,13 +98,22 @@ export function ImportLegacy() {
     };
   }, []);
 
-  const inspect = async (files: FileList | null) => {
-    if (files === null || files.length === 0) return;
+  const inspectFiles = async (files: File[]) => {
+    if (files.length === 0) return;
     clearPlain(true);
+    setProjectChoices(null);
+    setChosenProject('');
     setBusy(true);
     setError(null);
     try {
-      const preview = await dataApi.inspectLegacy(Array.from(files));
+      const preview = await dataApi.inspectLegacy(files);
+      if (preview.dataFileChoices !== undefined && preview.dataFileChoices.length > 1) {
+        await dataApi.discardLegacyPreview(preview.previewId).catch(() => {});
+        if (!mountedRef.current) return;
+        setProjectChoices({ files, names: preview.dataFileChoices });
+        setChosenProject(preview.dataFileChoices[0]!);
+        return;
+      }
       rememberLegacyPreview(preview);
       await navigate({ to: '/legacy/preview/$previewId', params: { previewId: preview.previewId } });
     } catch (e) {
@@ -106,15 +121,16 @@ export function ImportLegacy() {
       setError(described);
       if (described.plain) {
         try {
-          const offer = await dataApi.inspectPlainLegacy(Array.from(files));
+          const offer = await dataApi.inspectPlainLegacy(files);
           if (!mountedRef.current) {
             releasePlain(offer);
             return;
           }
           plainRef.current = offer;
           setPlain(offer);
-          setPlainFiles(Array.from(files));
+          setPlainFiles(files);
           setChosen(offer.tables);
+          setError({ plain: true, message: legacyT.plainOfferTitle(offer.sourceName) });
         } catch {
           setPlain(null);
           setPlainFiles(null);
@@ -123,6 +139,20 @@ export function ImportLegacy() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const inspect = async (files: FileList | null) => {
+    if (files === null) return;
+    await inspectFiles(Array.from(files));
+  };
+
+  const openChosenProject = async () => {
+    if (projectChoices === null || chosenProject === '') return;
+    const files = projectChoices.files.filter(
+      (file) => file.name === chosenProject || !/\.(mdb|accdb|db)$/i.test(file.name),
+    );
+    setProjectChoices(null);
+    await inspectFiles(files);
   };
 
   const closePlain = () => {
@@ -179,6 +209,36 @@ export function ImportLegacy() {
             </>
           )}
         </div>
+      )}
+      {projectChoices !== null && (
+        <section className={styles.section} aria-label={legacyT.projectChoiceTitle}>
+          <h2>{legacyT.projectChoiceTitle}</h2>
+          <p>{legacyT.projectChoiceIntro}</p>
+          <RadioGroup
+            aria-label={legacyT.projectChoiceIntro}
+            value={chosenProject}
+            onChange={setChosenProject}
+          >
+            {projectChoices.names.map((name) => (
+              <Radio key={name} value={name}>
+                {name}
+              </Radio>
+            ))}
+          </RadioGroup>
+          <div className={styles.panel}>
+            <Button onPress={() => void openChosenProject()} isDisabled={busy || chosenProject === ''}>
+              {legacyT.projectChoiceConfirm}
+            </Button>
+            <Button
+              onPress={() => {
+                setProjectChoices(null);
+                setChosenProject('');
+              }}
+            >
+              {legacyT.close}
+            </Button>
+          </div>
+        </section>
       )}
       {choosingTables && plain !== null && (
         <section className={styles.section} aria-label={legacyT.plainTablesTitle}>

@@ -13,6 +13,7 @@ import { et, type ExplainStat } from '../../../explain';
 import { groupNotes, statLink } from '../../../explain/notes';
 import { NotesList } from '../NotesList';
 import { t } from '../../strings';
+import { nonzeroExclusions } from './exclusions';
 import { estimate, StatsTable, type ExplainHandler } from './render-result';
 
 function st(path: string, label: string): ExplainStat {
@@ -54,7 +55,7 @@ export function renderMeans(
   notes: Note[] = [],
   onExplain?: ExplainHandler | undefined,
 ): ReactNode {
-  const excluded = Object.entries(result.exclusions);
+  const excluded = nonzeroExclusions(result.exclusions);
   const tt = result.t_test ?? null;
   const a = result.anova ?? null;
   const b = result.bartlett ?? null;

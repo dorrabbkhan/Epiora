@@ -6,14 +6,14 @@
 // programs through the worker planner.
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import { useDatasets, useRuns, useVersions } from '../queries';
 import { dataApi } from '../../worker/client';
 import { RpcError } from '../../worker/errors';
-import type { ProgramEvent, RunRecord, Session, SessionState } from '../../worker/api';
+import type { GridPage, ProgramEvent, RunRecord, Session, SessionState } from '../../worker/api';
 import { EmptyState } from '../screens/EmptyState';
 import { DatasetPicker } from '../screens/analysis/DatasetPicker';
 import { FreqDialog } from '../screens/analysis/FreqDialog';
@@ -31,6 +31,7 @@ import { MergeDialog } from '../screens/analysis/MergeDialog';
 import { RelateDialog } from '../screens/analysis/RelateDialog';
 import { DeleteDialog } from '../screens/analysis/DeleteDialog';
 import { WorkingViewBar } from '../screens/analysis/WorkingViewBar';
+import type { ProcedureSource } from '../screens/analysis/procedure-source';
 import { ProgramEditor, type EditorRunResult } from '../screens/program/ProgramEditor';
 import { t } from '../strings';
 import { pt } from '../program-strings';
@@ -61,6 +62,7 @@ export function AnalysisScreen({ project }: { project: string }) {
   const [programText, setProgramText] = useState('');
   const [session, setSession] = useState<Session | null>(null);
   const [sessionState, setSessionState] = useState<SessionState | null>(null);
+  const [sessionColumns, setSessionColumns] = useState<GridPage['columns'] | null>(null);
   const [rowCount, setRowCount] = useState<number | null>(null);
   const [sessionBusy, setSessionBusy] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -72,6 +74,15 @@ export function AnalysisScreen({ project }: { project: string }) {
   const versions = useVersions(dataset?.id ?? '');
   const versionNumber = version ?? dataset?.currentVersion ?? 0;
   const nameOf = new Map(all.map((d) => [d.id, d.name]));
+  const versionColumns = useQuery({
+    queryKey: ['columns', dataset?.id ?? '', versionNumber],
+    enabled: dataset !== undefined && versionNumber > 0,
+    queryFn: async (): Promise<GridPage['columns']> => {
+      if (dataset === undefined) return [];
+      return (await dataApi.getVersionPage(dataset.id, versionNumber, 0, 1)).columns;
+    },
+    staleTime: Infinity,
+  });
 
   useEffect(() => {
     if (dataset === undefined || versionNumber === 0) return;
@@ -79,6 +90,7 @@ export function AnalysisScreen({ project }: { project: string }) {
     setSessionBusy(true);
     setSession(null);
     setSessionState(null);
+    setSessionColumns(null);
     setRowCount(null);
     setSessionError(null);
     void dataApi
@@ -88,7 +100,10 @@ export function AnalysisScreen({ project }: { project: string }) {
         setSession(opened);
         setSessionState(opened.state);
         const page = await dataApi.getSessionPage(opened.sessionId, 0, 1);
-        if (live) setRowCount(page.total);
+        if (live) {
+          setRowCount(page.total);
+          setSessionColumns(page.columns);
+        }
       })
       .catch((e: unknown) => {
         if (!live) return;
@@ -120,6 +135,7 @@ export function AnalysisScreen({ project }: { project: string }) {
     setSessionState(state);
     const page = await dataApi.getSessionPage(state.sessionId, 0, 1);
     setRowCount(page.total);
+    setSessionColumns(page.columns);
   };
 
   const applyCleaning = async (command: string) => {
@@ -191,12 +207,28 @@ export function AnalysisScreen({ project }: { project: string }) {
     }
   };
 
+  const useWorkingView = session !== null && (sessionState?.steps.length ?? 0) > 0;
+  const procedureSource: ProcedureSource = {
+    columns: useWorkingView ? sessionColumns : (versionColumns.data ?? null),
+    readPage: (offset, limit) => {
+      if (useWorkingView && session !== null) {
+        return dataApi.getSessionPage(session.sessionId, offset, limit);
+      }
+      if (dataset !== undefined) {
+        return dataApi.getVersionPage(dataset.id, versionNumber, offset, limit);
+      }
+      return Promise.reject(new Error('no dataset selected'));
+    },
+    cacheKey: useWorkingView
+      ? `session:${session?.sessionId ?? ''}:${sessionState?.viewSha256 ?? ''}`
+      : `version:${dataset?.id ?? ''}:${versionNumber}`,
+  };
+
   const makeRun =
     (procedure: 'freq' | 'tables' | 'means') =>
     async (options: FreqOptions | TablesOptions | MeansOptions) => {
       if (dataset === undefined) return;
-      const useView = session !== null && (sessionState?.steps.length ?? 0) > 0;
-      const run = useView
+      const run = useWorkingView
         ? await dataApi.runSessionProcedure(session.sessionId, procedure, options)
         : procedure === 'freq'
           ? await dataApi.runFreq(project, dataset.id, versionNumber, options as FreqOptions)
@@ -284,22 +316,19 @@ export function AnalysisScreen({ project }: { project: string }) {
           <FreqDialog
             open={dialog === 'freq'}
             onOpenChange={(open) => !open && setDialog(null)}
-            datasetId={dataset.id}
-            version={versionNumber}
+            source={procedureSource}
             run={makeRun('freq')}
           />
           <TablesDialog
             open={dialog === 'tables'}
             onOpenChange={(open) => !open && setDialog(null)}
-            datasetId={dataset.id}
-            version={versionNumber}
+            source={procedureSource}
             run={makeRun('tables')}
           />
           <MeansDialog
             open={dialog === 'means'}
             onOpenChange={(open) => !open && setDialog(null)}
-            datasetId={dataset.id}
-            version={versionNumber}
+            source={procedureSource}
             run={makeRun('means')}
           />
           <SelectDialog open={dialog === 'select'} onOpenChange={(open) => !open && setDialog(null)} {...cleaningProps} />

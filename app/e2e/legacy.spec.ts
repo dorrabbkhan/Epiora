@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './helpers/axe';
 import { armImportCommitHold, cancelAlert, cancelHeldImport } from './helpers/import-cancel';
 import {
+  COMMUNITY_FILES,
   MISMATCH_DB,
   PLAIN_MDB,
   REIMPORT_DB,
@@ -77,6 +78,37 @@ test('imports_sample_project_with_labels_and_links', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'SQLiteSample2' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('row', { name: /Oswego/ })).toContainText('v1');
   await expectNoA11yViolations(page, 'imported legacy project');
+});
+
+test('community_folder_selection_previews_the_epi_info_project', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/legacy');
+  await chooseFiles(page, COMMUNITY_FILES);
+
+  await expect(
+    page.getByRole('heading', { name: /Preview CommunityHealthAssessment/ }),
+  ).toBeVisible({ timeout: 60_000 });
+  const views = page.getByRole('grid', { name: 'Views' });
+  const survey = views.getByRole('row', { name: 'PreInterventionSurvey', exact: true });
+  await expect(survey).toBeVisible();
+  await expect(survey).toContainText('800');
+});
+
+test('several_recognised_projects_offer_a_chooser', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/legacy');
+  const communityMdb = COMMUNITY_FILES.find((path) => path.endsWith('CommunityHealthAssessment.mdb'))!;
+  await chooseFiles(page, [SAMPLE_DB, communityMdb]);
+
+  await expect(
+    page.getByRole('heading', { name: 'Several Epi Info projects were selected.' }),
+  ).toBeVisible({ timeout: 60_000 });
+  await page.getByText('CommunityHealthAssessment.mdb', { exact: true }).click();
+  await page.getByRole('button', { name: 'Open selected project' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Preview CommunityHealthAssessment/ }),
+  ).toBeVisible({ timeout: 60_000 });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

@@ -31,7 +31,8 @@ import {
 } from 'react';
 import { useVersionPages } from '../queries';
 import { Button } from '../components';
-import { displayLabeledValue } from './label-display';
+import { displayLabeledValue, hasDifferingLabels } from './label-display';
+import { columnMissingText, gridColumnLayout, horizontallyReveal } from './grid-columns';
 import { pt } from '../program-strings';
 import { t } from '../strings';
 import styles from './DataGrid.module.css';
@@ -52,19 +53,13 @@ const MAX_SPAN = 8_000_000;
 const OVERSCAN_ROWS = 5;
 
 const cellStyle = {
-  flex: '1 0 0',
-  minWidth: 0,
   padding: 'var(--space-2) var(--space-3)',
   borderBottom: '1px solid var(--color-border)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  outline: 'none',
+  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', outline: 'none',
 } as const;
 
 const focusOutline = {
-  outline:
-    'var(--focus-ringWidth) var(--focus-ringStyle) var(--color-focus)',
+  outline: 'var(--focus-ringWidth) var(--focus-ringStyle) var(--color-focus)',
   outlineOffset: 'calc(-1 * var(--focus-ringWidth))',
 } as const;
 
@@ -80,6 +75,8 @@ interface View {
   viewportRows: number;
   /** The rowgroup's rendered height in px (≤ MAX_SPAN). */
   span: number;
+  /** Scrollport width in px, for narrow datasets that may stretch. */
+  clientWidth: number;
   compressed: boolean;
 }
 
@@ -109,12 +106,13 @@ export function DataGrid({
   }));
 
   const [view, setView] = useState<View>({
-    topRow: 0,
-    stride: ROW_HEIGHT,
-    viewportRows: 0,
-    span: 0,
+    topRow: 0, stride: ROW_HEIGHT, viewportRows: 0, span: 0, clientWidth: 0,
     compressed: false,
   });
+
+  const columnLayout = gridColumnLayout(columns, t.dataset.missingSuffix);
+  const gridWidth = Math.max(columnLayout.contentWidth, view.clientWidth);
+  const labelsSwitchable = hasDifferingLabels(columns, meta.current?.labelSets);
 
   // Loaded rows by absolute index; rows inside the window that have
   // not landed yet render empty cells.
@@ -169,14 +167,16 @@ export function DataGrid({
     const topRow = compressed
       ? Math.max(0, Math.min(total - viewportRows, el.scrollTop / stride))
       : Math.max(0, Math.floor(el.scrollTop / ROW_HEIGHT));
+    const clientWidth = el.clientWidth;
     setView((prev) =>
       prev.topRow === topRow &&
       prev.stride === stride &&
       prev.viewportRows === viewportRows &&
       prev.span === span &&
+      prev.clientWidth === clientWidth &&
       prev.compressed === compressed
         ? prev
-        : { topRow, stride, viewportRows, span, compressed },
+        : { topRow, stride, viewportRows, span, clientWidth, compressed },
     );
     const needed: number[] = [];
     const lo = Math.max(0, Math.floor(topRow) - PAGE);
@@ -211,6 +211,7 @@ export function DataGrid({
     const cell = cellAt(r, c);
     if (cell !== null) {
       cell.focus();
+      if (gridRef.current !== null) horizontallyReveal(gridRef.current, cell);
       return;
     }
     // The target row is outside the rendered window: scroll it into
@@ -228,6 +229,7 @@ export function DataGrid({
     if (cell !== null) {
       pendingFocus.current = null;
       cell.focus();
+      if (gridRef.current !== null) horizontallyReveal(gridRef.current, cell);
     }
   });
 
@@ -284,12 +286,8 @@ export function DataGrid({
         role="row"
         aria-rowindex={r + 2}
         style={{
-          position: 'absolute',
-          top: rowTop(r) - HEADING_HEIGHT,
-          left: 0,
-          right: 0,
-          height: ROW_HEIGHT,
-          display: 'flex',
+          position: 'absolute', top: rowTop(r) - HEADING_HEIGHT, left: 0,
+          width: '100%', height: ROW_HEIGHT, display: 'flex',
         }}
       >
         {columns.map((col, c) => (
@@ -303,6 +301,7 @@ export function DataGrid({
             onClick={(e) => e.currentTarget.focus()}
             style={{
               ...cellStyle,
+              flex: `1 0 ${columnLayout.widths[c] ?? 0}px`,
               ...(focused !== null && focused.r === r && focused.c === c
                 ? focusOutline
                 : {}),
@@ -322,9 +321,11 @@ export function DataGrid({
 
   return (
     <div className={styles.wrap}>
-      <Button onPress={() => setShowLabels(!showLabels)}>
-        {showLabels ? pt.data.codes : pt.data.labels}
-      </Button>
+      {labelsSwitchable && (
+        <Button onPress={() => setShowLabels(!showLabels)}>
+          {showLabels ? pt.data.codes : pt.data.labels}
+        </Button>
+      )}
       {error instanceof Error && <p role="alert">{error.message}</p>}
       {meta.current === null && error === undefined ? (
         <p>{t.common.loading}</p>
@@ -346,44 +347,50 @@ export function DataGrid({
             fontSize: 'var(--font-size3)',
           }}
         >
-          <div role="rowgroup">
-            <div
-              role="row"
-              aria-rowindex={1}
-              style={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 1,
-                display: 'flex',
-                height: HEADING_HEIGHT,
-                background: 'var(--color-bg)',
-                borderBottom: '1px solid var(--color-border)',
-              }}
-            >
-              {columns.map((col, c) => (
-                <div
-                  key={col.id}
-                  role="columnheader"
-                  aria-colindex={c + 1}
-                  style={{
-                    ...cellStyle,
-                    fontWeight: 'var(--font-weightBold)',
-                    textAlign: 'left',
-                  }}
-                >
-                  {col.name}
-                  <span className={styles.colMeta}>
-                    {col.type} · {col.missing} {t.dataset.missingSuffix}
-                  </span>
-                </div>
-              ))}
+          <div className={styles.content} style={{ width: gridWidth, minWidth: '100%' }}>
+            <div role="rowgroup" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+              <div
+                role="row"
+                aria-rowindex={1}
+                style={{
+                  display: 'flex', width: '100%',
+                  height: HEADING_HEIGHT,
+                  background: 'var(--color-bg)',
+                  borderBottom: '1px solid var(--color-border)',
+                }}
+              >
+                {columns.map((col, c) => (
+                  <div
+                    key={col.id}
+                    role="columnheader"
+                    aria-colindex={c + 1}
+                    style={{
+                      ...cellStyle,
+                      flex: `1 0 ${columnLayout.widths[c] ?? 0}px`,
+                      fontWeight: 'var(--font-weightBold)',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <span className={styles.colName} title={col.name}>
+                      {col.name}
+                    </span>
+                    <span className={styles.colMeta}>
+                      {columnMissingText(col, t.dataset.missingSuffix)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-          <div
-            role="rowgroup"
-            style={{ position: 'relative', height: view.span || total * ROW_HEIGHT }}
-          >
-            {rows}
+            <div
+              role="rowgroup"
+              style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: view.span || total * ROW_HEIGHT,
+                }}
+              >
+                {rows}
+              </div>
           </div>
         </div>
       )}

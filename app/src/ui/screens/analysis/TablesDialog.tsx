@@ -28,12 +28,12 @@ import {
   Select,
   SelectValue,
 } from '../../components';
-import { dataApi } from '../../../worker/client';
 import type { GridPage } from '../../../worker/api';
 import { RpcError } from '../../../worker/errors';
 import { t } from '../../strings';
 import { canRunTables, levelsMissing, type TablesDraft } from './tables-run';
 import styles from './analysis.module.css';
+import type { ProcedureSource } from './procedure-source';
 
 const TEST_HOOKS = import.meta.env.VITE_TEST_HOOKS === '1';
 
@@ -42,14 +42,13 @@ const PAGE = 5000;
 /** Distinct values of a text column, or `null` when it is not
  *  exactly two-level (missing values don't count as a level). */
 async function textLevels(
-  datasetId: string,
-  version: number,
+  readPage: ProcedureSource['readPage'],
   name: string,
 ): Promise<string[] | null> {
   const found = new Set<string>();
   let offset = 0;
   for (;;) {
-    const page = await dataApi.getVersionPage(datasetId, version, offset, PAGE);
+    const page = await readPage(offset, PAGE);
     const index = page.columns.findIndex((c) => c.name === name);
     if (index < 0) return null;
     for (const row of page.rows) {
@@ -135,22 +134,14 @@ function LevelPicker({
 export function TablesDialog({
   open,
   onOpenChange,
-  datasetId,
-  version,
+  source,
   run,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  datasetId: string;
-  version: number;
+  source: ProcedureSource;
   run: (options: TablesOptions) => Promise<void>;
 }) {
-  const columns = useQuery({
-    queryKey: ['columns', datasetId, version],
-    queryFn: async () =>
-      (await dataApi.getVersionPage(datasetId, version, 0, 1)).columns,
-    staleTime: Infinity,
-  });
   const [exposure, setExposure] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [expLevels, setExpLevels] = useState<[string | null, string | null]>([
@@ -168,23 +159,41 @@ export function TablesDialog({
     null,
   );
 
-  useEffect(() => setExpLevels([null, null]), [exposure]);
-  useEffect(() => setOutLevels([null, null]), [outcome]);
+  const cols = source.columns ?? [];
+  const inList = (name: string) => cols.some((c) => c.name === name);
+  const validExposure = exposure !== null && inList(exposure) ? exposure : null;
+  const validOutcome = outcome !== null && inList(outcome) ? outcome : null;
+  const validStratum = stratum !== 'none' && !inList(stratum) ? 'none' : stratum;
 
-  const cols = columns.data ?? [];
+  useEffect(() => {
+    const names = new Set((source.columns ?? []).map((c) => c.name));
+    setExposure((current) =>
+      current !== null && !names.has(current) ? null : current,
+    );
+    setOutcome((current) =>
+      current !== null && !names.has(current) ? null : current,
+    );
+    setStratum((current) =>
+      current !== 'none' && !names.has(current) ? 'none' : current,
+    );
+  }, [source.columns]);
+
+  useEffect(() => setExpLevels([null, null]), [validExposure]);
+  useEffect(() => setOutLevels([null, null]), [validOutcome]);
+
   const colType = (name: string | null) =>
     cols.find((c) => c.name === name)?.type;
 
   const expLevelQuery = useQuery({
-    queryKey: ['text-levels', datasetId, version, exposure],
-    enabled: exposure !== null && colType(exposure) === 'text',
-    queryFn: () => textLevels(datasetId, version, exposure ?? ''),
+    queryKey: ['text-levels', source.cacheKey, validExposure],
+    enabled: validExposure !== null && colType(validExposure) === 'text',
+    queryFn: () => textLevels(source.readPage, validExposure ?? ''),
     staleTime: Infinity,
   });
   const outLevelQuery = useQuery({
-    queryKey: ['text-levels', datasetId, version, outcome],
-    enabled: outcome !== null && colType(outcome) === 'text',
-    queryFn: () => textLevels(datasetId, version, outcome ?? ''),
+    queryKey: ['text-levels', source.cacheKey, validOutcome],
+    enabled: validOutcome !== null && colType(validOutcome) === 'text',
+    queryFn: () => textLevels(source.readPage, validOutcome ?? ''),
     staleTime: Infinity,
   });
 
@@ -200,13 +209,13 @@ export function TablesDialog({
     (query.isPending || Array.isArray(query.data));
   const draft: TablesDraft = {
     exposure: {
-      name: exposure,
-      needsLevels: needsLevels(exposure, expLevelQuery),
+      name: validExposure,
+      needsLevels: needsLevels(validExposure, expLevelQuery),
       levels: expLevels,
     },
     outcome: {
-      name: outcome,
-      needsLevels: needsLevels(outcome, outLevelQuery),
+      name: validOutcome,
+      needsLevels: needsLevels(validOutcome, outLevelQuery),
       levels: outLevels,
     },
   };
@@ -231,8 +240,8 @@ export function TablesDialog({
         };
 
   const submit = async () => {
-    const exp = spec(exposure, expLevels);
-    const out = spec(outcome, outLevels);
+    const exp = spec(validExposure, expLevels);
+    const out = spec(validOutcome, outLevels);
     if (exp === null || out === null) return;
     setBusy(true);
     setError(null);
@@ -240,7 +249,7 @@ export function TablesDialog({
       await run({
         exposure: exp,
         outcome: out,
-        stratify_by: stratum === 'none' ? [] : [stratum],
+        stratify_by: validStratum === 'none' ? [] : [validStratum],
         include_missing: includeMissing,
       });
       onOpenChange(false);
@@ -271,24 +280,24 @@ export function TablesDialog({
             <ColumnSelect
               label={t.analysis.exposure}
               columns={cols}
-              selected={exposure}
+              selected={validExposure}
               onSelect={setExposure}
               busy={busy}
             />
-            {exposure !== null && colType(exposure) === 'text' && (
+            {validExposure !== null && colType(validExposure) === 'text' && (
               <>
                 {expLevelQuery.isPending && <p>{t.analysis.levelsLoading}</p>}
                 {Array.isArray(expLevelQuery.data) && (
                   <>
                     <LevelPicker
-                      label={t.analysis.firstLevel(exposure)}
+                      label={t.analysis.firstLevel(validExposure)}
                       levels={expLevelQuery.data}
                       selected={expLevels[0]}
                       onSelect={(l) => setExpLevels([l, expLevels[1]])}
                       busy={busy}
                     />
                     <LevelPicker
-                      label={t.analysis.secondLevel(exposure)}
+                      label={t.analysis.secondLevel(validExposure)}
                       levels={expLevelQuery.data}
                       selected={expLevels[1]}
                       onSelect={(l) => setExpLevels([expLevels[0], l])}
@@ -301,24 +310,24 @@ export function TablesDialog({
             <ColumnSelect
               label={t.analysis.outcome}
               columns={cols}
-              selected={outcome}
+              selected={validOutcome}
               onSelect={setOutcome}
               busy={busy}
             />
-            {outcome !== null && colType(outcome) === 'text' && (
+            {validOutcome !== null && colType(validOutcome) === 'text' && (
               <>
                 {outLevelQuery.isPending && <p>{t.analysis.levelsLoading}</p>}
                 {Array.isArray(outLevelQuery.data) && (
                   <>
                     <LevelPicker
-                      label={t.analysis.firstLevel(outcome)}
+                      label={t.analysis.firstLevel(validOutcome)}
                       levels={outLevelQuery.data}
                       selected={outLevels[0]}
                       onSelect={(l) => setOutLevels([l, outLevels[1]])}
                       busy={busy}
                     />
                     <LevelPicker
-                      label={t.analysis.secondLevel(outcome)}
+                      label={t.analysis.secondLevel(validOutcome)}
                       levels={outLevelQuery.data}
                       selected={outLevels[1]}
                       onSelect={(l) => setOutLevels([outLevels[0], l])}
@@ -329,7 +338,7 @@ export function TablesDialog({
               </>
             )}
             <Select
-              selectedKey={stratum}
+              selectedKey={validStratum}
               onSelectionChange={(key) => setStratum(String(key))}
               aria-label={t.analysis.stratifyBy}
               isDisabled={busy}

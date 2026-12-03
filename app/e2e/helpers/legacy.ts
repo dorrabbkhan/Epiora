@@ -1,6 +1,8 @@
 // Seeding helpers for the legacy import routes, shared by the legacy,
 // accessibility and viewport specs.
 
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { expect, type Page } from '@playwright/test';
@@ -20,6 +22,21 @@ export const PLAIN_MDB = fileURLToPath(
 export const MISMATCH_DB = fileURLToPath(
   new URL('../../../fixtures/legacy/samples/ei7/BeefPrevention/BeefPrevention.db', import.meta.url),
 );
+export const ECOLI_FILES = [
+  fileURLToPath(new URL('../../../fixtures/legacy/samples/ei7/EColi/EColi.prj', import.meta.url)),
+  fileURLToPath(new URL('../../../fixtures/legacy/samples/ei7/EColi/EColi.mdb', import.meta.url)),
+];
+const COMMUNITY_DIR = '../../../fixtures/legacy/samples/ei7/CommunityHealthAssessment';
+// The owner's folder selection in the file picker's case-insensitive
+// alphabetical order: `albany_demogz.mdb` precedes the project's own
+// database and reproduces the v1.1.0 Phase 2 mis-pick.
+export const COMMUNITY_FILES = [
+  'Albany County Boundary_region.prj',
+  'albany_demogz.mdb',
+  'ALBZCTA_region.prj',
+  'CommunityHealthAssessment.mdb',
+  'CommunityHealthAssessment.prj',
+].map((name) => fileURLToPath(new URL(`${COMMUNITY_DIR}/${name}`, import.meta.url)));
 
 interface DbExport {
   sqlite3_js_db_export(db: unknown, schema: string): Uint8Array;
@@ -61,6 +78,27 @@ export async function chooseFiles(page: Page, paths: string[]): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose project files' }).click();
   await (await chooser).setFiles(paths);
+}
+
+/** Imports a legacy project through the real worker RPCs without the
+ *  file-picker shell. Procedure/workspace regression tests use this so
+ *  one slow EColi decode is not preceded by a second, unrelated one. */
+export async function seedLegacyProject(page: Page, paths: string[]): Promise<string> {
+  const payload = paths.map((path) => ({
+    name: basename(path),
+    base64: readFileSync(path).toString('base64'),
+  }));
+  await page.goto('/');
+  return page.evaluate(async (files) => {
+    const picked = files.map(({ name, base64 }) => {
+      const binary = window.atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new File([bytes], name);
+    });
+    const preview = await window.dataApi.inspectLegacy(picked);
+    return window.dataApi.commitLegacy(preview.previewId, () => {});
+  }, payload);
 }
 
 export async function walkToPreview(page: Page, paths = [SAMPLE_PRJ, SAMPLE_DB]): Promise<void> {

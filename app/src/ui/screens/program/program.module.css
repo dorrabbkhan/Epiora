@@ -77,7 +77,7 @@
 }
 
 .input::selection {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
   color: transparent;
 }
 

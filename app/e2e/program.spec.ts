@@ -330,15 +330,15 @@ test('labels_codes_toggle', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Codes' })).toBeVisible();
   await expect(page.getByRole('gridcell').first()).toBeVisible();
   expect(await page.getByRole('gridcell').count()).toBeLessThan(800);
-  // Sample fixture: Surveillance row 0 stores the CountyName label FULTON;
-  // its label set maps code 60 to that label (column index 9).
-  const county = page.locator('[role="gridcell"][data-r="0"][data-c="9"]');
-  await expect(county).toHaveText('FULTON');
+  // Row 16 stores APPLING; code 1 maps to it. Scroll it into the virtualised window.
+  await page.getByRole('grid', { name: /Surveillance/ }).evaluate((el) => (el.scrollTop = el.scrollHeight));
+  const county = page.locator('[role="gridcell"][data-r="16"][data-c="9"]');
+  await expect(county).toHaveText('APPLING');
   await page.getByRole('button', { name: 'Codes' }).click();
   await expect(page.getByRole('button', { name: 'Labels' })).toBeVisible();
-  await expect(county).toHaveText('60');
+  await expect(county).toHaveText('1');
   await page.getByRole('button', { name: 'Labels' }).click();
-  await expect(county).toHaveText('FULTON');
+  await expect(county).toHaveText('APPLING');
   await expectNoA11yViolations(page, 'dataset labels/codes toggle');
 });
 

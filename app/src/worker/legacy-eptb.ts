@@ -253,13 +253,122 @@ export async function pushFile(
   return undefined;
 }
 
-/** The file whose bytes feed the mapper — `.prj` companions name the
- *  project but carry no tables, so the data file wins. */
-export function dataFile(files: { name: string; bytes: Uint8Array }[]): {
+export interface NamedBytes {
   name: string;
   bytes: Uint8Array;
-} {
-  const pick = files.find((f) => /\.(mdb|accdb|db)$/i.test(f.name)) ?? files[0];
-  if (pick === undefined) throw rpc('session_not_found', 'no files supplied');
-  return pick;
+}
+
+export interface DataFileChoice {
+  file: NamedBytes;
+  /** False when several databases remain and no Epi Info project file
+   *  names one of them — the caller must inspect their layouts. */
+  definitive: boolean;
+  databases: NamedBytes[];
+}
+
+const DATA_FILE = /\.(mdb|accdb|db)$/i;
+
+function baseName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+function fileStem(path: string): string {
+  const base = baseName(path);
+  return base.replace(/\.[^.]+$/, '') || base;
+}
+
+function prjText(bytes: Uint8Array): string {
+  return new TextDecoder().decode(bytes).replace(/^\uFEFF/, '').trimStart();
+}
+
+/** R3(a): only XML project files are Epi Info `.prj`s. ESRI projection
+ *  files share the extension but start with WKT (`GEOGCS[`/`PROJCS[`). */
+function isEpiInfoPrj(file: NamedBytes): boolean {
+  if (!/\.prj$/i.test(file.name)) return false;
+  const text = prjText(file.bytes);
+  return text.startsWith('<Project') || text.startsWith('<?xml');
+}
+
+function xmlUnescape(text: string): string {
+  return text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
+}
+
+function attribute(tag: string, name: string): string | null {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+  const value = match?.[1] ?? match?.[2];
+  return value === undefined ? null : xmlUnescape(value);
+}
+
+function projectTag(text: string): string | null {
+  return text.match(/<Project\b[^>]*>/i)?.[0] ?? null;
+}
+
+function projectName(text: string): string | null {
+  const tag = projectTag(text);
+  return tag === null ? null : attribute(tag, 'name');
+}
+
+function connectionString(text: string): string | null {
+  const tag = text.match(/<Database\b[^>]*>/i)?.[0];
+  return tag === undefined || tag === null ? null : attribute(tag, 'connectionString');
+}
+
+function connectionFileName(connection: string): string | null {
+  const match = /(?:^|;)\s*(?:data\s+source|filename)\s*=\s*(?:"([^";]*)"|'([^';]*)'|([^;]+))/i.exec(
+    connection,
+  );
+  const raw = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim();
+  if (raw === '') return null;
+  const base = baseName(raw).trim();
+  return base === '' ? null : base.toLowerCase();
+}
+
+/** The pure part of R3: an Epi Info `.prj` chooses its database by
+ *  file stem, project `name`, or a plaintext connection string. When no
+ *  rule is decisive the first database remains the compatibility
+ *  fallback, but `definitive` tells the importer to inspect layouts
+ *  instead of silently using it. */
+export function dataFileChoice(files: NamedBytes[]): DataFileChoice {
+  const first = files[0];
+  if (first === undefined) throw rpc('session_not_found', 'no files supplied');
+  const databases = files.filter((f) => DATA_FILE.test(f.name));
+  if (files.length === 1) return { file: first, definitive: true, databases };
+  if (databases.length === 1) return { file: databases[0]!, definitive: true, databases };
+  if (databases.length === 0) return { file: first, definitive: true, databases };
+
+  const stemNameMatches = new Set<NamedBytes>();
+  const connectionMatches = new Set<NamedBytes>();
+  for (const prj of files.filter(isEpiInfoPrj)) {
+    const text = prjText(prj.bytes);
+    const names = [fileStem(prj.name), projectName(text)]
+      .filter((n): n is string => n !== null && n !== '')
+      .map((n) => n.toLowerCase());
+    const connectionBase = connectionFileName(connectionString(text) ?? '');
+    for (const db of databases) {
+      const stem = fileStem(db.name).toLowerCase();
+      const base = baseName(db.name).toLowerCase();
+      if (names.includes(stem)) {
+        stemNameMatches.add(db);
+      }
+      if (connectionBase !== null && connectionBase === base) {
+        connectionMatches.add(db);
+      }
+    }
+  }
+  const matches = stemNameMatches.size > 0 ? stemNameMatches : connectionMatches;
+  if (matches.size === 1) {
+    return { file: matches.values().next().value!, definitive: true, databases };
+  }
+  return { file: databases[0]!, definitive: false, databases };
+}
+
+/** The file whose bytes feed the mapper — `.prj` companions name the
+ *  project but carry no tables, so the data file wins. */
+export function dataFile(files: NamedBytes[]): NamedBytes {
+  return dataFileChoice(files).file;
 }

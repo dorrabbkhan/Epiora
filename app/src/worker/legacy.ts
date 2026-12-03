@@ -9,7 +9,8 @@
 
 import { importer, legacy } from './engines';
 import { writeLegacyVersion } from './legacy-records';
-import { dataFile, pushFile } from './legacy-eptb';
+import { pushFile } from './legacy-eptb';
+import { resolveDataFile } from './legacy-data-file';
 import { rpc } from './errors';
 import { hasPlainPreview } from './legacy-plain';
 import {
@@ -69,9 +70,14 @@ export async function inspectLegacy(
   codePage?: string,
 ): Promise<LegacyPreview> {
   const leg = await legacy();
+  const input = await toNameBytes(files);
+  const resolution = await resolveDataFile(leg, input, codePage);
+  const f = resolution.kind === 'choices' ? resolution.files[0]! : resolution.file;
+  const dataFileChoices =
+    resolution.kind === 'choices' ? resolution.files.map((file) => file.name) : undefined;
+
   const h = leg.legacyNew();
   try {
-    const f = dataFile(await toNameBytes(files));
     const format = await pushFile(leg, h, f.name, f.bytes, codePage);
     const mapped = leg.legacyMap(h, f.name, format) as {
       project: LegacyProjectJson;
@@ -79,7 +85,8 @@ export async function inspectLegacy(
     };
     const snapshots = mapped.snapshots.map((s) => new Uint8Array(s));
     const sourceSha256 = (await importer()).sha256(f.bytes);
-    return makePreview(f.name, sourceSha256, mapped.project, snapshots);
+    const preview = makePreview(f.name, sourceSha256, mapped.project, snapshots);
+    return dataFileChoices === undefined ? preview : { ...preview, dataFileChoices };
   } finally {
     h.free();
   }
