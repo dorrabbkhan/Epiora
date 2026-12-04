@@ -290,31 +290,31 @@ export function DataGrid({
           width: '100%', height: ROW_HEIGHT, display: 'flex',
         }}
       >
-        {columns.map((col, c) => (
-          <div
-            key={col.id}
-            role="gridcell"
-            aria-colindex={c + 1}
-            data-r={r}
-            data-c={c}
-            tabIndex={tabbable.r === r && tabbable.c === c ? 0 : -1}
-            onClick={(e) => e.currentTarget.focus()}
-            style={{
-              ...cellStyle,
-              flex: `1 0 ${columnLayout.widths[c] ?? 0}px`,
-              ...(focused !== null && focused.r === r && focused.c === c
-                ? focusOutline
-                : {}),
-            }}
-          >
-            {(() => {
-              const raw = loaded.get(r)?.[c] ?? '';
-              if (raw === '' || col.labelSet === undefined) return raw;
-              const labels = meta.current?.labelSets?.[col.labelSet];
-              return labels === undefined ? raw : displayLabeledValue(raw, labels, showLabels);
-            })()}
-          </div>
-        ))}
+        {columns.map((col, c) => {
+          const raw = loaded.get(r)?.[c] ?? '';
+          const labels = col.labelSet === undefined ? undefined : meta.current?.labelSets?.[col.labelSet];
+          const text = raw !== '' && labels !== undefined
+            ? displayLabeledValue(raw, labels, showLabels) : raw;
+          return (
+            <div
+              key={col.id}
+              role="gridcell"
+              aria-colindex={c + 1}
+              data-r={r}
+              data-c={c}
+              tabIndex={tabbable.r === r && tabbable.c === c ? 0 : -1}
+              onClick={(e) => e.currentTarget.focus()}
+              title={text === '' ? undefined : text}
+              style={{
+                ...cellStyle,
+                flex: `1 0 ${columnLayout.widths[c] ?? 0}px`,
+                ...(focused !== null && focused.r === r && focused.c === c ? focusOutline : {}),
+              }}
+            >
+              {text}
+            </div>
+          );
+        })}
       </div>,
     );
   }

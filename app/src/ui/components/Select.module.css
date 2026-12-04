@@ -19,6 +19,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   min-width: var(--trigger-width, auto);
+  overflow: auto;
 }
 
 .listbox {

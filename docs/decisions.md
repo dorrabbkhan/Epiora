@@ -8477,3 +8477,24 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 Files outside the Task 24 Files block: none.
 
 Supersedes: —
+
+### v1.1 Task 25 — dropdown overflow, grid tooltips
+
+Decision: long Select, ComboBox and Menu popovers scroll inside the shared Epiora Popover box
+(`overflow: auto`), so React Aria's maximum height keeps the list inside that box's border and background
+while keyboard navigation can scroll the end into view. Dataset-grid body cells expose exactly the displayed
+text as their `title` when that text is non-empty; empty and missing cells have no `title`, and Codes/Labels
+mode titles the same text the cell renders. `ComboBox.module.css` and `Menu.module.css` needed no change
+because their popovers use the shared Popover style. No fixture, golden file, engine number, threshold,
+budget or spec changed.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `app/e2e/wide-data.spec.ts`
+- `app/src/ui/components/Select.module.css`
+- `app/src/ui/screens/DataGrid.tsx`
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-04-epiora-v1.1-dropdown-tooltips.md`
+
+Files outside the Task 25 Files block: none.
+
+Supersedes: —

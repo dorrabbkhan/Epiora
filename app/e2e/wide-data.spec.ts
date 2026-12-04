@@ -3,7 +3,7 @@
 // table scrolls inside its own table container — never the page.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { chooseFiles, ECOLI_FILES } from './helpers/legacy';
+import { chooseFiles, ECOLI_FILES, seedLegacyProject } from './helpers/legacy';
 
 const UTF8_COMMA = readFileSync(
   new URL('../../fixtures/import/utf8_comma/input.csv', import.meta.url),
@@ -60,6 +60,15 @@ test('wide_legacy_grid_scrolls_inside_itself_and_arrowright_reveals_the_last_col
     scrollWidth: el.scrollWidth,
   }));
   expect(firstHeaderSize.scrollWidth).toBeLessThanOrEqual(firstHeaderSize.clientWidth);
+  await expect(firstHeader.locator('span').first()).toHaveAttribute('title', 'UniqueKey');
+
+  const globalRecordId = '0051f8fb-e983-4223-a853-26f6c8f34a75';
+  const globalRecordCell = grid.locator('[role="gridcell"][data-r="0"][data-c="2"]');
+  await expect(globalRecordCell).toHaveText(globalRecordId);
+  await expect(globalRecordCell).toHaveAttribute('title', globalRecordId);
+  const missingCell = grid.locator('[role="gridcell"][data-r="0"][data-c="5"]');
+  await expect(missingCell).toHaveText('');
+  expect(await missingCell.evaluate((el) => el.hasAttribute('title'))).toBe(false);
 
   const gridSize = await grid.evaluate((el) => ({
     clientWidth: el.clientWidth,
@@ -128,6 +137,99 @@ test('wide_legacy_grid_scrolls_inside_itself_and_arrowright_reveals_the_last_col
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     1280,
   );
+});
+
+async function openEcoliTablesDialog(page: Page): Promise<void> {
+  const projectId = await seedLegacyProject(page, ECOLI_FILES);
+  await page.goto(`/p/${projectId}/analysis`);
+  await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Working view' })).toContainText(
+    /0 recipe steps · 359 rows/,
+    { timeout: 60_000 },
+  );
+  const datasetButton = page.getByRole('button', { name: /Dataset/ });
+  if (!(await datasetButton.textContent())?.includes('FoodHistory')) {
+    await datasetButton.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('option', { name: 'FoodHistory', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Run procedure' }).click();
+  await page.getByRole('menuitem', { name: 'TABLES', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'TABLES', exact: true })).toBeVisible();
+}
+
+async function verticallyOverlaps(inner: Locator, outer: Locator): Promise<boolean> {
+  const innerBox = await inner.boundingBox();
+  const outerBox = await outer.boundingBox();
+  if (innerBox === null || outerBox === null) return false;
+  return (
+    innerBox.y < outerBox.y + outerBox.height &&
+    innerBox.y + innerBox.height > outerBox.y
+  );
+}
+
+async function expectInsideVerticalBox(inner: Locator, outer: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const innerBox = await inner.boundingBox();
+      const outerBox = await outer.boundingBox();
+      if (innerBox === null || outerBox === null) return false;
+      return (
+        innerBox.y >= outerBox.y - 1 &&
+        innerBox.y + innerBox.height <= outerBox.y + outerBox.height + 1
+      );
+    })
+    .toBe(true);
+}
+
+test('tables_exposure_dropdown_scrolls_inside_popover', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openEcoliTablesDialog(page);
+
+  const exposure = page.getByRole('button', { name: /Exposure variable/ });
+  await exposure.focus();
+  await page.keyboard.press('Enter');
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible();
+  const popover = page.locator('[data-trigger="Select"]').filter({ has: listbox });
+  await expect(popover).toBeVisible();
+
+  const metrics = await popover.evaluate((el) => ({
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY,
+    scrollHeight: el.scrollHeight,
+  }));
+  expect(metrics.overflowY).toMatch(/^(auto|scroll)$/);
+  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+  const listboxScrollHeight = await listbox.evaluate((el) => el.scrollHeight);
+  expect(listboxScrollHeight).toBeGreaterThan(metrics.clientHeight);
+
+  const lastOption = listbox.getByRole('option', { name: 'LabResults', exact: true });
+  await expect(lastOption).toBeAttached();
+  expect(await verticallyOverlaps(lastOption, popover)).toBe(false);
+
+  const paintLeak = await popover.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const stop = Math.min(window.innerHeight, rect.bottom + 240);
+    let scanned = 0;
+    for (let y = rect.bottom + 2; y < stop; y += 8) {
+      scanned += 1;
+      const hit = document
+        .elementsFromPoint(x, y)
+        .find((hitEl) => hitEl.getAttribute('role') === 'option');
+      if (hit !== undefined) return { scanned, text: hit.textContent };
+    }
+    return { scanned, text: null };
+  });
+  expect(paintLeak.scanned).toBeGreaterThan(0);
+  expect(paintLeak.text).toBeNull();
+
+  await page.keyboard.press('End');
+  await expectInsideVerticalBox(lastOption, popover);
+  await lastOption.click();
+  await expect(exposure).toContainText('LabResults');
 });
 
 async function seedAgeNameTables(page: Page): Promise<string> {
