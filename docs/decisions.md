@@ -8545,17 +8545,44 @@ term list, `WEIGHTVAR`, `NOINTERCEPT`, `PVALUE` and note-only `TITLETEXT`; LOGIS
 (v1.5); LOGISTIC `WEIGHTVAR`, `LINKFUNCTION=LOG` and `OUTTABLE`/`KEYVARS` are excluded for v1.2 because the
 plan does not place them in the minimum regression scope and Epi Info 7's regression residual-table path is
 not connected at the pinned source commit. Both register rows remain `status: "planned"`; Task 6 changes the
-status when the commands execute. The proposed LOGISTIC event coding is Yes/TRUE/1 as event and No/FALSE/0
-as non-event, with a numeric 1/2 outcome recoded 1 → event and 2 → non-event; the CDC documentation blesses
-Yes/No and numeric 0/1, while the pinned open-source statistic contains no explicit 1/2 recode, so that 1/2
-mapping is an owner-review compatibility decision rather than a measured Epi fact. Linear rank detection uses
-R's QR pivot tolerance `1e-7`; logistic IRLS uses Epi's maximum of 15 iterations and converges when the
-log-likelihood increase is non-negative and below `1e-5`; separation is flagged when any fitted probability is
-within `1e-8` of 0/1 or the largest absolute coefficient update exceeds 100 before convergence. LOGISTIC
-global tests use the intercept-only null for intercept models and the nested zero-coefficient fixed-`p=0.5`
-null for `NOINTERCEPT` models. Wald confidence limits use R `confint.default` as directed by the plan even
-though Epi Info 7's REGRESS display uses a t critical value; any Epi/R difference is for Task 7 to record,
-not for fixtures or tolerances to absorb silently. No fixture, golden file, engine number, threshold, budget or spec changed.
+status when the commands execute.
+
+The measured pinned-source behaviour is recorded in `docs/methods/regression.md`, including LOGISTIC's
+type-dependent missing-data path (explicit categorical missing values become all-zero dummy rows while
+continuous terms reject missing), REGRESS's non-null independent-row selection, Epi's ridge-retry/small-decrease
+convergence path, REGRESS's hard-coded 95% t limits and LOGISTIC's asymmetric `PVALUE` parsing. The items
+labelled **Epiora divergence — owner decision** in that contract are:
+
+- numeric 1/2 LOGISTIC outcomes recode 1 → event and 2 → non-event; CDC documentation blesses Yes/No and
+  numeric 0/1, while the pinned open-source statistic contains no explicit 1/2 recode;
+- full listwise deletion for both commands, which matches pinned REGRESS for null independent values but
+  differs from pinned LOGISTIC for explicit categorical predictors;
+- `PVALUE` normalisation (`95%` ≡ `0.95` ≡ confidence level 0.95), range validation and R
+  `confint.default` Wald limits for both models, without Epi's REGRESS hard-coded 95% t critical value,
+  LOGISTIC percent/real asymmetry or upper-limit display clip;
+- R-style exact-collinearity handling (`tol = 1e-7`, pivot-dropped aliased terms are
+  `Undefined { reason: "aliased" }` and estimable coefficients are reported) rather than pinned Epi's
+  matrix-tolerance failure;
+- no second zero-start IRLS retry after a failed first start;
+- the stricter convergence/cap rule: one iteration is one Newton–Raphson update and evaluation, at most 15
+  such updates, convergence requires `0 <= ll_new - ll_old < 1e-5`, there are no ridge retries, and failure
+  after the 15th update is typed `model_not_converged`; pinned Epi instead ridge-retries decreases beyond
+  tolerance without consuming counted iterations and also exits as converged after small decreases while
+  restoring old coefficients;
+- separation detection/attribution: detection at fitted probability `<= 1e-8` or `>= 1 - 1e-8`, or largest absolute
+  coefficient update above 100, stops IRLS at the triggering `beta_new`; every non-aliased coefficient-family
+  output is `Undefined { reason: "separation" }`, pivot-dropped aliased terms keep reason `aliased`, and
+  `iterations`, `neg2ll`, LR/score rows and `n_used` remain reported when finite;
+- term-uniform `logistic.or.(intercept) = exp(beta0)` even though pinned Epi displays `*` for the intercept
+  odds ratio;
+- estimable-rank LR/score degrees of freedom (`fit$rank`, with pivot-selected aliased columns dropped from the
+  score statistic) rather than pinned Epi's coefficient-count/intercept bookkeeping.
+
+LOGISTIC global tests use the intercept-only null for intercept models and the nested zero-coefficient
+fixed-`p=0.5` null for `NOINTERCEPT` models; that fixed-null choice remains an explicit owner-review scope
+decision. Wald confidence limits use R `confint.default` as directed by the plan; any Epi/R difference is for
+Task 7 to record, not for fixtures or tolerances to absorb silently. No fixture, golden file, engine number,
+threshold, budget or spec changed.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `crates/epiora-lang/register.json`
