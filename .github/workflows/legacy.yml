@@ -97,7 +97,7 @@ jobs:
     timeout-minutes: 30
     services:
       mssql:
-        image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+        image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
         env:
           ACCEPT_EULA: 'Y'
           MSSQL_SA_PASSWORD: 'Ep1ora-CI-Str0ng!pass'

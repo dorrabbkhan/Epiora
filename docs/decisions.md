@@ -8551,8 +8551,11 @@ rather than dropped.
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/engine.yml`
 - `.github/workflows/fuzz-nightly.yml`
+- `.github/workflows/legacy.yml`
 - `Cargo.lock`
 - `Cargo.toml`
+- `app/src/ui/error-strings.ts`
+- `app/src/worker/errors.ts`
 - `crates/epiora-bridge-wasm/Cargo.toml`
 - `crates/epiora-bridge-wasm/pkg/.gitignore`
 - `crates/epiora-bridge-wasm/src/lib.rs`
@@ -8576,6 +8579,8 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-bridge/src/values.rs`
 - `crates/epiora-bridge/src/xls_utils.rs`
 - `crates/epiora-bridge/src/xlsform.rs`
+- `crates/epiora-bridge/src/xlsform_labels.rs`
+- `crates/epiora-bridge/tests/bridge_testkit.rs`
 - `crates/epiora-bridge/tests/data/kobo_export.xlsx`
 - `crates/epiora-bridge/tests/data/odk_export.zip`
 - `crates/epiora-bridge/tests/data/redcap_classic.csv`
@@ -8585,6 +8590,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-bridge/tests/data/xlsform.xlsx`
 - `crates/epiora-bridge/tests/fuzz_regressions.rs`
 - `crates/epiora-bridge/tests/mapping.rs`
+- `crates/epiora-bridge/tests/mapping_fixes.rs`
 - `crates/epiora-core/src/error.rs`
 - `docs/decisions.md`
 - `scripts/wasm-build.sh`
@@ -8594,5 +8600,14 @@ Files outside the Task 15 Files block modified by full path:
 - `Cargo.lock` — the workspace lockfile changes because the two new workspace crates and their dependencies
   are members.
 - `docs/decisions.md` — this required decision and file-accounting entry.
+- `app/src/worker/errors.ts` — fix round 1 adds the `xlsform_invalid` and
+  `redcap_dictionary_invalid` engine codes introduced in `crates/epiora-core/src/error.rs` to the
+  worker's Rust↔TypeScript contract list.
+- `app/src/ui/error-strings.ts` — fix round 1 adds the user-facing messages the worker contract test
+  requires for those two engine codes.
+- `.github/workflows/legacy.yml` — fix round 1 retags the SQL Server service from
+  `mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04` to
+  `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04` because MCR no longer returns the CU28 tag;
+  the MCR tags list shows CU27 as the latest plain SQL Server 2022 `ubuntu-22.04` CU tag.
 
 Supersedes: —

@@ -7,7 +7,10 @@ use crate::records::{
 };
 use crate::report::ReportKind;
 use crate::tabular::{self, Table};
-use crate::xls_utils::{child_keys, key_column, normalise, table_index, version_report};
+use crate::xls_utils::{
+    child_table_index, derive_record_keys, field_column, key_column, parent_link_values,
+    repeat_link, table_index, version_report,
+};
 use crate::{
     xlsform_invalid, BridgeImport, ExportFormat, FieldKind, FieldSpec, FormDatasetSpec, FormSpec,
     ImportError, ImportReport, Link, LinkKind, RecordKeySpec, RecordSource,
@@ -34,7 +37,7 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
 
     let mut report = ImportReport::default();
     let rows = all_rows(root_table);
-    let parent_keys = root_table.column_values(key.source_column, &rows);
+    let root_keys = root_table.column_values(key.source_column, &rows);
     let mut matched = BTreeSet::from([root_index]);
     let mut datasets = Vec::new();
     let mut links = Vec::new();
@@ -54,16 +57,18 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
         root_spec,
         root_table,
         &key.canonical,
-        parent_keys.clone(),
+        root_keys.clone(),
         &[key.source_column],
-        None,
         &mut report,
     )?;
     datasets.push(root);
     version_report(root_table, root_spec, &rows, &mut report);
 
+    let mut dataset_tables = HashMap::from([(root_spec.name.clone(), root_index)]);
+    let mut dataset_record_keys = HashMap::from([(root_spec.name.clone(), root_keys)]);
     for child_spec in form.datasets.iter().filter(|d| d.parent.is_some()) {
-        let Some(child_index) = table_index(&tables, &child_spec.name, false) else {
+        let Some(child_index) = child_table_index(&tables, &child_spec.name, &root_spec.name)
+        else {
             report.push(
                 ReportKind::MissingField,
                 &child_spec.name,
@@ -76,22 +81,45 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
         let child_table = tables
             .get(child_index)
             .ok_or_else(|| xlsform_invalid("child table index missing"))?;
-        let (child_keys, helpers) = child_keys(child_table, &parent_keys)?;
+        let parent_name = child_spec
+            .parent
+            .as_deref()
+            .ok_or_else(|| xlsform_invalid("repeat dataset has no parent"))?;
+        let parent_index = dataset_tables.get(parent_name).copied().ok_or_else(|| {
+            xlsform_invalid(format!("repeat parent table {parent_name} is missing"))
+        })?;
+        let parent_table = tables
+            .get(parent_index)
+            .ok_or_else(|| xlsform_invalid("parent table index missing"))?;
+        let repeat = repeat_link(child_table, parent_table, platform)?;
+        let parent_record_keys = dataset_record_keys
+            .get(parent_name)
+            .cloned()
+            .ok_or_else(|| xlsform_invalid("repeat parent record keys missing"))?;
+        let parent_keys = parent_link_values(
+            parent_table,
+            &repeat.parent_key,
+            &key.canonical,
+            &parent_record_keys,
+        )?;
+        let child_record_keys =
+            derive_record_keys(&repeat.key_values, &parent_keys, &parent_record_keys);
         let child = map_xls_table(
             child_spec,
             child_table,
             &key.canonical,
-            child_keys,
-            &helpers,
-            Some(&parent_keys),
+            child_record_keys.clone(),
+            &repeat.helper_columns,
             &mut report,
         )?;
         datasets.push(child);
+        dataset_tables.insert(child_spec.name.clone(), child_index);
+        dataset_record_keys.insert(child_spec.name.clone(), child_record_keys);
         links.push(Link {
-            parent: root_spec.name.clone(),
+            parent: parent_name.to_string(),
             child: child_spec.name.clone(),
-            parent_key: vec![key.canonical.clone()],
-            child_key: vec![key.canonical.clone()],
+            parent_key: vec![repeat.parent_key],
+            child_key: vec![repeat.child_key],
             kind: LinkKind::RepeatGroup,
         });
         report.push(
@@ -156,7 +184,6 @@ fn map_xls_table(
     key_name: &str,
     key_values: Vec<String>,
     key_helper_columns: &[usize],
-    _parent_keys: Option<&[String]>,
     report: &mut ImportReport,
 ) -> Result<epiora_core::dataset::Dataset, ImportError> {
     let rows = all_rows(table);
@@ -176,9 +203,6 @@ fn map_xls_table(
 
     for (index, header) in table.headers.iter().enumerate() {
         if header == key_name || !is_system_header(header) {
-            continue;
-        }
-        if is_key_alias(header, key_name) {
             continue;
         }
         used.insert(index);
@@ -268,16 +292,24 @@ fn map_xls_table(
     build_dataset(&spec.name, columns, report)
 }
 
-fn is_key_alias(header: &str, key_name: &str) -> bool {
-    let h = normalise(header);
-    h == normalise(key_name) || (key_name == "instanceID" && h == "meta_instanceid")
-}
-
 fn system_type(header: &str) -> ValueType {
     let lower = header.to_ascii_lowercase();
-    if lower.contains("time") || matches!(lower.as_str(), "start" | "end" | "today") {
+    if lower.contains("time")
+        || lower == "submissiondate"
+        || lower.ends_with("timestamp")
+        || matches!(lower.as_str(), "start" | "end" | "today")
+    {
         ValueType::DateTime
-    } else if lower == "_index" || lower == "_parent_index" || lower == "redcap_repeat_instance" {
+    } else if matches!(
+        lower.as_str(),
+        "_id"
+            | "_index"
+            | "_parent_index"
+            | "attachmentspresent"
+            | "attachmentsexpected"
+            | "edits"
+            | "redcap_repeat_instance"
+    ) {
         ValueType::Integer
     } else {
         ValueType::Text
@@ -290,7 +322,7 @@ fn source_cells(
     rows: &[usize],
     used: &mut HashSet<usize>,
 ) -> (Vec<Option<String>>, bool) {
-    if let Some(index) = table.find_column(&field.source_name) {
+    if let Some(index) = field_column(table, field) {
         used.insert(index);
         (present_cells(table.column_values(index, rows)), true)
     } else {

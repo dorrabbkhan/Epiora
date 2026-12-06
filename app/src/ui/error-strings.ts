@@ -35,6 +35,8 @@ export const errorStrings = {
     calc_input_out_of_range: 'A calculator input is out of range.',
     explain_unknown: 'That statistic has no explanation.',
     export_not_available: 'This analysis cannot be reproduced in R.',
+    xlsform_invalid: 'The XLSForm or Kobo/ODK export is not valid.',
+    redcap_dictionary_invalid: 'The REDCap dictionary or export is not valid.',
     // StoreError codes
     migration_failed: 'The local database could not be upgraded.',
     tx_aborted: 'The database transaction was aborted.',

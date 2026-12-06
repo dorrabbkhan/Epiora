@@ -127,6 +127,7 @@ fn make_fields(
                  label: Option<String>| FieldSpec {
         name: name.to_string(),
         source_name: source_name.to_string(),
+        group_path: Vec::new(),
         value_type,
         label,
         translations: BTreeMap::new(),
@@ -153,6 +154,7 @@ fn make_fields(
                 out.push(FieldSpec {
                     name: column.clone(),
                     source_name: column,
+                    group_path: Vec::new(),
                     value_type: ValueType::Boolean,
                     label: Some(choice.label.clone()),
                     translations: BTreeMap::new(),

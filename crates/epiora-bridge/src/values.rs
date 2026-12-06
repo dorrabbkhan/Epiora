@@ -113,11 +113,27 @@ fn parse_bool(s: &str) -> Option<bool> {
 /// Parses a date. REDCap's validation chooses the ordering; XLSForm
 /// dates and datetimes are ISO (`YYYY-MM-DD`).
 fn parse_date(s: &str, validation: Option<&str>) -> Option<i32> {
+    if has_iso_date_shape(s) {
+        return parse_iso_date(s);
+    }
     match validation.unwrap_or("date_ymd") {
-        v if v.starts_with("date_mdy") => parse_dmy_order(s, true),
-        v if v.starts_with("date_dmy") => parse_dmy_order(s, false),
+        v if v.ends_with("mdy") => parse_dmy_order(s, true),
+        v if v.ends_with("dmy") => parse_dmy_order(s, false),
         _ => parse_iso_date(s),
     }
+}
+
+/// REDCap raw exports write `YYYY-MM-DD` regardless of the dictionary's
+/// display order; require the ISO shape so `03-07-2024` still uses the
+/// validation's own order below.
+fn has_iso_date_shape(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    bytes.len() >= 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes[..4].iter().all(u8::is_ascii_digit)
+        && bytes[5..7].iter().all(u8::is_ascii_digit)
+        && bytes[8..10].iter().all(u8::is_ascii_digit)
 }
 
 fn parse_iso_date(s: &str) -> Option<i32> {
@@ -168,14 +184,30 @@ fn parse_time(s: &str) -> Option<i32> {
 /// A trailing `Z` or numeric zone designator is accepted but not used:
 /// Epiora's DateTime type has no time zone (v1.1 spec §4.3).
 fn parse_datetime(s: &str, validation: Option<&str>) -> Option<i64> {
-    if validation.is_some_and(|v| v.starts_with("datetime_mdy")) {
+    if has_iso_date_shape(s) {
+        return parse_iso_datetime(s);
+    }
+    let order = validation.and_then(|v| {
+        if v.ends_with("mdy") {
+            Some(true)
+        } else if v.ends_with("dmy") {
+            Some(false)
+        } else {
+            None
+        }
+    });
+    if let Some(mdy) = order {
         let mut pieces = s.split(['T', ' ']);
         let date = pieces.next()?;
         let time = pieces.next().unwrap_or("00:00:00");
-        let days = parse_dmy_order(date, true)?;
+        let days = parse_dmy_order(date, mdy)?;
         let secs = parse_time(time)?;
         return Some(i64::from(days) * 86_400 + i64::from(secs));
     }
+    parse_iso_datetime(s)
+}
+
+fn parse_iso_datetime(s: &str) -> Option<i64> {
     let mut pieces = s.split(['T', ' ']);
     let date = pieces.next()?;
     let time = pieces.next().unwrap_or("00:00:00");

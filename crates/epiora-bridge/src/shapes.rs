@@ -173,6 +173,9 @@ pub struct FieldSpec {
     pub name: String,
     /// Column name in the export (`""` for a synthesized field).
     pub source_name: String,
+    /// XLSForm group names containing the field, outermost first.
+    #[serde(default)]
+    pub group_path: Vec<String>,
     /// Target Epiora type.
     pub value_type: ValueType,
     /// Default-language label/question text.

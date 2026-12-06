@@ -58,6 +58,8 @@ export const ENGINE_ERROR_CODES = [
   'export_not_available',
   'invalid_time',
   'label_set_missing',
+  'xlsform_invalid',
+  'redcap_dictionary_invalid',
 ] as const;
 
 /** `StoreError['code']` (app/src/store/types.ts). */

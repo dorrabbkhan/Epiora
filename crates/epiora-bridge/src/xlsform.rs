@@ -4,6 +4,7 @@
 //! required structure is `xlsform_invalid`, never a panic.
 
 use crate::tabular::{self, Table};
+use crate::xlsform_labels::{label_columns, labels, language_code};
 use crate::{
     xlsform_invalid, ChoiceSpec, FieldKind, FieldSpec, FormDatasetSpec, FormKind, FormSpec,
     ImportError,
@@ -85,6 +86,7 @@ fn parse_survey(
         fields: Vec::new(),
     }];
     let mut stack = vec![0usize];
+    let mut group_stack: Vec<String> = Vec::new();
     for row in 0..survey.rows.len() {
         let source_type = survey.cell(row, type_col).trim();
         if source_type.is_empty() {
@@ -127,14 +129,42 @@ fn parse_survey(
             stack.pop();
             continue;
         }
-        if is_begin_group(&lower) || is_end_group(&lower) {
+        if is_begin_group(&lower) {
+            if name.is_empty() {
+                return Err(xlsform_invalid("begin_group without a name"));
+            }
+            group_stack.push(name.to_string());
+            continue;
+        }
+        if is_end_group(&lower) {
+            let ending = group_stack
+                .pop()
+                .ok_or_else(|| xlsform_invalid("end_group outside a group"))?;
+            if !name.is_empty() && name != ending {
+                return Err(xlsform_invalid(format!(
+                    "end_group {name} does not match begin_group {ending}"
+                )));
+            }
             continue;
         }
         if name.is_empty() {
             return Err(xlsform_invalid(format!("{source_type} row without a name")));
         }
-        let (label, translations) = labels(survey, row, &label_cols, settings);
-        let fields = make_fields(source_type, name, label, translations, choices, &datasets)?;
+        let (label, translations) = labels(
+            survey,
+            row,
+            &label_cols,
+            settings.default_language.as_deref(),
+        );
+        let fields = make_fields(
+            source_type,
+            name,
+            label,
+            translations,
+            choices,
+            &datasets,
+            &group_stack,
+        )?;
         let current = *stack
             .last()
             .ok_or_else(|| xlsform_invalid("repeat stack underflow"))?;
@@ -179,6 +209,7 @@ fn make_fields(
     translations: BTreeMap<String, String>,
     choices: &BTreeMap<String, Vec<ChoiceSpec>>,
     datasets: &[FormDatasetSpec],
+    group_path: &[String],
 ) -> Result<Vec<FieldSpec>, ImportError> {
     let mut parts = source_type.split_whitespace();
     let kind_word = parts.next().unwrap_or("").to_ascii_lowercase();
@@ -186,6 +217,7 @@ fn make_fields(
     let base = |value_type, kind, source_name: &str| FieldSpec {
         name: name.to_string(),
         source_name: source_name.to_string(),
+        group_path: group_path.to_vec(),
         value_type,
         label,
         translations,
@@ -230,6 +262,7 @@ fn make_fields(
                 out.push(FieldSpec {
                     name: format!("{name}__{}", choice.code),
                     source_name: format!("{name}__{}", choice.code),
+                    group_path: group_path.to_vec(),
                     value_type: ValueType::Boolean,
                     label: Some(choice.label.clone()),
                     translations: choice.translations.clone(),
@@ -287,7 +320,12 @@ fn parse_choices(
                 "choices row must have both list_name and name",
             ));
         }
-        let (label, translations) = labels(table, row, &label_cols, settings);
+        let (label, translations) = labels(
+            table,
+            row,
+            &label_cols,
+            settings.default_language.as_deref(),
+        );
         out.entry(list.to_string()).or_default().push(ChoiceSpec {
             code: code.to_string(),
             label: label.unwrap_or_else(|| code.to_string()),
@@ -295,80 +333,6 @@ fn parse_choices(
         });
     }
     Ok(out)
-}
-
-/// Label columns as `(column, language)`; `None` is the plain `label`
-/// column, `Some` is a `label::Language (code)` column's code.
-fn label_columns(table: &Table) -> Vec<(usize, Option<String>)> {
-    table
-        .headers
-        .iter()
-        .enumerate()
-        .filter_map(|(i, h)| {
-            let lower = h.trim().to_ascii_lowercase();
-            if lower == "label" {
-                Some((i, None))
-            } else {
-                lower
-                    .strip_prefix("label::")
-                    .map(|rest| (i, Some(language_code(rest))))
-            }
-        })
-        .collect()
-}
-
-/// `(default label, other-language labels)` for one row. The plain
-/// `label` column wins; otherwise the configured default language wins;
-/// otherwise the first non-empty translation in column order becomes
-/// the display label while all non-default labels remain in metadata.
-fn labels(
-    table: &Table,
-    row: usize,
-    columns: &[(usize, Option<String>)],
-    settings: &Settings,
-) -> (Option<String>, BTreeMap<String, String>) {
-    let mut plain = None;
-    let mut first = None;
-    let mut translations = BTreeMap::new();
-    let mut default_translation = None;
-    for &(column, ref language) in columns {
-        let value = table.cell(row, column).trim();
-        if value.is_empty() {
-            continue;
-        }
-        if first.is_none() {
-            first = Some(value.to_string());
-        }
-        match language {
-            None => plain = Some(value.to_string()),
-            Some(language) => {
-                if settings.default_language.as_ref() == Some(language) {
-                    default_translation = Some(value.to_string());
-                } else {
-                    translations.insert(language.clone(), value.to_string());
-                }
-            }
-        }
-    }
-    let default = plain.or(default_translation).or(first);
-    (default, translations)
-}
-
-/// Extracts `en` from both `English (en)` and a bare language tag.
-fn language_code(text: &str) -> String {
-    let text = text.trim();
-    if let Some(open) = text.rfind('(') {
-        if let Some(close) = text.rfind(')') {
-            if close > open {
-                return text
-                    .get(open + 1..close)
-                    .unwrap_or(text)
-                    .trim()
-                    .to_ascii_lowercase();
-            }
-        }
-    }
-    text.to_ascii_lowercase()
 }
 
 fn validate_unique(datasets: &[FormDatasetSpec]) -> Result<(), ImportError> {

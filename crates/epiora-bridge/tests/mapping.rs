@@ -165,8 +165,14 @@ fn repeat_group_becomes_linked_child() {
         assert_eq!(link.parent, "household");
         assert_eq!(link.kind, LinkKind::RepeatGroup);
         assert_eq!(link.parent_key, vec![import.key.record.clone()]);
-        assert_eq!(link.child_key, vec![import.key.record.clone()]);
+        let child_key = if import.key.record == "_uuid" {
+            "_parent_uuid"
+        } else {
+            "PARENT_KEY"
+        };
+        assert_eq!(link.child_key, vec![child_key.to_string()]);
         assert!(!column(child, &import.key.record).is_empty());
+        assert!(!column(child, child_key).is_empty());
     }
 }
 

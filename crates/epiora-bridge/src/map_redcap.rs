@@ -73,7 +73,6 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
             table: &table,
             redcap: &ctx,
             all_fields: fields,
-            child: false,
         },
         &mut used,
         &mut report,
@@ -98,7 +97,6 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
                 table: &table,
                 redcap: &ctx,
                 all_fields: fields,
-                child: true,
             },
             &mut used,
             &mut report,
@@ -195,7 +193,6 @@ struct DatasetCtx<'a> {
     table: &'a Table,
     redcap: &'a RedcapCtx,
     all_fields: &'a [FieldSpec],
-    child: bool,
 }
 
 fn redcap_dataset(
@@ -232,21 +229,27 @@ fn redcap_dataset(
             cells,
         });
     }
-    if ctx.child {
-        if let Some(instance_col) = redcap.instance_col {
-            used.insert(instance_col);
-            columns.push(ColumnBuild {
-                field: system_field("redcap_repeat_instance", ValueType::Integer),
-                cells: present_cells(table.column_values(instance_col, rows)),
-            });
+    let instruments: BTreeSet<String> = ctx
+        .all_fields
+        .iter()
+        .filter_map(|field| field.form.clone())
+        .collect();
+    let mut emitted = HashSet::from(["record_id".to_string()]);
+    if redcap.event_col.is_some() {
+        emitted.insert("redcap_event_name".to_string());
+        emitted.insert("redcap_arm".to_string());
+    }
+    for (index, header) in table.headers.iter().enumerate() {
+        let key = header.to_ascii_lowercase();
+        if emitted.contains(&key) || !is_redcap_system_column(header, &instruments) {
+            continue;
         }
-        if let Some(instrument_col) = redcap.instrument_col {
-            used.insert(instrument_col);
-            columns.push(ColumnBuild {
-                field: system_field("redcap_repeat_instrument", ValueType::Text),
-                cells: present_cells(table.column_values(instrument_col, rows)),
-            });
-        }
+        emitted.insert(key);
+        used.insert(index);
+        columns.push(ColumnBuild {
+            field: system_field(header, redcap_system_type(header)),
+            cells: present_cells(table.column_values(index, rows)),
+        });
     }
     for field in fields {
         let cells = redcap_field_cells(field, table, rows, ctx.all_fields, used);
@@ -326,4 +329,33 @@ fn arm_from_event(event: &str) -> String {
         }
     }
     String::new()
+}
+fn is_redcap_system_column(header: &str, instruments: &BTreeSet<String>) -> bool {
+    let lower = header.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "redcap_event_name"
+            | "redcap_arm"
+            | "redcap_repeat_instrument"
+            | "redcap_repeat_instance"
+            | "redcap_data_access_group"
+            | "redcap_survey_identifier"
+    ) {
+        return true;
+    }
+    instruments.iter().any(|instrument| {
+        let instrument = instrument.to_ascii_lowercase();
+        lower == format!("{instrument}_complete") || lower == format!("{instrument}_timestamp")
+    })
+}
+
+fn redcap_system_type(header: &str) -> ValueType {
+    let lower = header.to_ascii_lowercase();
+    if lower.ends_with("_timestamp") {
+        ValueType::DateTime
+    } else if lower == "redcap_repeat_instance" || lower.ends_with("_complete") {
+        ValueType::Integer
+    } else {
+        ValueType::Text
+    }
 }

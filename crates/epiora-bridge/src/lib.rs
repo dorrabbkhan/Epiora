@@ -17,6 +17,7 @@ mod tabular;
 mod values;
 mod xls_utils;
 pub mod xlsform;
+mod xlsform_labels;
 
 use epiora_core::EngineError;
 

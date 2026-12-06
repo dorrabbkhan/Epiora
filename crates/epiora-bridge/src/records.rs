@@ -119,6 +119,7 @@ pub(crate) fn system_field(name: &str, value_type: ValueType) -> FieldSpec {
     FieldSpec {
         name: name.to_string(),
         source_name: name.to_string(),
+        group_path: Vec::new(),
         value_type,
         label: Some(name.to_string()),
         translations: BTreeMap::new(),
@@ -134,12 +135,17 @@ pub(crate) fn system_field(name: &str, value_type: ValueType) -> FieldSpec {
 /// Whether an export header is a platform system column worth keeping
 /// even when the form definition does not declare it.
 pub(crate) fn is_system_header(header: &str) -> bool {
-    let lower = header.to_ascii_lowercase();
+    let normalised = header
+        .trim()
+        .to_lowercase()
+        .replace(['/', '\\', '-', ' '], "_");
     header.starts_with('_')
         || matches!(
-            lower.as_str(),
+            normalised.as_str(),
             "instanceid"
-                | "meta/instanceid"
+                | "meta_instanceid"
+                | "rootuuid"
+                | "meta_rootuuid"
                 | "key"
                 | "parent_key"
                 | "start"
@@ -156,12 +162,15 @@ pub(crate) fn is_system_header(header: &str) -> bool {
                 | "attachmentspresent"
                 | "attachmentsexpected"
                 | "reviewstate"
+                | "status"
                 | "formversion"
                 | "edits"
                 | "redcap_event_name"
                 | "redcap_arm"
                 | "redcap_repeat_instrument"
                 | "redcap_repeat_instance"
+                | "redcap_data_access_group"
+                | "redcap_survey_identifier"
         )
 }
 
