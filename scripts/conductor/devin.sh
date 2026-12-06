@@ -73,17 +73,69 @@ main() {
       grep -qxF "$p" "$ex" 2>/dev/null || printf '%s\n' "$p" >>"$ex"
     done
   }
+  # Devin's sandbox does not pick up the main checkout's .devin/config.local.json
+  # when the session cwd is a linked worktree. Give every session one generated
+  # config instead: the user's config with permissions.allow replaced by the
+  # ordered union of its grants, the main checkout's local grants, the git common
+  # dir and the session checkout. The generated file lives under the session's
+  # epiora-conductor directory and is never committed; neither input config is edited.
+  write_merged_config() {
+    local user_config main_checkout local_config git_common repo_abs user_json local_json
+    user_config="${DEVIN_USER_CONFIG:-$HOME/.config/devin/config.json}"
+    main_checkout="$(git -C "$REPO_DIR" worktree list --porcelain | awk '/^worktree / { print substr($0, 10); exit }')"
+    local_config="$main_checkout/.devin/config.local.json"
+    git_common="$(git -C "$REPO_DIR" rev-parse --path-format=absolute --git-common-dir)"
+    repo_abs="$(cd "$REPO_DIR" && pwd -P)"
+
+    if [ -f "$user_config" ]; then
+      if ! jq empty "$user_config" >/dev/null 2>&1; then
+        echo "devin.sh: invalid JSON in $user_config" >&2
+        return 2
+      fi
+      user_json="$(<"$user_config")"
+    else
+      user_json='{}'
+    fi
+    if [ -f "$local_config" ]; then
+      if ! jq empty "$local_config" >/dev/null 2>&1; then
+        echo "devin.sh: invalid JSON in $local_config" >&2
+        return 2
+      fi
+      local_json="$(<"$local_config")"
+    else
+      local_json='{}'
+    fi
+
+    # shellcheck disable=SC2016
+    jq -n \
+      --argjson user "$user_json" \
+      --argjson local "$local_json" \
+      --arg git_common "Write($git_common/**)" \
+      --arg repo "Write($repo_abs/**)" '
+      def object_or_empty: if type == "object" then . else {} end;
+      def allow_of($config):
+        (((($config.permissions // {}) | object_or_empty).allow // []) | if type == "array" then . else [] end);
+      def dedupe:
+        reduce .[] as $grant ([]; if any(.[]; . == $grant) then . else . + [$grant] end);
+      ($user | object_or_empty) as $base
+      | $base
+        | .permissions = ((($base.permissions // {}) | object_or_empty) + {
+            allow: ((allow_of($user) + allow_of($local) + [$git_common, $repo]) | dedupe)
+          })
+      ' > "$CONFIG"
+  }
   run_devin() {
     set +e
-    ( cd "$REPO_DIR" && "${DEVIN_CMD[@]}" --prompt-file "$PROMPT" ) >"$OUT" 2>&1
+    ( cd "$REPO_DIR" && "${DEVIN_CMD[@]}" --config "$CONFIG" --prompt-file "$PROMPT" ) >"$OUT" 2>&1
     SESSION_RC=$?
     set -e
   }
-  # Internal: --detached-worker <repo_dir> <orig> <prompt> <out> <restore> —
-  # the detached half of a DEVIN_DETACH=1 call; runs the session, restores a
-  # shared checkout when asked and writes <out>.rc. Never invoke directly.
+  # Internal: --detached-worker <repo_dir> <orig> <prompt> <out> <restore> <config> —
+  # the detached half of a DEVIN_DETACH=1 call; runs the session with the same
+  # generated config as the foreground path, restores a shared checkout when
+  # asked and writes <out>.rc. Never invoke directly.
   if [ "${1:-}" = "--detached-worker" ]; then
-    REPO_DIR="$2"; ORIG="$3"; PROMPT="$4"; OUT="$5"; RESTORE="${6:-0}"
+    REPO_DIR="$2"; ORIG="$3"; PROMPT="$4"; OUT="$5"; RESTORE="${6:-0}"; CONFIG="$7"
     if [ "$RESTORE" = "1" ]; then trap restore_checkout EXIT; fi
     run_devin
     if [ "$RESTORE" = "1" ]; then
@@ -120,13 +172,15 @@ main() {
   fi
   ORIG="$(git -C "$REPO_DIR" symbolic-ref --short -q HEAD || git -C "$REPO_DIR" rev-parse HEAD)"
   devin_caches
+  CONFIG="$DIR/${KIND}-${STAMP}.devin-config.json"
+  write_merged_config
   OUT="$DIR/${KIND}-${STAMP}.out.md"
   if [ "${DEVIN_DETACH:-}" = "1" ]; then
     # A foreground tool call is capped at ~10 minutes and headless `claude
     # -p` has no t3_background_wait: the session runs detached and
     # wait-for.sh <out.md> joins it (plan Task 0b).
     setsid nohup bash "$SELF_DIR/devin.sh" \
-      --detached-worker "$REPO_DIR" "$ORIG" "$PROMPT" "$OUT" "$RESTORE" \
+      --detached-worker "$REPO_DIR" "$ORIG" "$PROMPT" "$OUT" "$RESTORE" "$CONFIG" \
       </dev/null >/dev/null 2>&1 &
     printf '%s\n' "$OUT"
     exit 0
