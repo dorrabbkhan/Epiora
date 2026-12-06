@@ -16,8 +16,11 @@ when a human decision is needed. The owner reviews PRs on GitHub and talks to yo
   leading "/epiora-…" line: Devin then ignores what follows it) + the per-task notes file first (owner
   decisions) + extra instructions + standing notes + the footer from scripts/conductor/footer.md
   (PR_URL / STOP line contract). Pipe it: `build-prompt.sh … | devin.sh …`.
-- devin.sh puts the shared checkout back on its starting branch after each session (if no tracked file
-  is modified).
+- Each task's sessions run in `.worktrees/<version>-task<N>` (created by `scripts/conductor/worktree.sh`,
+  removed with `scripts/conductor/worktree.sh --remove` after the PR merges); independent tasks may run
+  together with `scripts/conductor/run-plan.sh --parallel`; call `scripts/conductor/as-app.sh` by its
+  absolute main-checkout path. `REPO=<path>` overrides the location and `DEVIN_SHARED_CHECKOUT=1` restores
+  the old shared-checkout behaviour.
 - Every prompt and output is saved under ~/epiora-conductor/<version>-task<N>/ (the wrapper does this).
 - Bounded waits: a foreground tool call is capped at ~10 minutes and headless `claude -p` has no
   `t3_background_wait`. For a session or CI wait that may outlast one call, run

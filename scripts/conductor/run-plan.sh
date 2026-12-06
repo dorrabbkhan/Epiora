@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Usage: run-plan.sh <version> <from-task> <to-task>
+#        run-plan.sh --parallel <version> <task>[,<task>…]
 # Runs one fresh headless Claude Code session per plan task (conductor
 # efficiency plan Task 0b):
 #
@@ -14,8 +15,8 @@
 # (Opus → opus, Sonnet → sonnet); a plan with no Conductor column defaults
 # to opus with a warning, and any other value is an error. The plan file
 # is the docs/superpowers/plans/*epiora-<version>-*.md whose Task Index
-# contains both ids (v1.0 has two plan files); PLAN_FILE=<path> overrides
-# it (used by the dry-run fixtures under fixtures/run-plan/).
+# contains every requested id (v1.0 has two plan files); PLAN_FILE=<path>
+# overrides it (used by the dry-run fixtures under fixtures/run-plan/).
 #
 # After each session the script reads the last non-empty line of the
 # region this session appended to the task's
@@ -33,19 +34,35 @@
 #   RESULT: ESCALATED|GATE|FAILED   → notify.sh and stop
 #   missing/unparseable             → notify.sh and stop
 # It never merges and never starts a session while a previous task's PR is
-# still open.
+# still open. In --parallel mode all listed sessions start at once; the script
+# waits for all of them, prints `<id> <RESULT line or "no RESULT">` per id,
+# and does not poll for merges or advance to later tasks.
 #
 # DRY_RUN=1 prints the `claude -p` command(s) it would run and exits 0
 # without starting sessions, polling, or notifying.
 set -euo pipefail
-if [ "$#" -ne 3 ]; then
+usage() {
   echo "usage: run-plan.sh <version> <from-task> <to-task>" >&2
+  echo "       run-plan.sh --parallel <version> <task>[,<task>…]" >&2
   echo "  env: PLAN_FILE=<plan.md> override, DRY_RUN=1 print only," >&2
   echo "       RUN_PLAN_POLL_S=<n> merge-poll interval (default 300)," >&2
   echo "       RUN_PLAN_DIR=<dir> session dir override (default ~/epiora-conductor)" >&2
   exit 2
+}
+PARALLEL=0
+if [ "${1:-}" = "--parallel" ]; then
+  [ "$#" -eq 3 ] || usage
+  PARALLEL=1
+  VER="$2"; IDS_CSV="$3"
+  IFS=, read -ra WANT_IDS <<<"$IDS_CSV"
+  [ "${#WANT_IDS[@]}" -gt 0 ] || usage
+  for id in "${WANT_IDS[@]}"; do [ -n "$id" ] || usage; done
+  FROM=""; TO=""
+else
+  [ "$#" -eq 3 ] || usage
+  VER="$1"; FROM="$2"; TO="$3"
+  WANT_IDS=("$FROM" "$TO")
 fi
-VER="$1"; FROM="$2"; TO="$3"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(git -C "$HERE" rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -83,7 +100,14 @@ parse_index() {
 }
 
 # --- resolve the plan file (PLAN_FILE override, else the *epiora-<VER>-*
-#     plan whose Task Index contains both ids) ---
+#     plan whose Task Index contains every requested id) ---
+index_has_wanted_ids() {
+  local listed="$1" want
+  for want in "${WANT_IDS[@]}"; do
+    grep -qx "$want" <<<"$listed" || return 1
+  done
+  return 0
+}
 if [ -n "${PLAN_FILE:-}" ]; then
   PLAN="$PLAN_FILE"
   [ -f "$PLAN" ] || { echo "run-plan.sh: PLAN_FILE $PLAN does not exist" >&2; exit 2; }
@@ -92,9 +116,9 @@ else
   shopt -s nullglob
   for f in "$ROOT"/docs/superpowers/plans/*epiora-"$VER"-*.md; do
     ids="$(parse_index "$f" | cut -f1)"
-    if grep -qx "$FROM" <<<"$ids" && grep -qx "$TO" <<<"$ids"; then
+    if index_has_wanted_ids "$ids"; then
       if [ -n "$PLAN" ]; then
-        echo "run-plan.sh: tasks $FROM and $TO appear in the Task Index of more than one plan ($PLAN, $f)" >&2
+        echo "run-plan.sh: tasks ${WANT_IDS[*]} appear in the Task Index of more than one plan ($PLAN, $f)" >&2
         exit 2
       fi
       PLAN="$f"
@@ -102,7 +126,7 @@ else
   done
   shopt -u nullglob
   if [ -z "$PLAN" ]; then
-    echo "run-plan.sh: no plan under docs/superpowers/plans/*epiora-$VER-*.md has both $FROM and $TO in its Task Index" >&2
+    echo "run-plan.sh: no plan under docs/superpowers/plans/*epiora-$VER-*.md has ${WANT_IDS[*]} in its Task Index" >&2
     exit 2
   fi
 fi
@@ -119,9 +143,11 @@ for row in "${INDEX[@]}"; do
   MODS+=("${rest%%$'\t'*}")
 done
 pos() { local want="$1" i; for i in "${!IDS[@]}"; do [ "${IDS[$i]}" = "$want" ] && { echo "$i"; return 0; }; done; return 1; }
-PI="$(pos "$FROM")" || { echo "run-plan.sh: task id '$FROM' not in $PLAN Task Index (${IDS[*]})" >&2; exit 2; }
-QI="$(pos "$TO")"   || { echo "run-plan.sh: task id '$TO' not in $PLAN Task Index (${IDS[*]})" >&2; exit 2; }
-[ "$QI" -ge "$PI" ] || { echo "run-plan.sh: '$TO' comes before '$FROM' in the Task Index" >&2; exit 2; }
+if [ "$PARALLEL" -eq 0 ]; then
+  PI="$(pos "$FROM")" || { echo "run-plan.sh: task id '$FROM' not in $PLAN Task Index (${IDS[*]})" >&2; exit 2; }
+  QI="$(pos "$TO")"   || { echo "run-plan.sh: task id '$TO' not in $PLAN Task Index (${IDS[*]})" >&2; exit 2; }
+  [ "$QI" -ge "$PI" ] || { echo "run-plan.sh: '$TO' comes before '$FROM' in the Task Index" >&2; exit 2; }
+fi
 
 if [ "$HASCOL" != "1" ]; then
   echo "run-plan.sh: $PLAN Task Index has no Conductor column; defaulting every task to opus" >&2
@@ -144,6 +170,65 @@ stop_with() {
   echo "run-plan.sh: $1" >&2
   exit 1
 }
+
+if [ "$PARALLEL" -eq 1 ]; then
+  PAR_MODELS=()
+  for ID in "${WANT_IDS[@]}"; do
+    P="$(pos "$ID")" || { echo "run-plan.sh: task id '$ID' not in $PLAN Task Index (${IDS[*]})" >&2; exit 2; }
+    COND="${MODS[$P]}"
+    MODEL="$(model_for "$COND")" \
+      || { echo "run-plan.sh: task $ID Conductor column is '$COND', expected Opus or Sonnet" >&2; exit 2; }
+    PAR_MODELS+=("$MODEL")
+  done
+
+  PAR_PIDS=(); PAR_LOGS=(); PAR_BEFORE=()
+  for idx in "${!WANT_IDS[@]}"; do
+    ID="${WANT_IDS[$idx]}"; MODEL="${PAR_MODELS[$idx]}"
+    CMD=(claude -p "/conduct $VER $ID" --model "$MODEL" --allowedTools "$ALLOWED")
+    TASKDIR="$DIR_BASE/$VER-task$ID"
+    STAMP="$(date +%Y%m%d-%H%M%S)"
+    OUT="$TASKDIR/headless-$STAMP.out"
+
+    if [ "${DRY_RUN:-}" = "1" ]; then
+      printf 'DRY_RUN: claude -p "/conduct %s %s" --model %s --allowedTools "%s" > %s\n' \
+        "$VER" "$ID" "$MODEL" "$ALLOWED" "$OUT"
+      continue
+    fi
+
+    mkdir -p "$TASKDIR"
+    LOG="$TASKDIR/conductor-log.md"
+    LINES_BEFORE=0
+    { [ -f "$LOG" ] && LINES_BEFORE="$(wc -l <"$LOG")"; } || true
+    echo "run-plan.sh: starting task $ID ($MODEL) → $OUT" >&2
+    ( cd "$ROOT" && "${CMD[@]}" ) >"$OUT" 2>&1 &
+    PAR_PIDS+=("$!")
+    PAR_LOGS+=("$LOG")
+    PAR_BEFORE+=("$LINES_BEFORE")
+  done
+
+  if [ "${DRY_RUN:-}" = "1" ]; then exit 0; fi
+
+  for idx in "${!PAR_PIDS[@]}"; do
+    ID="${WANT_IDS[$idx]}"
+    rc=0
+    wait "${PAR_PIDS[$idx]}" || rc=$?
+    echo "run-plan.sh: task $ID session exited $rc" >&2
+  done
+
+  for idx in "${!PAR_PIDS[@]}"; do
+    ID="${WANT_IDS[$idx]}"
+    LOG="${PAR_LOGS[$idx]}"
+    LINES_AFTER=0
+    { [ -f "$LOG" ] && LINES_AFTER="$(wc -l <"$LOG")"; } || true
+    RESULT="no RESULT"
+    if [ "$LINES_AFTER" -gt "${PAR_BEFORE[$idx]}" ]; then
+      LAST="$(tail -n "+$((PAR_BEFORE[idx] + 1))" "$LOG" | awk 'NF{l=$0} END{print l}')"
+      case "$LAST" in "RESULT: "*) RESULT="$LAST" ;; esac
+    fi
+    printf '%s %s\n' "$ID" "$RESULT"
+  done
+  exit 0
+fi
 
 for ((i = PI; i <= QI; i++)); do
   ID="${IDS[$i]}"; COND="${MODS[$i]}"

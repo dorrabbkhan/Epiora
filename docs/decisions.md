@@ -8498,3 +8498,41 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 Files outside the Task 25 Files block: none.
 
 Supersedes: —
+
+### v1.2 Task 0a — worktree per task
+
+Decision: conductor Devin sessions default to one git worktree per task at `.worktrees/<version>-task<N>`,
+created detached from `origin/main` by `scripts/conductor/worktree.sh`; task, review and fix sessions of one
+task share that worktree. The worktree seeds `.cargo-home`, `.npm-cache`, `.pw-browsers` and `.local-bin` by
+hard link when they are missing, never `target/` or `node_modules/`. `worktree.sh --remove` is the post-merge
+removal path; it never uses `--force`, refuses uncommitted tracked changes and never deletes the task branch.
+`run-plan.sh --parallel` starts the listed independent `/conduct` sessions together, waits for all of them and
+reports one RESULT line per task without polling for merges or advancing to later tasks. Opt out per session
+with `REPO=<path>` (an explicit checkout override) or `DEVIN_SHARED_CHECKOUT=1` (the former shared-checkout
+behaviour, including restoring its starting branch). `build-prompt.sh` now maps v1.2 to the regression/AI
+bridge plan; this worktrees plan remains explicitly named by path in prompts.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.devin/skills/epiora-task/SKILL.md`
+- `CLAUDE.md`
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-06-epiora-v1.2-worktrees.md`
+- `scripts/conductor/app-env.sh`
+- `scripts/conductor/build-prompt.sh`
+- `scripts/conductor/devin.sh`
+- `scripts/conductor/run-plan.sh`
+- `scripts/conductor/run-plan.test.ts`
+- `scripts/conductor/session-env.sh`
+- `scripts/conductor/worktree.sh`
+- `scripts/tests/worktree.bats`
+
+Files outside the Task 0a Files block modified by full path:
+- `.devin/skills/epiora-task/SKILL.md` — creates task branches from `origin/main` with `git switch -c`
+  after `git fetch` so the task skill works in both the shared checkout and a task worktree, where `main`
+  is already checked out elsewhere.
+- `scripts/conductor/app-env.sh` — adds the source-file shell directive required for the task's
+  `shellcheck scripts/conductor/*.sh` check; no behaviour changes.
+- `scripts/conductor/session-env.sh` — annotates two intentional single-quoted strings for the same
+  shellcheck check; no behaviour changes.
+
+Supersedes: —

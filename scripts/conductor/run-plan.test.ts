@@ -184,6 +184,91 @@ exit 0`,
     };
     assert.equal(runPlan(["v1.0", "11", "99"], env).status, 2);
   });
+
+  it("sequential_mode_unchanged", () => {
+    const r = runPlan(["v1.0", "11", "12"], {
+      PLAN_FILE: join(FIX, "v1.0-index-with-conductor.md"),
+      DRY_RUN: "1",
+      RUN_PLAN_DIR: tmp("rp-"),
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const first = r.stdout.indexOf('claude -p "/conduct v1.0 11"');
+    const second = r.stdout.indexOf('claude -p "/conduct v1.0 12"');
+    assert.notEqual(first, -1);
+    assert.notEqual(second, -1);
+    assert.ok(first < second, r.stdout);
+    assert.equal(r.stdout.includes("no RESULT"), false);
+  });
+});
+
+describe("run-plan.sh --parallel (v1.2 worktrees Task 0a)", () => {
+  it("parallel_starts_all_ids_concurrently", () => {
+    const dir = tmp("rp-par-");
+    const stubs = stubDir({
+      claude: `id="\${2##* }"
+date +%s.%N > "$RUN_PLAN_DIR/$id.start"
+sleep 0.5
+date +%s.%N > "$RUN_PLAN_DIR/$id.end"
+mkdir -p "$RUN_PLAN_DIR/v1.0-task$id"
+echo "RESULT: READY 99" >> "$RUN_PLAN_DIR/v1.0-task$id/conductor-log.md"
+exit 0`,
+    });
+    const r = runPlan(["--parallel", "v1.0", "11,12"], {
+      PLAN_FILE: join(FIX, "v1.0-index-with-conductor.md"),
+      RUN_PLAN_DIR: dir,
+      PATH: `${stubs}:${process.env.PATH}`,
+    });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    const starts = ["11", "12"].map((id) =>
+      Number(readFileSync(join(dir, `${id}.start`), "utf8").trim()),
+    );
+    const ends = ["11", "12"].map((id) =>
+      Number(readFileSync(join(dir, `${id}.end`), "utf8").trim()),
+    );
+    assert.ok(
+      Math.max(...starts) < Math.min(...ends),
+      `starts ${starts} must all precede ends ${ends}`,
+    );
+  });
+
+  it("parallel_reports_result_per_id", () => {
+    const dir = tmp("rp-par-");
+    const stubs = stubDir({
+      claude: `id="\${2##* }"
+mkdir -p "$RUN_PLAN_DIR/v1.0-task$id"
+if [ "$id" = 11 ]; then
+  echo "RESULT: READY 101" >> "$RUN_PLAN_DIR/v1.0-task$id/conductor-log.md"
+fi
+exit 0`,
+    });
+    const r = runPlan(["--parallel", "v1.0", "11,12"], {
+      PLAN_FILE: join(FIX, "v1.0-index-with-conductor.md"),
+      RUN_PLAN_DIR: dir,
+      PATH: `${stubs}:${process.env.PATH}`,
+    });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.deepEqual(r.stdout.trim().split("\n"), [
+      "11 RESULT: READY 101",
+      "12 no RESULT",
+    ]);
+  });
+
+  it("parallel_picks_model_per_id", () => {
+    const dir = tmp("rp-par-");
+    const stubs = stubDir({
+      claude: `id="\${2##* }"
+printf '%s %s\\n' "$id" "$4" > "$RUN_PLAN_DIR/$id.model"
+exit 0`,
+    });
+    const r = runPlan(["--parallel", "v1.0", "11,12"], {
+      PLAN_FILE: join(FIX, "v1.0-index-with-conductor.md"),
+      RUN_PLAN_DIR: dir,
+      PATH: `${stubs}:${process.env.PATH}`,
+    });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.equal(readFileSync(join(dir, "11.model"), "utf8"), "11 opus\n");
+    assert.equal(readFileSync(join(dir, "12.model"), "utf8"), "12 sonnet\n");
+  });
 });
 
 describe("result.sh (conductor efficiency plan Task 0b)", () => {
@@ -269,6 +354,7 @@ describe("wait-for.sh / devin.sh detach (bounded waits)", () => {
       ["task", "v1.0", "0b"],
       {
         DEVIN_DETACH: "1",
+        DEVIN_SHARED_CHECKOUT: "1",
         HOME: home,
         PATH: `${stubs}:${process.env.PATH}`,
       },

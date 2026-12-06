@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Usage: devin.sh <kind: task|review|fix> <version> <task> [extra prompt file]
 # Runs a fresh, non-interactive local Devin session; saves prompt + output; prints output.
+# Sessions default to .worktrees/<version>-task<task>; REPO=<path> overrides the
+# checkout and DEVIN_SHARED_CHECKOUT=1 restores the old shared-checkout behaviour.
 # DEVIN_DETACH=1 starts the session detached (setsid nohup), writes <out>.md
 # then <out>.rc on exit, prints the .out.md path and returns at once — join
 # it with wait-for.sh <out.md> (bounded waits, conductor efficiency plan
@@ -12,9 +14,26 @@ set -euo pipefail
 # script mid-read (babelgate v1.5 Task 0a: "devin.sh: line 58: the: command not found").
 main() {
   DEVIN_CMD=(devin --sandbox --permission-mode bypass -p)
+  SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   # Restore messages go to stderr AND the end of the saved output, so a caller that discards
   # stderr still sees them when it reads the .out.md file.
   note() { echo ">>> devin.sh: $*" | tee -a "$OUT" >&2; }
+  # app-env.sh prepends one scripts/conductor/bin. Drop every such entry
+  # first: if a caller already has a main checkout's and a worktree's bin
+  # directory on PATH, the two gh wrappers otherwise call each other forever.
+  sanitize_conductor_path() {
+    local part
+    local -a parts kept=()
+    IFS=: read -ra parts <<< "$PATH"
+    for part in "${parts[@]}"; do
+      case "$part" in
+        */scripts/conductor/bin|*/scripts/conductor/bin/) continue ;;
+      esac
+      kept+=("$part")
+    done
+    local IFS=:
+    export PATH="${kept[*]}"
+  }
   # Devin checks its task branch out in the shared checkout and leaves it there. Put the checkout
   # back on the branch it started on, so the conductor and the next session start from there.
   # Only when no tracked file is modified: never discard or carry over a session's work.
@@ -60,15 +79,17 @@ main() {
     SESSION_RC=$?
     set -e
   }
-  # Internal: --detached-worker <repo_dir> <orig> <prompt> <out> — the
-  # detached half of a DEVIN_DETACH=1 call; runs the session, restores the
-  # checkout and writes <out>.rc. Never invoke directly.
+  # Internal: --detached-worker <repo_dir> <orig> <prompt> <out> <restore> —
+  # the detached half of a DEVIN_DETACH=1 call; runs the session, restores a
+  # shared checkout when asked and writes <out>.rc. Never invoke directly.
   if [ "${1:-}" = "--detached-worker" ]; then
-    REPO_DIR="$2"; ORIG="$3"; PROMPT="$4"; OUT="$5"
-    trap restore_checkout EXIT
+    REPO_DIR="$2"; ORIG="$3"; PROMPT="$4"; OUT="$5"; RESTORE="${6:-0}"
+    if [ "$RESTORE" = "1" ]; then trap restore_checkout EXIT; fi
     run_devin
-    restore_checkout
-    trap - EXIT
+    if [ "$RESTORE" = "1" ]; then
+      restore_checkout
+      trap - EXIT
+    fi
     printf '%s\n' "$SESSION_RC" >"$OUT.rc"
     exit "$SESSION_RC"
   fi
@@ -84,9 +105,19 @@ main() {
     rm -f "$PROMPT"; exit 2
   fi
   # Devin acts as the epiora-conductor GitHub App, never as the owner.
+  sanitize_conductor_path
   # shellcheck disable=SC1091
-  source "$(dirname "$0")/app-env.sh"
-  REPO_DIR="${REPO:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}"
+  source "$SELF_DIR/app-env.sh"
+  SCRIPT_ROOT="$(git -C "$SELF_DIR" rev-parse --show-toplevel)"
+  RESTORE=0
+  if [ -n "${REPO:-}" ]; then
+    REPO_DIR="$REPO"
+  elif [ "${DEVIN_SHARED_CHECKOUT:-}" = "1" ]; then
+    REPO_DIR="$SCRIPT_ROOT"
+    RESTORE=1
+  else
+    REPO_DIR="$("$SELF_DIR/worktree.sh" "$VER" "$N")"
+  fi
   ORIG="$(git -C "$REPO_DIR" symbolic-ref --short -q HEAD || git -C "$REPO_DIR" rev-parse HEAD)"
   devin_caches
   OUT="$DIR/${KIND}-${STAMP}.out.md"
@@ -94,16 +125,18 @@ main() {
     # A foreground tool call is capped at ~10 minutes and headless `claude
     # -p` has no t3_background_wait: the session runs detached and
     # wait-for.sh <out.md> joins it (plan Task 0b).
-    setsid nohup bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/devin.sh" \
-      --detached-worker "$REPO_DIR" "$ORIG" "$PROMPT" "$OUT" \
+    setsid nohup bash "$SELF_DIR/devin.sh" \
+      --detached-worker "$REPO_DIR" "$ORIG" "$PROMPT" "$OUT" "$RESTORE" \
       </dev/null >/dev/null 2>&1 &
     printf '%s\n' "$OUT"
     exit 0
   fi
-  trap restore_checkout EXIT
+  if [ "$RESTORE" = "1" ]; then trap restore_checkout EXIT; fi
   run_devin
-  restore_checkout
-  trap - EXIT
+  if [ "$RESTORE" = "1" ]; then
+    restore_checkout
+    trap - EXIT
+  fi
   printf '%s\n' "$SESSION_RC" >"$OUT.rc"
   # Stdout is only the session's last 30 lines plus its PR_URL:/STOP: lines;
   # the full output stays in the saved .out.md (conductor efficiency plan
@@ -112,4 +145,3 @@ main() {
   exit "$SESSION_RC"
 }
 main "$@"
-exit

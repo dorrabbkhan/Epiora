@@ -24,7 +24,7 @@ The matching spec is read from the plan's `**Spec:**` line, not hard-coded.
 ## Procedure
 
 1. Run `git status`. If the working tree is not clean, stop and tell the user.
-2. Run `git checkout main && git pull`, then create a branch named `<plan>/task-<N>-<short-name>`.
+2. Run `git fetch origin main`, then create the task branch with `git switch -c <plan>/task-<N>-<short-name> origin/main`.
 3. Read, in this order:
    - `AGENTS.md`
    - the plan's "Global Constraints", "Review Focus" and "Task Index" sections

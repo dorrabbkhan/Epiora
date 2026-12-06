@@ -10,8 +10,9 @@ set -euo pipefail
 [ -n "${CLAUDE_ENV_FILE:-}" ] || exit 0
 [ -r "${EPIORA_APP_CONF:-$HOME/.config/epiora-conductor/app.env}" ] || exit 0
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck disable=SC1091
+# shellcheck disable=SC1091,SC2016
 env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c 'source "$1/app-env.sh"; env' _ "$here" |
   grep -E '^(GIT_CONFIG_|GIT_AUTHOR_|GIT_COMMITTER_|EPIORA_ACTOR=)' |
   while IFS='=' read -r k v; do printf "export %s='%s'\n" "$k" "$v"; done >>"$CLAUDE_ENV_FILE"
+# shellcheck disable=SC2016
 printf 'export PATH=%s:"$PATH"\n' "'$here/bin'" >>"$CLAUDE_ENV_FILE"
