@@ -19,20 +19,20 @@ receipt_version: number,
  * The project the run belongs to; omitted for project-less runs
  * (corpus, parity, goldens), which stay exact receipt v1.
  */
-project: ProjectStamp | null, 
+project?: ProjectStamp | null, 
 /**
  * The input dataset stamp; omitted for calculator runs (v3).
  */
-dataset: DatasetStamp | null, 
+dataset?: DatasetStamp | null, 
 /**
  * The calculator stamp; present only on v3 receipts.
  */
-calculator: CalculatorStamp | null, 
+calculator?: CalculatorStamp | null, 
 /**
  * The working-view stamp; present only on v4 receipts (v1.1 spec
  * §5.2).
  */
-working_view: WorkingViewStamp | null, 
+working_view?: WorkingViewStamp | null, 
 /**
  * `"freq"` or `"tables"`.
  */

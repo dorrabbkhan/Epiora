@@ -128,17 +128,17 @@ pub struct Receipt {
     pub receipt_version: u64,
     /// The project the run belongs to; omitted for project-less runs
     /// (corpus, parity, goldens), which stay exact receipt v1.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<ProjectStamp>,
     /// The input dataset stamp; omitted for calculator runs (v3).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dataset: Option<DatasetStamp>,
     /// The calculator stamp; present only on v3 receipts.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calculator: Option<CalculatorStamp>,
     /// The working-view stamp; present only on v4 receipts (v1.1 spec
     /// §5.2).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_view: Option<WorkingViewStamp>,
     /// `"freq"` or `"tables"`.
     pub procedure: String,

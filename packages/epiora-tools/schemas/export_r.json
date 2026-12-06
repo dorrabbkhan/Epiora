@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "export_r",
   "description": "Render the verified R script for a calculator or dataset-procedure receipt; dataset receipts need their session and dataset handles. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"export_not_available\",\"invalid_options\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"export_not_available\",\"invalid_options\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
@@ -51,8 +51,14 @@
           "minLength": 1
         },
         "receipt": {
-          "type": "object",
-          "additionalProperties": true
+          "oneOf": [
+            {
+              "$ref": "#/definitions/receipt_v3"
+            },
+            {
+              "$ref": "#/definitions/receipt_v5"
+            }
+          ]
         }
       },
       "required": [
@@ -109,6 +115,298 @@
         "receipt",
         "validation",
         "notes"
+      ]
+    },
+    "source_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dataset_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "sha256",
+        "dataset_hash"
+      ]
+    },
+    "project_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "dataset_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ]
+    },
+    "working_view_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "recipe_text": {
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "source",
+        "recipe_text",
+        "recipe_sha256",
+        "view_sha256"
+      ]
+    },
+    "engine_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_sha": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "git_sha"
+      ]
+    },
+    "calculator_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "inputs": {}
+      },
+      "required": [
+        "id",
+        "inputs"
+      ]
+    },
+    "validation_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "type": "string"
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tolerance_class": {
+          "enum": [
+            "closed_form",
+            "iterative"
+          ]
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "statistic",
+        "fixtures",
+        "tolerance_class",
+        "tolerance"
+      ]
+    },
+    "receipt_v3": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receipt_version": {
+          "const": 3
+        },
+        "project": {
+          "type": "null"
+        },
+        "dataset": {
+          "type": "null"
+        },
+        "working_view": {
+          "type": "null"
+        },
+        "calculator": {
+          "$ref": "#/definitions/calculator_stamp"
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "options": {},
+        "engine": {
+          "$ref": "#/definitions/engine_stamp"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/validation_entry"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "receipt_version",
+        "calculator",
+        "procedure",
+        "options",
+        "engine",
+        "validation",
+        "exclusions",
+        "timestamp",
+        "receipt_sha256"
+      ]
+    },
+    "receipt_v5": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receipt_version": {
+          "const": 5
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/project_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "working_view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/working_view_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "options": {},
+        "engine": {
+          "$ref": "#/definitions/engine_stamp"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/validation_entry"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/source_file"
+          }
+        }
+      },
+      "required": [
+        "receipt_version",
+        "dataset",
+        "procedure",
+        "options",
+        "engine",
+        "validation",
+        "exclusions",
+        "timestamp",
+        "source",
+        "receipt_sha256"
       ]
     }
   }

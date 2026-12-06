@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "tables",
   "description": "Run TABLES on the working view of a session dataset and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\",\"unknown_variable\",\"ambiguous_levels\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\",\"unknown_variable\",\"ambiguous_levels\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
@@ -59,25 +59,19 @@
               "minLength": 1
             },
             "levels": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "string"
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/value"
                   },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "minItems": 2,
-              "maxItems": 2
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -93,25 +87,19 @@
               "minLength": 1
             },
             "levels": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "string"
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/value"
                   },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "minItems": 2,
-              "maxItems": 2
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -144,8 +132,7 @@
           "additionalProperties": false,
           "properties": {
             "two_by_two": {
-              "type": "object",
-              "additionalProperties": true
+              "$ref": "#/definitions/two_by_two_result"
             }
           },
           "required": [
@@ -157,8 +144,7 @@
           "additionalProperties": false,
           "properties": {
             "rx_c": {
-              "type": "object",
-              "additionalProperties": true
+              "$ref": "#/definitions/rx_c_result"
             }
           },
           "required": [
@@ -178,21 +164,7 @@
           "type": "string"
         },
         "receipt": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": {
-            "receipt_version": {
-              "const": 5
-            },
-            "receipt_sha256": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            }
-          },
-          "required": [
-            "receipt_version",
-            "receipt_sha256"
-          ]
+          "$ref": "#/definitions/receipt_v5"
         },
         "validation": {
           "type": "string",
@@ -214,6 +186,849 @@
         "receipt",
         "validation",
         "notes"
+      ]
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "real"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "date"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "time"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "date_time"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        }
+      ]
+    },
+    "estimate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "undefined": {
+              "enum": [
+                "zero_cell",
+                "zero_margin",
+                "empty_table",
+                "not_bracketed",
+                "no_convergence",
+                "unbounded",
+                "too_few",
+                "zero_variance",
+                "out_of_range",
+                "too_large",
+                "infinite_sample_size",
+                "zero_expected"
+              ]
+            }
+          },
+          "required": [
+            "undefined"
+          ]
+        }
+      ]
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lower": {
+          "$ref": "#/definitions/estimate"
+        },
+        "upper": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ]
+    },
+    "chi_square": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "$ref": "#/definitions/estimate"
+        },
+        "p_value": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "statistic",
+        "p_value"
+      ]
+    },
+    "small_sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "$ref": "#/definitions/estimate"
+        },
+        "lower": {
+          "$ref": "#/definitions/estimate"
+        },
+        "upper": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "estimate",
+        "lower",
+        "upper"
+      ]
+    },
+    "risk_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposed": {
+          "$ref": "#/definitions/estimate"
+        },
+        "unexposed": {
+          "$ref": "#/definitions/estimate"
+        },
+        "difference": {
+          "$ref": "#/definitions/estimate"
+        },
+        "difference_ci_95_wald": {
+          "$ref": "#/definitions/ci"
+        }
+      },
+      "required": [
+        "exposed",
+        "unexposed",
+        "difference",
+        "difference_ci_95_wald"
+      ]
+    },
+    "risk_ratio_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "$ref": "#/definitions/estimate"
+        },
+        "ci_95_wald": {
+          "$ref": "#/definitions/ci"
+        },
+        "small_sample": {
+          "$ref": "#/definitions/small_sample"
+        }
+      },
+      "required": [
+        "estimate",
+        "ci_95_wald",
+        "small_sample"
+      ]
+    },
+    "odds_ratio_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "$ref": "#/definitions/estimate"
+        },
+        "cmle": {
+          "$ref": "#/definitions/estimate"
+        },
+        "ci_95_wald": {
+          "$ref": "#/definitions/ci"
+        },
+        "ci_95_fisher_exact": {
+          "$ref": "#/definitions/ci"
+        },
+        "ci_95_midp_exact": {
+          "$ref": "#/definitions/ci"
+        }
+      },
+      "required": [
+        "estimate",
+        "cmle",
+        "ci_95_wald",
+        "ci_95_fisher_exact",
+        "ci_95_midp_exact"
+      ]
+    },
+    "chi_square_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "df": {
+          "$ref": "#/definitions/estimate"
+        },
+        "uncorrected": {
+          "$ref": "#/definitions/chi_square"
+        },
+        "yates": {
+          "$ref": "#/definitions/chi_square"
+        },
+        "mantel_haenszel": {
+          "$ref": "#/definitions/chi_square"
+        }
+      },
+      "required": [
+        "df",
+        "uncorrected",
+        "yates",
+        "mantel_haenszel"
+      ]
+    },
+    "fisher_exact_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "p_lower": {
+          "$ref": "#/definitions/estimate"
+        },
+        "p_upper": {
+          "$ref": "#/definitions/estimate"
+        },
+        "p_two_sided": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "p_lower",
+        "p_upper",
+        "p_two_sided"
+      ]
+    },
+    "midp_exact_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "p_two_sided": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "p_two_sided"
+      ]
+    },
+    "two_by_two_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "risk": {
+          "$ref": "#/definitions/risk_stats"
+        },
+        "risk_ratio": {
+          "$ref": "#/definitions/risk_ratio_stats"
+        },
+        "odds_ratio": {
+          "$ref": "#/definitions/odds_ratio_stats"
+        },
+        "chi_square": {
+          "$ref": "#/definitions/chi_square_stats"
+        },
+        "fisher_exact": {
+          "$ref": "#/definitions/fisher_exact_stats"
+        },
+        "midp_exact": {
+          "$ref": "#/definitions/midp_exact_stats"
+        }
+      },
+      "required": [
+        "risk",
+        "risk_ratio",
+        "odds_ratio",
+        "chi_square",
+        "fisher_exact",
+        "midp_exact"
+      ]
+    },
+    "mh_estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "$ref": "#/definitions/estimate"
+        },
+        "ci_95": {
+          "$ref": "#/definitions/ci"
+        }
+      },
+      "required": [
+        "estimate",
+        "ci_95"
+      ]
+    },
+    "mh_chi_square": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "uncorrected": {
+          "$ref": "#/definitions/chi_square"
+        },
+        "corrected": {
+          "$ref": "#/definitions/chi_square"
+        }
+      },
+      "required": [
+        "uncorrected",
+        "corrected"
+      ]
+    },
+    "mantel_haenszel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "odds_ratio": {
+          "$ref": "#/definitions/mh_estimate"
+        },
+        "risk_ratio": {
+          "$ref": "#/definitions/mh_estimate"
+        },
+        "chi_square": {
+          "$ref": "#/definitions/mh_chi_square"
+        }
+      },
+      "required": [
+        "odds_ratio",
+        "risk_ratio",
+        "chi_square"
+      ]
+    },
+    "breslow_day_tarone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "$ref": "#/definitions/estimate"
+        },
+        "df": {
+          "$ref": "#/definitions/estimate"
+        },
+        "p_value": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "statistic",
+        "df",
+        "p_value"
+      ]
+    },
+    "stratified_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crude": {
+          "$ref": "#/definitions/two_by_two_stats"
+        },
+        "mantel_haenszel": {
+          "$ref": "#/definitions/mantel_haenszel"
+        },
+        "breslow_day_tarone": {
+          "$ref": "#/definitions/breslow_day_tarone"
+        },
+        "excluded_strata": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "crude",
+        "mantel_haenszel",
+        "breslow_day_tarone",
+        "excluded_strata"
+      ]
+    },
+    "stratified_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strata_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stats": {
+          "$ref": "#/definitions/stratified_stats"
+        }
+      },
+      "required": [
+        "strata_labels",
+        "stats"
+      ]
+    },
+    "labels_2x2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exposure": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exposure_value_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome_value_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "exposure",
+        "outcome"
+      ]
+    },
+    "two_by_two_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "$ref": "#/definitions/labels_2x2"
+        },
+        "crude": {
+          "$ref": "#/definitions/two_by_two_stats"
+        },
+        "stratified": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/stratified_result"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "labels",
+        "crude"
+      ]
+    },
+    "rxc_chi_square": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "$ref": "#/definitions/estimate"
+        },
+        "df": {
+          "$ref": "#/definitions/estimate"
+        },
+        "p_value": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "statistic",
+        "df",
+        "p_value"
+      ]
+    },
+    "rxc_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chi_square": {
+          "$ref": "#/definitions/rxc_chi_square"
+        },
+        "low_expected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "chi_square",
+        "low_expected"
+      ]
+    },
+    "rx_c_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "row_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "col_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "row_value_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "col_value_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "stats": {
+          "$ref": "#/definitions/rxc_stats"
+        }
+      },
+      "required": [
+        "row_labels",
+        "col_labels",
+        "counts",
+        "stats"
+      ]
+    },
+    "source_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dataset_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "sha256",
+        "dataset_hash"
+      ]
+    },
+    "project_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "dataset_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ]
+    },
+    "working_view_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "recipe_text": {
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "source",
+        "recipe_text",
+        "recipe_sha256",
+        "view_sha256"
+      ]
+    },
+    "engine_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_sha": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "git_sha"
+      ]
+    },
+    "validation_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "type": "string"
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tolerance_class": {
+          "enum": [
+            "closed_form",
+            "iterative"
+          ]
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "statistic",
+        "fixtures",
+        "tolerance_class",
+        "tolerance"
+      ]
+    },
+    "receipt_v5": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receipt_version": {
+          "const": 5
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/project_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "working_view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/working_view_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "options": {},
+        "engine": {
+          "$ref": "#/definitions/engine_stamp"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/validation_entry"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/source_file"
+          }
+        }
+      },
+      "required": [
+        "receipt_version",
+        "dataset",
+        "procedure",
+        "options",
+        "engine",
+        "validation",
+        "exclusions",
+        "timestamp",
+        "source",
+        "receipt_sha256"
       ]
     }
   }

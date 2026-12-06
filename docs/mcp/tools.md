@@ -71,9 +71,9 @@ v5's `SourceFile`: file name (not directory), byte size, file SHA-256 and import
 
 The `expose` arrays are:
 
-- `["local_mcp","cli","hosted"]`: `list_calculators`, `describe_calculator`, `run_calculator`,
+- `["local","cli","hosted"]`: `list_calculators`, `describe_calculator`, `run_calculator`,
   `which_calculator`.
-- `["local_mcp","cli"]`: every dataset, file, command, export and reproduction tool.
+- `["local","cli"]`: every dataset, file, command, export and reproduction tool.
 
 The hosted endpoint serves calculator tools only. Calling any other tool there is `tool_not_hosted`. It is
 stateless and stores/logs no request body, IP address or user agent; its only record is one count keyed by
@@ -95,12 +95,18 @@ For v1.2 the proposed classification is:
    “Non-empty” means the count is greater than zero, so structural zero cells do not dilute the share. Evaluate
    each variable's table separately; for stratified output evaluate each stratum table separately. If any table
    crosses the rule, the whole structured `freq` or `tables` call is refused with `rows_not_allowed` unless
-   `--allow-rows` is set.
+   `--allow-rows` is set. A `FREQ` or `TABLES` command sent through `run_commands` is classified by the same
+   rule: that command's item is marked `rows_not_allowed` (like `LIST`) and the rest of the program's results
+   are still returned.
 
 The numbers are **not implemented defaults**. They are the recommendation for the owner's pick at this review.
 Useful alternatives are: stricter (`5` and `50%`), the recommendation (`10` and `80%`), or looser (`20` and
 `90%`). MEANS, REGRESS and LOGISTIC remain summary outputs under the task's stated scope; model coefficients
 and grouped summaries are never suppressed or altered.
+
+Open owner question, with no default and no recommendation: MEANS with a grouping variable (structured
+`means` or MEANS in `run_commands`) where most groups have n = 1 exposes per-record values (min/max/mean of
+one record); should the same share rule apply to its groups?
 
 ## Errors
 
@@ -112,7 +118,7 @@ Tool errors are stable machine-readable codes before engine errors:
 | `session_unknown` | The session handle is absent, expired or belongs to another server process. |
 | `receipt_mismatch` | `reproduce` cannot reproduce the source hash, dataset hash, recipe, result or seal. |
 | `tool_not_hosted` | A local/CLI-only tool was invoked on the hosted endpoint. |
-| `rows_not_allowed` | LIST or a FREQ/TABLES result classified as row-level while `--allow-rows` is off. |
+| `rows_not_allowed` | LIST, or a structured/`run_commands` FREQ/TABLES result classified as row-level while `--allow-rows` is off. |
 
 Engine, import and language errors pass through with their stable `code()`; messages are diagnostic only.
 Current families include `unknown_variable`, `ambiguous_levels`, `empty_dataset`, `invalid_column`,
@@ -141,28 +147,48 @@ SHA-256 of that canonical document with `receipt_sha256` omitted, so it covers e
 remain byte-for-byte unchanged. `reproduce` takes the receipt plus explicit `{name,path}` pairs because the
 receipt intentionally stores file names, not directories.
 
+## Open schema sections
+
+Every remaining `"additionalProperties": true` is intentional and confined to these places:
+
+- `open_file.json` — `definitions.result.properties.import_report`: the report spans tabular imports,
+  legacy projects and bridge exports; no single engine ts-rs type covers that composite union yet.
+- `regress.json` — `definitions.result`: linear-regression results are delivered by Tasks 4–6, so no engine
+  ts-rs result type exists yet.
+- `logistic.json` — `definitions.result`: logistic-regression results are delivered by Tasks 4–6, so no
+  engine ts-rs result type exists yet.
+- `run_calculator.json` — `definitions.input.properties.inputs`: the object keys are calculator-specific;
+  no single engine ts-rs type covers every calculator's input tree.
+- `run_calculator.json` — `definitions.result`: each calculator emits a different result tree; no single
+  engine ts-rs type covers the union.
+- `run_commands.json` — `definitions.result.properties.results.items.properties.output.properties.result`:
+  the nested result depends on the command; no engine ts-rs union covers analysis, cleaning, LIST and future
+  regression outputs.
+
+No other schema object may use `"additionalProperties": true`.
+
 ## Tool reference
 
 | Tool/schema | Expose | Input essentials | Output `result` essentials | Tool errors |
 |---|---|---|---|---|
-| `list_calculators` (`list_calculators.json`) | local MCP, cli, hosted | optional `keyword`, `family` | matching `{id,family,title,summary?}` rows | engine pass-through |
-| `describe_calculator` | local MCP, cli, hosted | `id` | inputs, one-of groups, outputs, assumptions, methods, references | `calc_unknown` |
-| `run_calculator` | local MCP, cli, hosted | `id`, calculator-specific `inputs` object | engine calculator tree, v3 receipt in envelope | `calc_unknown`, `calc_input_missing`, `calc_input_out_of_range` |
-| `which_calculator` | local MCP, cli, hosted | ordered answer letters `answers` | next structured question or calculator recommendation | `invalid_options` |
-| `open_file` | local MCP, cli | `path`; optional form/dictionary paths and import settings | `session_id`, dataset summaries, `source`, import report; never rows | `path_not_allowed` + import/legacy/bridge codes |
-| `list_datasets` | local MCP, cli | `session_id` | dataset summaries | `session_unknown` |
-| `describe_dataset` | local MCP, cli | `session_id`, `dataset_id` | fields/types/labels/value labels/links, row count, hash; never rows | `session_unknown` |
-| `run_commands` | local MCP, cli | `session_id`, `dataset_id`, command text | per-command status/output/error, unsupported list, working-view stamp | `session_unknown`, `rows_not_allowed` + language/engine codes |
-| `freq` | local MCP, cli | session/dataset plus FREQ options | engine `FreqResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
-| `tables` | local MCP, cli | session/dataset plus TABLES options | engine `TablesResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
-| `means` | local MCP, cli | session/dataset plus MEANS options | engine `MeansResult`, v5 receipt | `session_unknown`, engine codes |
-| `regress` | local MCP, cli | session/dataset, `dependent`, structured recursive `terms`, optional `weight`, `intercept`, `conf` | engine regression result, v5 receipt | `session_unknown` + model/engine codes |
-| `logistic` | local MCP, cli | as REGRESS, without `weight` | engine logistic result, v5 receipt | `session_unknown` + model/engine codes |
-| `write_dataset` | local MCP, cli | session/dataset and destination `path` | path, byte count, written-file hash; never rows | `session_unknown`, `path_not_allowed` |
-| `export_r` | local MCP, cli | `receipt`; session/dataset for dataset receipts | `r_script` | `session_unknown`, `export_not_available`, `invalid_options` |
-| `reproduce` | local MCP, cli | v5 `receipt` and `{name,path}` files | `status:"match"`, checked source entries and seal; mismatch is `receipt_mismatch` | `path_not_allowed`, `receipt_mismatch`, `invalid_options` |
+| `list_calculators` (`list_calculators.json`) | local, cli, hosted | optional `keyword`, `family` | matching `{id,family,title,summary?}` rows | engine pass-through |
+| `describe_calculator` | local, cli, hosted | `id` | inputs, one-of groups, outputs, assumptions, methods, references | `calc_unknown` |
+| `run_calculator` | local, cli, hosted | `id`, calculator-specific `inputs` object | engine calculator tree, v3 receipt in envelope | `calc_unknown`, `calc_input_missing`, `calc_input_out_of_range` |
+| `which_calculator` | local, cli, hosted | ordered answer letters `answers` | next structured question or calculator recommendation | `invalid_options` |
+| `open_file` | local, cli | `path`; optional form/dictionary paths and import settings | `session_id`, dataset summaries, `source`, import report; never rows | `path_not_allowed` + import/legacy/bridge codes |
+| `list_datasets` | local, cli | `session_id` | dataset summaries | `session_unknown` |
+| `describe_dataset` | local, cli | `session_id`, `dataset_id` | fields/types/labels/value labels/links, row count, hash; never rows | `session_unknown` |
+| `run_commands` | local, cli | `session_id`, `dataset_id`, command text | per-command status/output/error, unsupported list, working-view stamp | `session_unknown`, `rows_not_allowed` + language/engine codes |
+| `freq` | local, cli | session/dataset plus FREQ options | engine `FreqResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
+| `tables` | local, cli | session/dataset plus TABLES options | engine `TablesResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
+| `means` | local, cli | session/dataset plus MEANS options | engine `MeansResult`, v5 receipt | `session_unknown`, engine codes |
+| `regress` | local, cli | session/dataset, `dependent`, structured recursive `terms`, optional `weight`, `intercept`, `conf` | engine regression result, v5 receipt | `session_unknown` + model/engine codes |
+| `logistic` | local, cli | as REGRESS, without `weight` | engine logistic result, v5 receipt | `session_unknown` + model/engine codes |
+| `write_dataset` | local, cli | session/dataset and destination `path` | path, byte count, written-file hash; never rows | `session_unknown`, `path_not_allowed` |
+| `export_r` | local, cli | `receipt`; session/dataset for dataset receipts | `r_script` | `session_unknown`, `export_not_available`, `invalid_options` |
+| `reproduce` | local, cli | v5 `receipt` and `{name,path}` files | `status:"match"`, checked source entries and seal; mismatch is `receipt_mismatch` | `path_not_allowed`, `receipt_mismatch`, `invalid_options` |
 
 Regression terms are structured data rather than command strings: `{ "type":"variable", "name":"AGE" }`,
-`{ "type":"level", "variable":"SEX", "level":"Male" }`, or
+`{ "type":"level", "variable":"SEX", "level":{"type":"text","value":"Male"} }`, or
 `{ "type":"interaction", "terms":[<term>, <term>, …] }`. `conf` is a fraction (`0.95`), matching the v1.2
 fixture contract, not a percentage.

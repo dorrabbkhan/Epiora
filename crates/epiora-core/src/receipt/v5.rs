@@ -36,12 +36,12 @@ pub struct ReceiptV5 {
     /// Always 5.
     pub receipt_version: u64,
     /// The project the run belongs to, when the tool session has one.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<ProjectStamp>,
     /// The input dataset stamp.
     pub dataset: DatasetStamp,
     /// The working-view stamp when cleaning commands produced the input.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_view: Option<WorkingViewStamp>,
     /// Procedure or structured tool command that produced the result.
     pub procedure: String,

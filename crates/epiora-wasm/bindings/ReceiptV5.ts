@@ -20,7 +20,7 @@ receipt_version: number,
 /**
  * The project the run belongs to, when the tool session has one.
  */
-project: ProjectStamp | null, 
+project?: ProjectStamp | null, 
 /**
  * The input dataset stamp.
  */
@@ -28,7 +28,7 @@ dataset: DatasetStamp,
 /**
  * The working-view stamp when cleaning commands produced the input.
  */
-working_view: WorkingViewStamp | null, 
+working_view?: WorkingViewStamp | null, 
 /**
  * Procedure or structured tool command that produced the result.
  */

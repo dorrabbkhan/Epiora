@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "open_file",
   "description": "Open a CSV, Excel, Epi Info, Kobo/ODK or REDCap export file read-only, create an in-memory session and return dataset handles and source hashes — never row data. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
