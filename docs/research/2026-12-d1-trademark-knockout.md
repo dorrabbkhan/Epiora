@@ -11,8 +11,9 @@ classes requested by the plan: Nice classes 9 (software), 42 (software services)
 
 Sources searched on 2026-12-06:
 
-- USPTO Trademark Search (`https://tmsearch.uspto.gov/`, public search endpoint). Exact `WM=epiora`: **0 hits**.
-  A broader `epio*` word-mark scan returned 72 records; every one in class 9, 42 or 44 is listed below.
+- USPTO Trademark Search (`https://tmsearch.uspto.gov/`, public search endpoint). Field-tag exact probes
+  `WM:epiora` and `WM:"epi ora"`: **0 hits each**. A broader `WM:epio*` word-mark scan returned 72 records;
+  every one in class 9, 42 or 44 is listed below.
 - EUIPO/TMview (`https://www.tmdn.org/tmview/`), through the UI-backed `POST /tmview/api/search/results` endpoint.
   A same-day targeted run returned HTTP 200 JSON for the six single-word variants, was paginated at 100 rows per page,
   and is the source of the TMview counts and rows below. The endpoint is unstable for this client/network: repeating
@@ -34,14 +35,27 @@ TMview and `2018339` in WIPO and is counted once. TMview and WIPO sometimes use 
 national record; both source-specific identifiers are shown where they differ. For `WO` rows, the number column is the
 international registration number and the ST.13 identifier is separate, as required.
 
+## Knockout risk rubric
+
+All trademark tables use the same knockout-proximity rubric. It is not a legal confusion assessment:
+
+- **Low** — dead, expired, cancelled, abandoned or ended records, whatever their mark or class.
+- **High** — live, pending or filed exact normalized `EPIONA` or `EPIONE` records overlapping class 9, 42 or 44.
+  These are same-length near-neighbours of `EPIORA`: `EPIONA` differs by one letter and `EPIONE` only in the final
+  consonant/vowel pair.
+- **Moderate** — live, pending or filed exact normalized `EPION` or `EPIOS` records overlapping class 9, 42 or 44;
+  live, pending or filed compound/extended `epio*` marks overlapping those classes; and exact `EPIORA` records outside
+  those classes. `EPION`/`EPIOS` are shorter near-neighbours and the compound/extended marks are less close than exact
+  variants.
+
 This is a knockout search: it is designed to find obvious conflicts. It is not a legal clearance search, does not use a
 trademark attorney's similarity judgment, does not cover unregistered/common-law use comprehensively, and must not be
 treated as legal advice.
 
 ## Principal findings
 
-1. **No exact USPTO hit for `EPIORA`** in any class. No exact `EPIORA` hit in classes 9, 42 or 44 in the TMview/WIPO records
-   searched.
+1. **No exact USPTO hit for `EPIORA` or the spaced variant `EPI ORA`** in any class. No exact `EPIORA` hit in classes
+   9, 42 or 44 in the TMview/WIPO records searched.
 2. **Two exact out-of-class `EPIORA` applications were found:** a filed Mexican class-3 application and a pending
    Indian class-3 application visible in third-party IP India search results. Neither overlaps software or health
    services directly, but both are exact-word hits.
@@ -89,7 +103,7 @@ verification, not as a primary record.
 | EPIOSCOPY | 86784841 | Episurf IP- Management AB (aktiebolag (ab); SWEDEN) | 009, 010, 042, 044 | cancelled | 2015-10-12 | Low | https://tsdr.uspto.gov/#caseNumber=86784841&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIO DATA | 86816575 | EPIO DATA, LLC (LIMITED LIABILITY COMPANY; NORTH CAROLINA, USA) | 035, 042 | cancelled | 2015-11-11 | Low | https://tsdr.uspto.gov/#caseNumber=86816575&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIOM | 87357319 | Epiom, PLLC (LIMITED LIABILITY PARTNERSHIP; TEXAS, USA) | 005, 010, 044 | live | 2017-03-03 | Moderate | https://tsdr.uspto.gov/#caseNumber=87357319&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
-| EPION | 87640697 | EpiOn, LLC (LIMITED LIABILITY COMPANY; TENNESSEE, USA) | 035, 042 | live | 2017-10-11 | High | https://tsdr.uspto.gov/#caseNumber=87640697&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
+| EPION | 87640697 | EpiOn, LLC (LIMITED LIABILITY COMPANY; TENNESSEE, USA) | 035, 042 | live | 2017-10-11 | Moderate | https://tsdr.uspto.gov/#caseNumber=87640697&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPION HEALTH | 88008238 | Epion Health, Inc. (CORPORATION; DELAWARE, USA) | 042 | cancelled | 2018-06-20 | Low | https://tsdr.uspto.gov/#caseNumber=88008238&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPION HEALTH | 88061637 | Epion Health, Inc. (CORPORATION; DELAWARE, USA); REVSPRING, INC.  (CORPORATION; DELAWARE, USA) | 009 | live | 2018-08-01 | Moderate | https://tsdr.uspto.gov/#caseNumber=88061637&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIONEER | 88087846 | Zheng,ZhenJie (INDIVIDUAL; CHINA) | 009 | abandoned/ended | 2018-08-22 | Low | https://tsdr.uspto.gov/#caseNumber=88087846&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
@@ -98,7 +112,7 @@ verification, not as a primary record.
 | EE PRECISION EPIONTISID | 88555103 | Precision Medicine Group, LLC (LIMITED LIABILITY COMPANY; DELAWARE, USA) | 044, 042 | live | 2019-07-31 | Moderate | https://tsdr.uspto.gov/#caseNumber=88555103&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIONEMD | 97070064 | EpioneMD LLC (LIMITED LIABILITY COMPANY; WYOMING, USA) | 044, 041 | live | 2021-10-12 | Moderate | https://tsdr.uspto.gov/#caseNumber=97070064&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIONE TELEMED | 98358948 | Epione Telemed, LLC (LIMITED LIABILITY COMPANY; VIRGINIA, USA) | 044 | abandoned/ended | 2024-01-16 | Low | https://tsdr.uspto.gov/#caseNumber=98358948&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
-| EPION | 98528698 | EpiOn, LLC (LIMITED LIABILITY COMPANY; Tennessee, USA) | 035, 042 | live | 2024-05-01 | High | https://tsdr.uspto.gov/#caseNumber=98528698&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
+| EPION | 98528698 | EpiOn, LLC (LIMITED LIABILITY COMPANY; Tennessee, USA) | 035, 042 | live | 2024-05-01 | Moderate | https://tsdr.uspto.gov/#caseNumber=98528698&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPION AESTHETICS & WELLNESS | 98697984 | EPION LLC (LIMITED LIABILITY COMPANY; Oregon, USA) | 035, 041, 044 | abandoned/ended | 2024-08-14 | Low | https://tsdr.uspto.gov/#caseNumber=98697984&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIOXACARECONNECT | 99415437 | Glaukos Corporation (CORPORATION; Delaware, USA) | 044, 042 | live | 2025-09-26 | Moderate | https://tsdr.uspto.gov/#caseNumber=99415437&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
 | EPIONESPINE | 99732523 | SYNAPSE LINKS LLC (LIMITED LIABILITY COMPANY; Texas, USA) | 044 | live | 2026-03-30 | Moderate | https://tsdr.uspto.gov/#caseNumber=99732523&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch |
@@ -124,8 +138,8 @@ count exists.
 
 Rows are deduplicated as described above. `T` links are TMview detail routes; `W` links are WIPO record routes. Where a
 row is present in only one source, the missing source did not return that exact record in the completed exact-hit set;
-this is a coverage limitation, not proof that the record is absent from that database today. Risk is a knockout-proximity
-grading only: High for live `EPIONA`/`EPIONE` overlap, Moderate for live `EPION`/`EPIOS` overlap, Low for dead records.
+this is a coverage limitation, not proof that the record is absent from that database today. Risk labels use the rubric
+in "Knockout risk rubric" above.
 
 | Mark | Office | Application / registration | Owner | Classes | Status | Date | Risk | ST.13 | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
@@ -250,6 +264,50 @@ trademark similarity risk. A full rename away from Epiora is not forced by this 
 lowest-risk option if legal review rates the EPIONA/EPIONE/EPION/EPIOS families as confusingly close.
 
 ## Evidence commands and source limitations
+
+USPTO probes were re-run on 2026-12-06 against the versioned endpoint discovered from the public application's
+`configuration.json`. The exact command was:
+
+```sh
+python3 - <<'PY'
+import json, urllib.request, re
+headers={'Accept':'application/json','User-Agent':'Mozilla/5.0 (X11; Linux x86_64) Epiora-D1-research'}
+cfg_req=urllib.request.Request('https://tmsearch.uspto.gov/configuration.json',headers=headers)
+with urllib.request.urlopen(cfg_req,timeout=20) as r:
+    cfg=json.load(r)
+url=cfg['serviceUrlSearchElastic'].rstrip('/')+'/tmsearch'
+print('endpoint:',url)
+def post(body):
+    req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={**headers,'Content-Type':'application/json'},method='POST')
+    with urllib.request.urlopen(req,timeout=30) as r:
+        return r.status,json.load(r)
+for q in ['WM:epiora','WM:"epi ora"','WM:epio*']:
+    status,d=post({'query':{'query_string':{'query':q}},'from':0,'size':0,'track_total_hits':True})
+    print(f'{q}: HTTP {status}, totalValue={d["hits"]["totalValue"]}, totalRelation={d["hits"]["totalRelation"]}')
+status,d=post({'query':{'query_string':{'query':'WM:epio*'}},'from':0,'size':100,'track_total_hits':True,'_source':['wordmark','internationalClass'],'sort':[{'id':'asc'}]})
+hits=d['hits']['hits']
+overlap=[]
+for h in hits:
+    classes=[]
+    for c in h.get('source',{}).get('internationalClass') or []:
+        m=re.search(r'(\d+)',str(c))
+        if m: classes.append(int(m.group(1)))
+    if set(classes)&{9,42,44}: overlap.append(h['id'])
+print(f'WM:epio* enumeration: HTTP {status}, returned={len(hits)}, overlap_9_42_44={len(overlap)}')
+print('overlap serials:',','.join(overlap))
+PY
+```
+
+Output:
+
+```text
+endpoint: https://tmsearch.uspto.gov/prod-stage-v1-0-0/tmsearch
+WM:epiora: HTTP 200, totalValue=0, totalRelation=eq
+WM:"epi ora": HTTP 200, totalValue=0, totalRelation=eq
+WM:epio*: HTTP 200, totalValue=72, totalRelation=eq
+WM:epio* enumeration: HTTP 200, returned=72, overlap_9_42_44=28
+overlap serials: 73122266,76054103,76054112,78921450,79125595,79281264,79284334,79314803,85095782,85183120,85932341,86784841,86816575,87357319,87640697,88008238,88061637,88087846,88407563,88555096,88555103,97070064,98358948,98528698,98697984,99415437,99732523,99765222
+```
 
 TMview rows above come from the successful same-day UI-backed run. The exact successful enumeration command was:
 
