@@ -8513,6 +8513,7 @@ behaviour, including restoring its starting branch). `build-prompt.sh` now maps 
 bridge plan; this worktrees plan remains explicitly named by path in prompts.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.devin/skills/epiora-task/SKILL.md`
 - `CLAUDE.md`
 - `docs/decisions.md`
 - `docs/superpowers/plans/2026-12-06-epiora-v1.2-worktrees.md`
@@ -8526,6 +8527,9 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `scripts/tests/worktree.bats`
 
 Files outside the Task 0a Files block modified by full path:
+- `.devin/skills/epiora-task/SKILL.md` — creates task branches from `origin/main` with `git switch -c`
+  after `git fetch` so the task skill works in both the shared checkout and a task worktree, where `main`
+  is already checked out elsewhere.
 - `scripts/conductor/app-env.sh` — adds the source-file shell directive required for the task's
   `shellcheck scripts/conductor/*.sh` check; no behaviour changes.
 - `scripts/conductor/session-env.sh` — annotates two intentional single-quoted strings for the same

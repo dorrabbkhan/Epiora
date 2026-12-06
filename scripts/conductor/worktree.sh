@@ -77,13 +77,17 @@ fi
 exclude
 if ! registered; then
   mkdir -p "$ROOT/.worktrees"
-  if registered_entry && [ ! -d "$WT" ]; then
-    git -C "$ROOT" worktree prune
-  fi
-  if ! registered; then
-    git -C "$ROOT" fetch origin main >/dev/null
-    git -C "$ROOT" worktree add --detach "$WT" origin/main >/dev/null
-  fi
+  LOCK="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)/epiora-worktree.lock"
+  (
+    flock -x 9
+    if registered_entry && [ ! -d "$WT" ]; then
+      git -C "$ROOT" worktree prune
+    fi
+    if ! registered; then
+      git -C "$ROOT" fetch origin main >/dev/null
+      git -C "$ROOT" worktree add --detach "$WT" origin/main >/dev/null
+    fi
+  ) 9>"$LOCK"
 fi
 seed_caches
 printf '%s\n' "$WT"

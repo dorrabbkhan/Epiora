@@ -68,6 +68,40 @@ worktree_path() { # task-id
   [ -z "$(git -C "$wt" symbolic-ref --short -q HEAD || true)" ]
 }
 
+@test "parallel_first_time_creation_all_succeed" {
+  printf 'parallel upstream update\n' >> "$SEED/README.md"
+  git -C "$SEED" add README.md
+  git -c user.name=Test -c user.email=test@example.com -C "$SEED" commit -qm parallel-update
+  git -C "$SEED" push -q "$ORIGIN" main
+  expected="$(git -C "$SEED" rev-parse main)"
+
+  tasks=(10 11 12 13)
+  pids=()
+  for task in "${tasks[@]}"; do
+    "$REPO/scripts/conductor/worktree.sh" v9 "$task" \
+      >"$DIR/parallel-$task.out" 2>"$DIR/parallel-$task.err" &
+    pids+=("$!")
+  done
+
+  statuses=()
+  for pid in "${pids[@]}"; do
+    if wait "$pid"; then
+      statuses+=(0)
+    else
+      statuses+=("$?")
+    fi
+  done
+  [ "${statuses[*]}" = "0 0 0 0" ]
+
+  for task in "${tasks[@]}"; do
+    wt="$(worktree_path "$task")"
+    [ -d "$wt" ]
+    [ "$(cat "$DIR/parallel-$task.out")" = "$wt" ]
+    [ "$(git -C "$wt" rev-parse HEAD)" = "$expected" ]
+    [ -z "$(git -C "$wt" symbolic-ref --short -q HEAD || true)" ]
+  done
+}
+
 @test "second_call_reuses_and_prints_same_path" {
   wt="$(worktree_path 2)"
   first="$("$REPO/scripts/conductor/worktree.sh" v9 2)"
