@@ -8536,3 +8536,35 @@ Files outside the Task 0a Files block modified by full path:
   shellcheck check; no behaviour changes.
 
 Supersedes: —
+
+### v1.2 Task 1 — names (D1)
+
+Decision: OWNER DECISION NEEDED. The knockout report is `docs/research/2026-12-d1-trademark-knockout.md`; it is a
+knockout search, not legal clearance. No exact USPTO `EPIORA` hit and no exact class 9/42/44 WIPO hit were found on
+2026-12-06, but exact out-of-class applications exist in Mexico (class 3, pending) and India (class 3, third-party
+lead requiring official-register verification), and close `EPIONA`/`EPIONE`/`EPION`/`EPIOS` families include live
+class 9/42/44 software, IT, medical and health-service registrations. TMview's automated access rejected the search,
+so a manual TMview/professional check remains open before filing or directory submission.
+
+Recommended values for the owner's gate (not yet the owner's decision):
+
+- Product name: `Epiora`
+- npm scope and package names: `@epiora` with `@epiora/tools`, `@epiora/mcp`, `@epiora/cli`
+- Binary/CLI: `epiora`
+- MCP Registry server name: `org.epiora/mcp`
+- Hosted endpoint URL: `https://epiora.org/mcp`
+- Domain: `epiora.org` (register `.io` and `.app` defensively if budget allows)
+- GitHub organization: `epiora-project` rather than exact `epiora` because the `EPIORA` user already exists
+
+Fallback if the owner wants lower handle/domain risk: `@epiora-project`, `epiora-project.org`,
+`org.epiora-project/mcp`, GitHub organization `epiora-project`. The owner still must decide D1 and register the
+chosen scope/domain; Tasks 14 and 20 must not treat the values above as final until the owner records that decision
+here.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/research/2026-12-d1-trademark-knockout.md`
+
+Files outside the Task 1 Files block: none.
+
+Supersedes: —
