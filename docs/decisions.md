@@ -8536,3 +8536,33 @@ Files outside the Task 0a Files block modified by full path:
   shellcheck check; no behaviour changes.
 
 Supersedes: —
+
+### v1.2 Task 2 — regression scope
+
+Decision: the v1.2 REGRESS/LOGISTIC method contract is `docs/methods/regression.md`. REGRESS scope is the
+term list, `WEIGHTVAR`, `NOINTERCEPT`, `PVALUE` and note-only `TITLETEXT`; LOGISTIC scope is the term list,
+`NOINTERCEPT`, `PVALUE` and note-only `TITLETEXT`. `MATCHVAR` is excluded as conditional logistic regression
+(v1.5); LOGISTIC `WEIGHTVAR`, `LINKFUNCTION=LOG` and `OUTTABLE`/`KEYVARS` are excluded for v1.2 because the
+plan does not place them in the minimum regression scope and Epi Info 7's regression residual-table path is
+not connected at the pinned source commit. Both register rows remain `status: "planned"`; Task 6 changes the
+status when the commands execute. The proposed LOGISTIC event coding is Yes/TRUE/1 as event and No/FALSE/0
+as non-event, with a numeric 1/2 outcome recoded 1 → event and 2 → non-event; the CDC documentation blesses
+Yes/No and numeric 0/1, while the pinned open-source statistic contains no explicit 1/2 recode, so that 1/2
+mapping is an owner-review compatibility decision rather than a measured Epi fact. Linear rank detection uses
+R's QR pivot tolerance `1e-7`; logistic IRLS uses Epi's maximum of 15 iterations and converges when the
+log-likelihood increase is non-negative and below `1e-5`; separation is flagged when any fitted probability is
+within `1e-8` of 0/1 or the largest absolute coefficient update exceeds 100 before convergence. LOGISTIC
+global tests use the intercept-only null for intercept models and the nested zero-coefficient fixed-`p=0.5`
+null for `NOINTERCEPT` models. Wald confidence limits use R `confint.default` as directed by the plan even
+though Epi Info 7's REGRESS display uses a t critical value; any Epi/R difference is for Task 7 to record,
+not for fixtures or tolerances to absorb silently. No fixture, golden file, engine number, threshold, budget or spec changed.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `crates/epiora-lang/register.json`
+- `docs/decisions.md`
+- `docs/methods/regression.md`
+- `docs/v1.1-command-register.md`
+
+Files outside the Task 2 Files block: none.
+
+Supersedes: —
