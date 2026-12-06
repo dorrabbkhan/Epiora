@@ -13,6 +13,10 @@ Epi Info 7 Community Edition, commit `4cd353c62c40b78d9d1f013b0f5a2bb685a5fca6` 
   lines 26–44, 153–173, 212–251 and 258–317.
 - `Epi.Core.Interpreter/Rules/Rule_LogisticRegression.cs` — LOGISTIC parse and option extraction, especially
   lines 28–42, 96–129, 131–223 and 231–430.
+- `Epi.Core.Interpreter/AnalysisStatisticExecuteHost.cs` — Epi form-field to plugin data-type mapping used
+  for Yes/No outcomes, especially lines 130–175.
+- `Epi.Analysis.Statistics/LogisticRegression.cs` — dispatch of ordinary versus log-binomial logistic
+  execution, especially lines 38–48.
 - `StatisticsRepository/EILinearRegression.vb` — linear defaults, data selection, dummy expansion, missing
   handling, weights, calculations and output, especially lines 115–162, 164–267, 272–317, 955–1077 and
   1083–1314.
@@ -83,35 +87,86 @@ Epi Info's displayed labels use forms such as `VAR (level/base)` and `CONSTANT`
 - `<a>*<b>` — an interaction, composed level-wise as needed (for example `a=1*b=x` uses the same `*`
   composition rule); no spaces.
 
-Term values are the underlying values in canonical dataset order/text form, not display labels. The intercept
-is `(intercept)` even though Epi Info displays `CONSTANT` (`EILinearRegression.vb` line 1208;
+Term values are the underlying values in deterministic scalar form, not display labels: integers in decimal;
+reals in shortest round-trip form (`ryu`, the dataset-CSV spelling); text as its exact UTF-8 contents;
+booleans `TRUE`/`FALSE`; dates `YYYY-MM-DD`; times `hh:mm:ss`; datetimes `YYYY-MM-DD hh:mm:ss`. The
+intercept is `(intercept)` even though Epi Info displays `CONSTANT` (`EILinearRegression.vb` line 1208;
 `EILogisticRegression.vb` line 1138).
 
 ## Design matrix and coding
 
-1. **Continuous or categorical.** Bare numeric/date terms are continuous unless parentheses force them to be
-   categorical. Text, categorical and Yes/No terms are categorical; in LOGISTIC the source also treats a
-   non-numeric or at-most-two-value unsorted term as categorical (`EILogisticRegression.vb` lines 874–888),
-   while REGRESS treats byte-valued unsorted terms as categorical (`EILinearRegression.vb` lines 1042–1055).
-   Parenthesized terms are always categorical (`Rule_LinearRegression.cs` lines 212–227;
-   `Rule_LogisticRegression.cs` lines 148–180).
-2. **Reference level.** Epi Info sorts distinct values ascending and excludes the first non-missing level as
-   the reference. A two-level variable creates one dummy for the second level; a multi-level variable creates
-   one dummy per remaining level (`EIDummyVariables.vb` lines 194–250 and 388–445). CDC's user documentation
-   says the comparison is relative to the lowest value in sort order. Under Epiora's proposed full listwise
-   deletion (item 7), missing is never a model level in v1.2.
-3. **Boolean/dichotomous predictors.** Zero or false is the reference/non-event value; one, true, yes or any
-   other non-zero numeric value is true, matching the CDC text quoted above. Epi Yes/No fields are stored as
-   1 = Yes and 0 = No.
-4. **Interactions.** Epi Info expands interactions as the Cartesian product of the underlying continuous or
-   dummy columns (`RecursiveFactorialize`, `EIDummyVariables.vb` lines 27–65). Epiora uses the same design
-   columns and the canonical names above.
+**Measured pinned behaviour.** Parentheses force a term to be discrete
+(`Rule_LinearRegression.cs` lines 212–227; `Rule_LogisticRegression.cs` lines 148–180). In LOGISTIC a bare
+(“unsorted”) term is also marked discrete when its type is `System.String` or it has at most two distinct
+non-empty values in the current table (`EILogisticRegression.vb` lines 691–713 and 874–888). In REGRESS a
+bare term is marked discrete when its .NET type is `System.Byte` (`EILinearRegression.vb` lines 1042–1055);
+separately, the dummy builder converts a non-discrete term to continuous only when every distinct level
+parses as numeric (`EIDummyVariables.vb` lines 194–266 and 388–459). Epi obtains distinct levels through
+`DataTable.Select(..., "[x] ASC")` and uses the first non-missing level as the base/reference
+(`EIDummyVariables.vb` lines 194–250 and 388–445). Interactions are the Cartesian product of factor columns;
+the recursion moves left-to-right, so the first factor varies slowest and the last factor fastest
+(`EIDummyVariables.vb` lines 27–65).
+
+**v1.2 Epiora rule.** This is the normative classification Task 4 implements:
+
+1. **Continuous or categorical.** `(x)` is always categorical. Bare Text and Boolean terms are categorical.
+   Bare Integer, Real, Date, Time and DateTime terms are continuous. Epiora does not infer categorical-ness
+   from the number of observed values. **Epiora divergence — owner decision** — the pinned data-dependent
+   promotions are not copied: neither LOGISTIC's at-most-two-distinct-value rule nor REGRESS's `System.Byte`
+   rule. Epiora's normalized types do not retain byte width, so a numeric categorical predictor is written
+   `(x)`. Numeric-looking text also stays categorical rather than possibly becoming continuous through the
+   pinned REGRESS numeric-parse fallback.
+2. **Reference level.** For each categorical term, collect distinct non-missing values in the rows surviving
+   listwise deletion and sort by type, never by locale or collation: Integer/Real numerically ascending
+   (`-0.0` equals `0.0`); Date/Time/DateTime chronologically ascending; Boolean `FALSE` before `TRUE`; Text
+   by byte-wise UTF-8 lexicographic order. The first level is the reference; every remaining level creates
+   one dummy in that same order. **Epiora divergence — owner decision** — the pinned source delegates
+   ordering to .NET `DataTable` ascending order rather than this explicit byte-wise text rule.
+3. **Boolean/dichotomous predictors.** Under the ordering above, zero/false/no is the reference and
+   one/true/yes is the non-reference dummy. Epi Yes/No fields are stored as 1 = Yes and 0 = No.
+4. **Interactions.** Write factors in command order. A continuous factor contributes one column; a
+   categorical factor contributes its non-reference dummy columns in the order of item 2. The interaction is
+   their Cartesian product, with the first factor varying slowest and the last factor fastest. The registry
+   name concatenates the factor spellings in command order: a continuous factor is `<var>`, a categorical
+   factor is `<var>=<level>`, and `*` joins them without spaces. Examples:
+   - continuous×continuous: `age*income` → one column, `age*income`;
+   - continuous×categorical: continuous `x` and categorical `a` with ordered levels `a` (reference), `b`,
+     `c`: `x*a` → `x*a=b`, then `x*a=c` (if written `a*x`, the names are `a=b*x`, then `a=c*x`);
+   - categorical×categorical: categorical `a` as above and categorical `z` with ordered levels `0`
+     (reference), `1`, `2`: `a*z` → `a=b*z=1`, `a=b*z=2`, `a=c*z=1`, `a=c*z=2`.
 5. **Intercept.** Present by default and omitted by `NOINTERCEPT`
    (`Rule_LinearRegression.cs` lines 156–163; `Rule_LogisticRegression.cs` lines 109–118).
-6. **Weights.** REGRESS `WEIGHTVAR` is a positive case/frequency-style weight in Epi Info: the outcome and
-   design row are multiplied by `sqrt(weight)`, non-positive weights are rejected, and rows with missing
-   weights are excluded (`EILinearRegression.vb` lines 115–162 and 1239–1248). Epiora's R oracle uses
-   `lm(..., weights = w)`. LOGISTIC weights are outside v1.2 scope.
+6. **Weights.** The measured pinned REGRESS behaviour is frequency-style weighting: the outcome and every
+   design value in a row are multiplied by `sqrt(weight)`, missing weights exclude the row and non-positive
+   weights are rejected (`EILinearRegression.vb` lines 115–162 and 1239–1248). Separately, `lintrowCount`
+   accumulates the sum of the row weights (lines 121–128) and drives the residual degrees of freedom at line
+   235. R's `lm(..., weights = w)` uses the same row transformation and therefore the same weighted
+   coefficient/residual sum-of-squares problem, but its residual degrees of freedom come from the number of
+   nonzero-weight rows, not the sum of weights. Consequently the coefficient estimates and residual SS share
+   the same weighted problem, while residual MS, coefficient standard errors, t statistics and p-values, Wald
+   confidence limits through their standard errors, F and its p-value, residual/total ANOVA degrees of
+   freedom and total MS differ when weights are not all 1. **Epiora divergence — owner decision** — the v1.2 proposal is R WLS,
+   matching Task 4's `weights_match_r_wls`: keep positive-weight validation, but use R's nonzero-row residual
+   df for inference. The Epi-style alternative, if the owner chooses it, is expressed from the same fitted R
+   object as (`fit`, `w_used`, `s` and `conf_level` are the variables defined in the REGRESS output
+   expressions below):
+
+   ```r
+   r_df <- df.residual(fit)
+   epi_resid_df <- sum(w_used) - fit$rank
+   df_scale <- r_df / epi_resid_df
+   vcov_epi <- vcov(fit) * df_scale
+   se_epi <- sqrt(diag(vcov_epi))
+   t_epi <- coef(fit) / se_epi
+   t_p_epi <- 2 * pt(abs(t_epi), epi_resid_df, lower.tail = FALSE)
+   f_epi <- s$fstatistic[["value"]] * df_scale
+   f_p_epi <- pf(f_epi, s$fstatistic[["numdf"]], epi_resid_df, lower.tail = FALSE)
+   epi_total_df <- sum(w_used) - as.integer("(Intercept)" %in% names(coef(fit)))
+   zcrit <- qnorm((1 + conf_level) / 2)
+   ci_epi <- cbind(coef(fit) - zcrit * se_epi, coef(fit) + zcrit * se_epi)
+   ```
+
+   LOGISTIC weights are outside v1.2 scope.
 7. **Missing values.** The pinned implementation is not full listwise deletion over every model term in
    LOGISTIC. When `INCLUDE-MISSING` is false, its upfront non-null filter is built only for match, weight
    and unsorted variables (`EILogisticRegression.vb` lines 857–888) and applied at lines 913–917; explicit
@@ -133,19 +188,46 @@ is `(intercept)` even though Epi Info displays `CONSTANT` (`EILinearRegression.v
 
 ## LOGISTIC outcome coding
 
-The v1.2 event is coded 1 and the non-event 0 before fitting:
+Measured pinned behaviour: the outcome loader rejects missing and string outcomes, and normalises a Boolean
+true value of -1 to 1 (`EILogisticRegression.vb` lines 1160–1175). In the likelihood, exactly zero is the
+control contribution and every non-zero outcome is the event contribution (`EILogisticRegression.vb` lines
+1469–1473). The separate intercept-start case count increments only when the outcome equals 1
+(`EILogisticRegression.vb` lines 1637–1644). Therefore the pinned open-source statistic has no explicit 1/2
+recode: in a numeric 1/2 outcome, both 1 and 2 enter the likelihood as events, while the 2 rows are counted
+in `nrecs` but not in `ncases` for the intercept start and no-cases/no-controls checks.
+
+The v1.2 Epiora proposal recodes the accepted two-level forms to event 1 and non-event 0 before fitting:
 
 | Input form | Event (`y=1`) | Non-event (`y=0`) | Source/scope |
 |---|---|---|---|
 | Yes/No field | Yes, stored 1 | No, stored 0 | CDC user guide; `AnalysisStatisticExecuteHost.cs` lines 155–158 maps the field to Boolean. |
-| Boolean TRUE/FALSE | TRUE | FALSE | VB Boolean true may arrive as -1 and is normalised to 1 (`EILogisticRegression.vb` lines 1171–1175). |
-| numeric 0/1 | 1 | 0 | CDC Visual Dashboard text; likelihood treats 0 as control and non-zero as case (`EILogisticRegression.vb` lines 1469–1473). |
-| numeric 1/2 | 1 | 2 | **Epiora divergence — owner decision** — recode to 1/0 before IRLS. The open-source statistic has no explicit 1/2 recode and CDC's text blesses 0/1 rather than 1/2, so this is a v1.2 compatibility choice rather than measured Epi behaviour. |
+| Boolean TRUE/FALSE | TRUE | FALSE | Same Boolean normalisation as the pinned loader. |
+| numeric 0/1 | 1 | 0 | CDC Visual Dashboard text and the pinned zero/non-zero likelihood split. |
+| numeric 1/2 | 1 | 2 | **Epiora divergence — owner decision** — recode 1 → 1 and 2 → 0 before IRLS, despite the pinned source behaviour measured above. This proposal is the contract for Task 5's `yes_no_and_one_two_outcomes_code_as_epi_info` unless the owner rejects it. |
 | anything else or three or more levels | — | — | Not a v1.2 unconditional logistic outcome; typed `model_unsupported_option` (or `invalid_input` before modelling if the value type is non-numeric/non-Boolean). Never silently choose an event. |
 
-A string dependent variable is rejected by Epi (`EILogisticRegression.vb` lines 1160–1168). “No cases” and
-“no controls” are errors in Epi's first-likelihood setup (`EILogisticRegression.vb` lines 1655–1675); in
-Epiora they are typed undefined/error results rather than panics.
+Epi reports “no cases” and “no controls” as errors in its first-likelihood setup
+(`EILogisticRegression.vb` lines 1655–1675); Epiora's exact typed result is defined in the next section.
+
+## Too few cases
+
+`estimable_rank` is the rank of the complete-case design matrix after the QR pivot/drop rule below, including
+the intercept column when present. `residual_df` means rows available for fitting minus `estimable_rank`.
+
+- **REGRESS:** under the proposed R-WLS weight rule, rows available for fitting are the `n_used` complete
+  rows because accepted weights are positive. If `n_used <= estimable_rank` — equivalently
+  `residual_df <= 0` — return the typed error `model_too_few_cases` before fitting. If the owner instead
+  chooses the Epi-style weight-df rule above, the same test uses `sum(w_used) <= estimable_rank` for a
+  weighted fit.
+- **LOGISTIC:** after outcome recoding, let `events = sum(y)` and `non_events = n_used - events`. Return
+  `model_too_few_cases` before IRLS when `events = 0`, when `non_events = 0`, or when
+  `n_used <= estimable_rank` — equivalently `residual_df <= 0`. The first two conditions are the typed form
+  of Epi's “no cases”/“no controls” errors.
+
+`model_too_few_cases` is a hard typed error, not a fitted result with `Undefined` statistics. Because no
+model is fit, the run reports none of that command's registry outputs: no coefficient-family rows, no REGRESS
+ANOVA/R²/F rows, and no LOGISTIC iteration, −2 log-likelihood, LR/score or `n_used` rows. Aliased and
+separation reasons are not assigned in this path.
 
 ## PVALUE and confidence limits
 
@@ -239,9 +321,10 @@ record, not a tolerance change.
   coefficient-family output is reported as a number in a separated fit. `logistic.iterations`,
   `logistic.neg2ll`, `logistic.lr.{stat,df,p}`, `logistic.score.{stat,df,p}` and `logistic.n_used` remain
   reported when finite: the first two describe the finite stopped fit, the LR/score rows are global tests
-  computed with the rank-aware formulas below, and `n_used` is the input row count. Separation alone does not
-  make those outputs undefined. The run carries the typed `model_separation` note. Epi has no such separation
-  attribution and instead surfaces matrix-tolerance/non-convergence paths (`EIMatrix.vb` lines 664–693).
+  computed with the rank-aware formulas below, and `n_used` is the post-listwise-deletion row count.
+  Separation alone does not make those outputs undefined. The run carries the typed `model_separation` note.
+  Epi has no such separation attribution and instead surfaces matrix-tolerance/non-convergence paths
+  (`EIMatrix.vb` lines 664–693).
 
 ## Output contract and R expressions
 
@@ -330,6 +413,42 @@ u <- colSums(xmat * (yv - p0))
 info <- crossprod(xmat, xmat * p0 * (1 - p0))
 score_stat <- drop(crossprod(u, solve(info, u)))
 score_df <- fit$rank - as.integer(has_intercept)
+
+# Reference implementation for logistic.iterations: Epiora's IRLS rule,
+# not R glm's different epsilon/maxit iteration count in fit$iter.
+epiora_irls <- function(xmat, yv) {
+  beta <- numeric(ncol(xmat))
+  intercept_col <- match("(Intercept)", colnames(xmat))
+  events <- sum(yv == 1)
+  non_events <- sum(yv == 0)
+  if (!is.na(intercept_col) && events > 0 && non_events > 0) {
+    beta[intercept_col] <- log(events / non_events)
+  }
+  loglik <- function(b) {
+    eta <- drop(xmat %*% b)
+    sum(yv * eta - (pmax(eta, 0) + log1p(exp(-abs(eta)))))
+  }
+  ll_old <- loglik(beta)
+  for (iter in seq_len(15)) {
+    p <- drop(plogis(xmat %*% beta))
+    u <- drop(crossprod(xmat, yv - p))
+    info <- crossprod(xmat, xmat * p * (1 - p))
+    beta_new <- beta + drop(solve(info, u))
+    ll_new <- loglik(beta_new)
+    p_new <- drop(plogis(xmat %*% beta_new))
+    if (any(p_new <= 1e-8 | p_new >= 1 - 1e-8) ||
+        max(abs(beta_new - beta)) > 100) {
+      return(list(status = "separation", iterations = iter, beta = beta_new, loglik = ll_new))
+    }
+    if (0 <= ll_new - ll_old && ll_new - ll_old < 1e-5) {
+      return(list(status = "converged", iterations = iter, beta = beta_new, loglik = ll_new))
+    }
+    beta <- beta_new
+    ll_old <- ll_new
+  }
+  list(status = "not_converged", iterations = 15, beta = beta, loglik = ll_old)
+}
+irls <- epiora_irls(xmat, yv)
 ```
 
 `fit$rank` is the estimable rank of the fitted design. In a rank-deficient fit R retains `NA` coefficients
@@ -357,15 +476,20 @@ explicit owner-review scope decision.
 | `logistic.se.<term>` | coefficient standard error | `co[term, "Std. Error"]` |
 | `logistic.z.<term>` | Wald z | `co[term, "z value"]` |
 | `logistic.p.<term>` | two-sided normal p-value | `co[term, "Pr(>|z|)"]` |
-| `logistic.iterations` | IRLS iteration count | `fit$iter` |
+| `logistic.iterations` | Epiora-rule IRLS iteration count | `irls$iterations` |
 | `logistic.neg2ll` | final −2 log-likelihood | `-2 * as.numeric(logLik(fit))` |
 | `logistic.lr.stat` | likelihood-ratio statistic vs null | `lr_stat` |
 | `logistic.lr.df` | likelihood-ratio df | `lr_df` |
 | `logistic.lr.p` | chi-square p-value | `pchisq(lr_stat, lr_df, lower.tail = FALSE)` |
 | `logistic.score.stat` | Rao score statistic vs null | `score_stat` |
 | `logistic.score.df` | Rao score df | `score_df` |
-| `logistic.score.p` | chi-square p-value | `pchisq(logistic.score.stat, logistic.score.df, lower.tail = FALSE)` |
+| `logistic.score.p` | chi-square p-value | `pchisq(score_stat, score_df, lower.tail = FALSE)` |
 | `logistic.n_used` | rows after listwise deletion | `nobs(fit)` |
+
+`fit$iter` is deliberately not the iteration oracle: R `glm` uses its own convergence criterion and defaults,
+while `epiora_irls` applies the v1.2 start, update, separation and convergence rules above. The fixture stores
+the integer `irls$iterations`; coefficient and likelihood statistics still use the R expressions in the table
+for converged corpus cases.
 
 Epi's displayed LOGISTIC table contains term, odds ratio, confidence limits, coefficient, standard error,
 Z, p-value; then convergence, iterations, final −2 log-likelihood, cases included, and score/likelihood-ratio
