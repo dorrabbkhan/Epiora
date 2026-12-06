@@ -8540,11 +8540,14 @@ Supersedes: —
 ### v1.2 Task 1 — names (D1)
 
 Decision: OWNER DECISION NEEDED. The knockout report is `docs/research/2026-12-d1-trademark-knockout.md`; it is a
-knockout search, not legal clearance. No exact USPTO `EPIORA` hit and no exact class 9/42/44 WIPO hit were found on
-2026-12-06, but exact out-of-class applications exist in Mexico (class 3, pending) and India (class 3, third-party
-lead requiring official-register verification), and close `EPIONA`/`EPIONE`/`EPION`/`EPIOS` families include live
-class 9/42/44 software, IT, medical and health-service registrations. TMview's automated access rejected the search,
-so a manual TMview/professional check remains open before filing or directory submission.
+knockout search, not legal clearance. No exact USPTO `EPIORA` hit and no exact class 9/42/44 hit in the TMview/WIPO
+records searched were found on 2026-12-06, but exact out-of-class applications exist in Mexico (class 3, filed) and
+India (class 3, third-party lead requiring official-register verification). The deduplicated TMview+WIPO union has 71
+exact close-variant records overlapping class 9/42/44 (`EPIONA` 2, `EPIONE` 32, `EPION` 25, `EPIOS` 12), including
+many live software, IT, medical and health-service registrations; the report therefore rates the trademark risk as
+moderate-high. TMview's UI-backed search returned the recorded rows earlier the same day, but access was unstable
+(the fix-session repeat was edge-redirected and the `EPI ORA` backend query returned HTTP 500), so a manual
+TMview/professional check remains open before filing or directory submission.
 
 Recommended values for the owner's gate (not yet the owner's decision):
 
