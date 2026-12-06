@@ -157,10 +157,7 @@ fn system_columns_kept_and_marked() {
         vec![Some(1_704_157_323)]
     );
     assert_eq!(datetime_column(odk_root, "end"), vec![Some(1_704_164_645)]);
-    assert_eq!(
-        datetime_column(odk_root, "today"),
-        vec![Some(1_704_153_600)]
-    );
+    assert_eq!(date_column(odk_root, "today"), vec![Some(19_724)]);
 
     let redcap_headers = [
         "redcap_event_name",

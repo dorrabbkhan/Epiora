@@ -202,6 +202,26 @@ fn is_end_group(lower: &str) -> bool {
     lower == "end_group" || lower == "end group" || lower == "end-group"
 }
 
+pub(crate) fn metadata_type(source_type: &str) -> Option<ValueType> {
+    match source_type.to_ascii_lowercase().as_str() {
+        "start" | "end" => Some(ValueType::DateTime),
+        "today" => Some(ValueType::Date),
+        "deviceid"
+        | "username"
+        | "email"
+        | "phonenumber"
+        | "phone_number"
+        | "audit"
+        | "simserial"
+        | "sim_serial"
+        | "subscriberid"
+        | "start-geopoint"
+        | "background-geopoint"
+        | "background-audio" => Some(ValueType::Text),
+        _ => None,
+    }
+}
+
 fn make_fields(
     source_type: &str,
     name: &str,
@@ -280,14 +300,14 @@ fn make_fields(
             Ok(out)
         }
         scalar => {
-            let value_type = match scalar {
+            let value_type = metadata_type(scalar).unwrap_or(match scalar {
                 "integer" | "int" => ValueType::Integer,
                 "decimal" | "number" | "numeric" => ValueType::Real,
                 "date" => ValueType::Date,
                 "time" => ValueType::Time,
                 "datetime" => ValueType::DateTime,
                 _ => ValueType::Text,
-            };
+            });
             let mut field = base(value_type, FieldKind::Scalar, name);
             // XLSForm has no separate validation column; retaining the
             // source spelling is what lets the mapper report unsupported

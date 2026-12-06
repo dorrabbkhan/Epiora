@@ -8544,9 +8544,12 @@ already-read Kobo/ODK/REDCap export files into version-1 datasets, composite-key
 XLSForm repeat groups use the platform parent key columns already present in exports; REDCap repeating
 instruments and events split rows into linked child datasets while longitudinal rows remain long. The browser
 binding transfers datasets as canonical `EPSN` snapshots because `Dataset` intentionally has no serde
-representation; `epiora-bridge-wasm` is size-report-only until the owner picks its budget at Task 18. Unsupported
-question types remain text fields with their source type in metadata, and unmapped source columns are reported
-rather than dropped.
+representation; `epiora-bridge-wasm` is size-report-only until the owner picks its budget at Task 18. Declared
+XLSForm metadata questions use their specified types (`start`/`end` date-time, `today` date, identifier,
+location and file-backed metadata text) and take precedence over same-named export system columns so each
+header is imported once. A REDCap instrument with repeat rows and non-repeating values is represented in both
+root and child shapes so the non-repeating values are not dropped. Unsupported question types remain text
+fields with their source type in metadata, and unmapped source columns are reported rather than dropped.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/engine.yml`
@@ -8582,15 +8585,22 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-bridge/src/xlsform_labels.rs`
 - `crates/epiora-bridge/tests/bridge_testkit.rs`
 - `crates/epiora-bridge/tests/data/kobo_export.xlsx`
+- `crates/epiora-bridge/tests/data/kobo_metadata_export.csv`
 - `crates/epiora-bridge/tests/data/odk_export.zip`
 - `crates/epiora-bridge/tests/data/redcap_classic.csv`
 - `crates/epiora-bridge/tests/data/redcap_dictionary.csv`
 - `crates/epiora-bridge/tests/data/redcap_longitudinal.csv`
+- `crates/epiora-bridge/tests/data/redcap_mixed_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_mixed_repeating.csv`
 - `crates/epiora-bridge/tests/data/redcap_repeating.csv`
+- `crates/epiora-bridge/tests/data/redcap_time.csv`
+- `crates/epiora-bridge/tests/data/redcap_time_dictionary.csv`
 - `crates/epiora-bridge/tests/data/xlsform.xlsx`
+- `crates/epiora-bridge/tests/data/xlsform_metadata.xlsx`
 - `crates/epiora-bridge/tests/fuzz_regressions.rs`
 - `crates/epiora-bridge/tests/mapping.rs`
 - `crates/epiora-bridge/tests/mapping_fixes.rs`
+- `crates/epiora-bridge/tests/mapping_round2.rs`
 - `crates/epiora-core/src/error.rs`
 - `docs/decisions.md`
 - `scripts/wasm-build.sh`

@@ -266,6 +266,13 @@ pub fn datetime_column(dataset: &Dataset, name: &str) -> Vec<Option<i64>> {
     }
 }
 
+pub fn time_column(dataset: &Dataset, name: &str) -> Vec<Option<i32>> {
+    match column(dataset, name) {
+        ColumnData::Time(values) => values.clone(),
+        other => panic!("{name} is not time: {other:?}"),
+    }
+}
+
 pub fn assert_system_columns(dataset: &Dataset, headers: &[&str]) {
     for header in headers {
         let index = dataset

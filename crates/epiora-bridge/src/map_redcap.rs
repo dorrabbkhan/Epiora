@@ -53,13 +53,30 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
         .filter(|(_, instrument)| *instrument)
         .map(|(name, _)| name.clone())
         .collect();
+    let nonrepeating_repeat_forms: BTreeSet<String> = repeat_forms
+        .iter()
+        .filter(|form_name| {
+            fields
+                .iter()
+                .filter(|field| field.form.as_deref() == Some(form_name.as_str()))
+                .any(|field| {
+                    table.find_column(&field.source_name).is_some_and(|column| {
+                        root_rows
+                            .iter()
+                            .any(|&row| !table.cell(row, column).is_empty())
+                    })
+                })
+        })
+        .cloned()
+        .collect();
     let root_fields: Vec<&FieldSpec> = fields
         .iter()
         .filter(|f| {
             f.name != "record_id"
-                && f.form
-                    .as_ref()
-                    .is_none_or(|form_name| !repeat_forms.contains(form_name))
+                && f.form.as_ref().is_none_or(|form_name| {
+                    !repeat_forms.contains(form_name)
+                        || nonrepeating_repeat_forms.contains(form_name)
+                })
         })
         .collect();
 

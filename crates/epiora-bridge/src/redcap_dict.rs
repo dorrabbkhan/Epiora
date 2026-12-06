@@ -192,7 +192,7 @@ fn make_fields(
             let value_type = match validation.as_deref().unwrap_or("") {
                 v if v.starts_with("date_") => ValueType::Date,
                 v if v.starts_with("datetime_") => ValueType::DateTime,
-                "time" => ValueType::Time,
+                "time" | "time_hh_mm_ss" => ValueType::Time,
                 "integer" => ValueType::Integer,
                 "number" => ValueType::Real,
                 _ => ValueType::Text,

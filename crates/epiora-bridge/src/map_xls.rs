@@ -11,6 +11,7 @@ use crate::xls_utils::{
     child_table_index, derive_record_keys, field_column, key_column, parent_link_values,
     repeat_link, table_index, version_report,
 };
+use crate::xlsform::metadata_type;
 use crate::{
     xlsform_invalid, BridgeImport, ExportFormat, FieldKind, FieldSpec, FormDatasetSpec, FormSpec,
     ImportError, ImportReport, Link, LinkKind, RecordKeySpec, RecordSource,
@@ -205,6 +206,13 @@ fn map_xls_table(
         if header == key_name || !is_system_header(header) {
             continue;
         }
+        if spec
+            .fields
+            .iter()
+            .any(|field| field_column(table, field) == Some(index))
+        {
+            continue;
+        }
         used.insert(index);
         columns.push(ColumnBuild {
             field: system_field(header, system_type(header)),
@@ -294,11 +302,10 @@ fn map_xls_table(
 
 fn system_type(header: &str) -> ValueType {
     let lower = header.to_ascii_lowercase();
-    if lower.contains("time")
-        || lower == "submissiondate"
-        || lower.ends_with("timestamp")
-        || matches!(lower.as_str(), "start" | "end" | "today")
-    {
+    if let Some(value_type) = metadata_type(&lower) {
+        return value_type;
+    }
+    if lower.contains("time") || lower == "submissiondate" || lower.ends_with("timestamp") {
         ValueType::DateTime
     } else if matches!(
         lower.as_str(),
