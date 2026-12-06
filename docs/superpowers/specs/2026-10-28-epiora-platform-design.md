@@ -3,6 +3,7 @@
 **Status:** draft for owner review · **Date:** 2026-10-28 · **Owner:** Dorrabb
 **Revised:** 2026-11-13 roadmap review: user signals ([D9 scan, user signals](../../research/d9-competitor-scan.md#user-signals-repidemiology-thread-added-2026-11-13)), Phase 1 reordered (§14), v1.0 renumbering applied.
 **Revised:** 2026-11-22 roadmap review after v1.0.0: [competitor delta and viability](../../research/2026-11-22-competitor-delta-and-viability.md); "Epiora for AI" (local MCP server and CLI at v1.2, hosted calculator MCP at public launch, paid metered API at v2.0); public launch, adviser, pilot and DPG application deferred to v1.6; Phases 3–4 made funded tracks (§13–§16).
+**Revised:** 2026-12-05 roadmap review after v1.1.0: [competitor delta](../../research/2026-12-05-competitor-delta-after-v1.1.md) (MetricGate ships a hosted MCP); "Epiora for AI" leads v1.2 and the hosted calculator MCP moves from v1.6 to v1.2, listed in MCP directories as a soft launch with no announcement; SAS/Stata export (D10) and the DAG helper (D11) move from v1.2 to v1.5; D1 must be resolved before the v1.2 listing; watch list updated (§8.12, §14–§17).
 **Name:** Epiora (chosen 2026-10-28; formal trademark clearance is open decision D1, §17).
 
 This is the platform-level spec: intent, decisions, architecture, modules, integrations,
@@ -132,6 +133,8 @@ validation dossier and a paid support agreement.
 Against general-purpose AI assistants (ChatGPT, Claude, Julius), which now choose the right test almost always but
 run it correctly only 46–92% of the time with silent errors (2026-11-22 delta), the claim is *checked*: Epiora is
 the validated engine an assistant calls through MCP or the API, and every number it returns carries a receipt.
+Against MetricGate's hosted MCP (closed, paid, online only; 2026-12-05 delta), the claim is free and open, local
+data that never leaves the machine, offline use, Epi Info projects as input, and a receipt on every number.
 
 ## 6. Decisions
 
@@ -217,7 +220,8 @@ only to generate expected values; its code is not copied.
   the compatibility interpreter.
 - Method guidance: a "which calculator?" guide (v1.0); assumption notes computed by the engine
   (for example expected counts below 5, unequal variances), shown with results and in explain mode,
-  never changing a number (v1.0); a DAG adjustment-set helper beside regression (v1.2, D11).
+  never changing a number (v1.0); a DAG adjustment-set helper beside regression (v1.5, D11; moved from v1.2
+  on 2026-12-05).
 - Data wrangling engine: SQLite SQL for the on-device store; DuckDB-wasm lazy-loaded alongside it
   for analytic queries (D3 resolved v0.1: a SQLite weekly-curve median exceeded the 1 s §12.8
   budget in CI; the ~8.0 MB gz payload loads on demand, outside the first-load budget).
@@ -249,7 +253,7 @@ only to generate expected values; its code is not copied.
 - Every result carries a receipt: dataset id, version and content hash; method and options;
   engine version; reference software and tolerance it was validated against; timestamp.
 - One-click export of an equivalent R script, verified in CI by running it (v1.0); SAS and Stata
-  scripts when a verification route exists (v1.2, D10, v1.0 spec G6); an `epiora` R package that
+  scripts when a verification route exists (v1.5, D10, v1.0 spec G6; moved from v1.2 on 2026-12-05); an `epiora` R package that
   reads Epiora export bundles and receipts (v1.6).
 - A public validation dossier: an in-app validation page listing every statistic, its method,
   references, tolerance class and worst observed error, from v1.0; independently audited at v4.4.
@@ -278,8 +282,10 @@ only to generate expected values; its code is not copied.
   procedures that exist by then (import including Epi Info `.mdb`, data management, FREQ, TABLES, MEANS,
   regression). Every tool result carries its receipt and, where one exists, the verified R script. Data stays
   on the user's machine.
-- **Hosted calculator MCP (open, at the v1.6 public launch).** Calculators only, stateless, no data stored; on
-  the same host as the web app.
+- **Hosted calculator MCP (open, v1.2; moved from v1.6 on 2026-12-05).** Calculators only, stateless, no data
+  stored; on the same host as the web app. Listed in MCP directories at v1.2 as a soft launch (no announcement
+  or outreach before v1.6). It keeps anonymous daily call counts per tool (no inputs, no IP addresses, no
+  accounts); the app, CLI and local MCP server keep no telemetry.
 - **Hosted API (closed, paid, v2.0).** Metered HTTP API over the engine for dataset procedures, with keys and
   billing from the solo cloud. Side income; priced after v2.0 pilots.
 - The tool surface is designed once at v1.2, against a full pipeline (open → clean → analyse), and grows with
@@ -477,11 +483,12 @@ merge, relate); a migration report with parity results against Epi Info 7 and, w
 output. Ships as a pre-release; the public "home for Epi Info users" launch, the Digital Public Good application
 and the first field pilot wait for v1.6 (owner, 2026-11-22: features and UI mature first).
 
-**v1.2 Regression and the collection bridge (L).** Linear and logistic regression with explain mode and R
-export; a DAG adjustment-set helper beside regression (D11); a read-only bridge from REDCap, KoboToolbox and
-ODK Central (§10); SAS and Stata script export where a verification route exists (D10); the local MCP server
-and `epiora` CLI over the whole pipeline (§8.12). *Hero USP 1 (keep your collection tool) in first usable form;
-Epiora for AI in first usable form.*
+**v1.2 Epiora for AI, regression and the collection bridge (L).** The local MCP server and `epiora` CLI over
+the whole pipeline, and the hosted calculator MCP listed in MCP directories as a soft launch (§8.12; resolve D1
+first); linear and logistic regression with explain mode and R export; a read-only bridge from REDCap,
+KoboToolbox and ODK Central (§10). SAS/Stata script export (D10) and the DAG helper (D11) moved to v1.5
+(2026-12-05 review). *Epiora for AI in first usable form; Hero USP 1 (keep your collection tool) in first usable
+form.* (v1.2 spec.)
 
 **v1.3 Forms and entry (L).** Form Designer, the check-code language and translation of legacy check code
 from v1.1 projects, entry with validation and skip logic, child forms and grids, form versioning, XLSForm
@@ -491,14 +498,15 @@ merging records between devices by export file with a duplicate and conflict rep
 **v1.4 Dashboards, epi curves and maps (L).** ECharts dashboards with linked filters, epi curves,
 population pyramids; MapLibre maps with offline PMTiles basemaps and geoBoundaries.
 
-**v1.5 Survival, complex samples and growth (M).** Kaplan–Meier, Cox, conditional logistic
+**v1.5 Survival, complex samples, growth and method helpers (L).** Kaplan–Meier, Cox, conditional logistic
 regression, complex-sample frequencies, tables and means; growth z-scores (WHO 2006, WHO 2007,
-CDC 2000) once D4 is resolved.
+CDC 2000) once D4 is resolved; a DAG adjustment-set helper beside regression (D11) and SAS and Stata script
+export where a verification route exists (D10), both moved from v1.2 (2026-12-05 review).
 
 **v1.6 Reports, interoperability, languages and polish (L).** Typst reports and templates; MATCH matched
 case–control tables, CALL/CMD/SUB program subroutines and program-time DIALOG/FILEDIALOG; SPSS, Stata, SAS and
 Parquet import and export; the `epiora` R package (§8.8); French, Spanish and Portuguese UI; design-system pass;
-independent WCAG 2.1 AA audit; hosted calculator MCP (§8.12). **🏠 Epi Info parity.** Public launch: the
+independent WCAG 2.1 AA audit. **🏠 Epi Info parity.** Public launch: the
 "home for Epi Info users" announcement, Digital Public Good application, epidemiologist adviser and first field
 pilot all start here (owner, 2026-11-22).
 
@@ -574,7 +582,8 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 | When | Track |
 |---|---|
 | Before v1.0 | Competitor scan (D9, done); adviser recruitment moved to v1.6 (owner, 2026-11-22) |
-| Monthly from v1.0 | Competitor watch: Epi Info AI, PublicHealth Tech Lab (EpiCalc/EpiStat/EpiLog), Epi Info 7 community forks (`jarz/Epi-Info-Workspace`), Statulator, MetricGate |
+| Monthly from v1.0 | Competitor watch: MetricGate (including its MCP), PublicHealth Tech Lab (EpiCalc/EpiStat/EpiLog), Episia, Epi Info 7 community forks (`jarz/Epi-Info-Workspace`), Statulator; Epi Info AI quarterly (dormant; 2026-12-05) |
+| From v1.2 (owner, 2026-12-05) | Soft launch: the MCP server listed in MCP directories and the npm package published, with no announcement or outreach; read the hosted MCP's daily call counts at each competitor watch |
 | From v1.6 (owner, 2026-11-22) | Public launch; recruit an epidemiologist adviser; first pilot: an FETP, or an LMIC or local health department with legacy Epi Info projects; Digital Public Good application; migration-service offer; free teaching pack; outreach to former Epi Info users, FETPs and MPH courses |
 | After v1.2 | JOSS paper on the engine and validation |
 | From v2.0 | NGO and health-department pilots; price validation before each tier |
@@ -594,7 +603,8 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 | WebR too heavy for phones | Measured in v0.1; fall back to hosted R for advanced methods on mobile |
 | Compliance cost before revenue | Self-hosting route first; Phases 3–4 are funded tracks; certifications only when revenue or a grant covers them |
 | General-purpose AI makes casual analysis free (2026-11-22) | Compete on *checked*, not *available*: receipts, CI-proven R, public validation; be the engine assistants call (§8.12) |
-| Building to v1.6 with no users means late market feedback (owner chose maturity first, 2026-11-22) | Re-run the competitor watch monthly; the migration report and validation page are the launch evidence; re-plan Phase 2 after the first pilot |
+| Building to v1.6 with no users means late market feedback (owner chose maturity first, 2026-11-22) | Re-run the competitor watch monthly; the v1.2 directory listing gives a first usage signal (hosted MCP call counts); the migration report and validation page are the launch evidence; re-plan Phase 2 after the first pilot |
+| A paid hosted MCP (MetricGate, 2026-12-05) becomes the default way AI assistants run epidemiology statistics | List Epiora's MCP at v1.2; compete on free, local data, offline, Epi Info input and receipts |
 | Willingness to pay is low in the first segment | Revenue order in §13: grants, services and the hosted API before subscriptions |
 | Licensing surprises in data or dependencies | Licence checks recorded as decisions (A6, A7, D2, D4, D5) before use |
 
@@ -602,7 +612,7 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 
 | # | Decision | Resolve by |
 |---|---|---|
-| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | Before v1.1 public launch |
+| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | Before the v1.2 MCP directory listing (2026-12-05) |
 | D2 | Exact licence of the Epi Info 7 source (Apache 2.0 or public domain) before reusing its grammar or code | **Resolved (v0.1):** "Reuse permitted with notice (Apache-2.0)" — [report](../../spikes/d2-epi-info-licence.md), [decision](../../decisions.md) |
 | D3 | DuckDB-wasm alongside SQLite, or SQLite alone | **Resolved (v0.1):** "SQLite for storage plus DuckDB-wasm for analytic queries" — [report](../../spikes/d3-query-engine.md), [decision](../../decisions.md) |
 | D4 | Licence for bundling WHO growth reference tables | Before v1.5 |
@@ -611,8 +621,8 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 | D7 | Low-end Android reference device | **Resolved (v0.1):** "Pixel emulator + Chrome DevTools 4× CPU throttle and Slow 4G" (owner-chosen proxy); "advanced methods are hosted-only on mobile (spec §9)" — [report](../../spikes/d7-webr-mobile.md), [decision](../../decisions.md) |
 | D8 | Whether Electric replaces the custom sync protocol | v2.0 spec |
 | D9 | Competitor scan confirming USP claims | **Resolved (2026-11-12):** [competitor scan](../../research/d9-competitor-scan.md); user signals added 2026-11-13 |
-| D10 | Verification route for SAS script export (for example whether SAS OnDemand for Academics terms allow verifying an export generator), alongside the Stata route (v1.0 spec G6) | Before v1.2 |
-| D11 | DAG adjustment-set helper: via WebR (`dagitty`, GPL-2: check the licence for running it from an AGPL app) or an own implementation validated against `dagitty` | Before v1.2 |
+| D10 | Verification route for SAS script export (for example whether SAS OnDemand for Academics terms allow verifying an export generator), alongside the Stata route (v1.0 spec G6) | Before v1.5 (moved 2026-12-05) |
+| D11 | DAG adjustment-set helper: via WebR (`dagitty`, GPL-2: check the licence for running it from an AGPL app) or an own implementation validated against `dagitty` | Before v1.5 (moved 2026-12-05) |
 | D12 | Whether Epi Info 3.x tutorial project samples may be redistributed | **Resolved (v1.1 Task 2, owner-accepted on #108):** "redistributable" — CDC hosts `EIHATProjectFiles.zip`; the tutorial's copyright page says Epi Info programs "may be freely translated, copied, or distributed"; a U.S.-government work (17 U.S.C. §105); caveat: the tutorial credits a CDC/AI/NYSDOH collaboration and NYSDOH-provided asthma data; fallback: a download-only `ei3/fetch.json` route if the owner prefers caution |
 
 ## 18. Sources
