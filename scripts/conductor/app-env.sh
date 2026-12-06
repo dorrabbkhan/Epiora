@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Source this to act as the epiora-conductor GitHub App (bash).
 # - gh: the wrapper in bin/ goes first on PATH (fresh token per call).
 # - git: github.com SSH remotes are rewritten to HTTPS and authenticated

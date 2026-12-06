@@ -26,6 +26,7 @@ case "$VER" in
   v0.3) MAPPED="2026-11-05-epiora-v0.3-app-shell.md" ;;
   v1.0) MAPPED="2026-11-12-epiora-v1.0-calculators-and-means.md" ;;
   v1.1) MAPPED="2026-11-22-epiora-v1.1-epi-info-projects.md" ;;
+  v1.2) MAPPED="2026-12-05-epiora-v1.2-regression-ai-bridge.md" ;;
   *)    MAPPED="" ;;
 esac
 
@@ -37,7 +38,8 @@ done
 shopt -u nullglob
 if [ -z "$PLAN" ]; then
   echo "build-prompt.sh: no plan under docs/superpowers/plans/*epiora-$VER-*.md contains \"### Task $N:\"." >&2
-  echo "Available: $(ls "$ROOT"/docs/superpowers/plans/ 2>/dev/null | tr '\n' ' ')" >&2
+  available="$(for f in "$ROOT"/docs/superpowers/plans/*; do printf '%s ' "${f##*/}"; done)"
+  echo "Available: $available" >&2
   exit 2
 fi
 [ "$PR" = "-" ] && PR=""
