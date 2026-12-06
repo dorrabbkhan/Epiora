@@ -14,8 +14,11 @@ command runs strict `ajv-cli` without a flag for extension keywords, expose flag
 the standard `$comment` keyword as a JSON string:
 
 ```json
-{"expose":["local","cli"],"output":"#/definitions/output","errors":{"tool":["session_unknown"],"engine":"stable engine/import/language error code passed through unchanged"}}
+{"expose":["local","cli"],"output":"#/definitions/output","errors":{"tool":["tool_not_hosted","session_unknown"],"engine":[]}}
 ```
+
+`errors.tool` contains only tool-layer codes; `errors.engine` is an explicit array of stable engine, import,
+language or calculator pass-through codes, empty when the tool names none.
 
 Draft-07 is a schema-language choice only; it is the newest draft the fixed `npx ajv-cli compile -s …`
 command accepts without extra flags. No npm dependency is added by this task.
@@ -120,6 +123,9 @@ Tool errors are stable machine-readable codes before engine errors:
 | `tool_not_hosted` | A local/CLI-only tool was invoked on the hosted endpoint. |
 | `rows_not_allowed` | LIST, or a structured/`run_commands` FREQ/TABLES result classified as row-level while `--allow-rows` is off. |
 
+Only these five codes may appear under `errors.tool`; every engine, import, language or calculator code is
+classified under `errors.engine` instead.
+
 Engine, import and language errors pass through with their stable `code()`; messages are diagnostic only.
 Current families include `unknown_variable`, `ambiguous_levels`, `empty_dataset`, `invalid_column`,
 `type_mismatch`, `invalid_options`, `not_numeric_variable`, `too_many_groups`, `snapshot_decode`,
@@ -144,8 +150,11 @@ Dataset results from file sources use receipt v5: the dataset-backed v1/v2/v4 re
 
 Canonical JSON is the same writer as receipts v1–v4 (byte-order keys, no whitespace). `receipt_sha256` is the
 SHA-256 of that canonical document with `receipt_sha256` omitted, so it covers every `source` entry. v1–v4
-remain byte-for-byte unchanged. `reproduce` takes the receipt plus explicit `{name,path}` pairs because the
-receipt intentionally stores file names, not directories.
+remain byte-for-byte unchanged. `reproduce` takes the original envelope's required `result`, the receipt and
+explicit `{name,path}` pairs because the receipt intentionally stores file names, not directories. The
+comparison is exact equality of the re-run engine `result` with the supplied one (no tolerance; native/wasm
+parity has none). Any difference — source sha256, dataset_hash, recipe replay, result, or seal — returns
+`receipt_mismatch` naming which check failed.
 
 ## Open schema sections
 
@@ -169,24 +178,27 @@ No other schema object may use `"additionalProperties": true`.
 
 ## Tool reference
 
+In the Tool errors column, `tool:` and `engine:` name exactly the arrays in each schema `$comment`; `—` is an
+empty array.
+
 | Tool/schema | Expose | Input essentials | Output `result` essentials | Tool errors |
 |---|---|---|---|---|
-| `list_calculators` (`list_calculators.json`) | local, cli, hosted | optional `keyword`, `family` | matching `{id,family,title,summary?}` rows | engine pass-through |
-| `describe_calculator` | local, cli, hosted | `id` | inputs, one-of groups, outputs, assumptions, methods, references | `calc_unknown` |
-| `run_calculator` | local, cli, hosted | `id`, calculator-specific `inputs` object | engine calculator tree, v3 receipt in envelope | `calc_unknown`, `calc_input_missing`, `calc_input_out_of_range` |
-| `which_calculator` | local, cli, hosted | ordered answer letters `answers` | next structured question or calculator recommendation | `invalid_options` |
-| `open_file` | local, cli | `path`; optional form/dictionary paths and import settings | `session_id`, dataset summaries, `source`, import report; never rows | `path_not_allowed` + import/legacy/bridge codes |
-| `list_datasets` | local, cli | `session_id` | dataset summaries | `session_unknown` |
-| `describe_dataset` | local, cli | `session_id`, `dataset_id` | fields/types/labels/value labels/links, row count, hash; never rows | `session_unknown` |
-| `run_commands` | local, cli | `session_id`, `dataset_id`, command text | per-command status/output/error, unsupported list, working-view stamp | `session_unknown`, `rows_not_allowed` + language/engine codes |
-| `freq` | local, cli | session/dataset plus FREQ options | engine `FreqResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
-| `tables` | local, cli | session/dataset plus TABLES options | engine `TablesResult`, v5 receipt | `session_unknown`, `rows_not_allowed`, engine codes |
-| `means` | local, cli | session/dataset plus MEANS options | engine `MeansResult`, v5 receipt | `session_unknown`, engine codes |
-| `regress` | local, cli | session/dataset, `dependent`, structured recursive `terms`, optional `weight`, `intercept`, `conf` | engine regression result, v5 receipt | `session_unknown` + model/engine codes |
-| `logistic` | local, cli | as REGRESS, without `weight` | engine logistic result, v5 receipt | `session_unknown` + model/engine codes |
-| `write_dataset` | local, cli | session/dataset and destination `path` | path, byte count, written-file hash; never rows | `session_unknown`, `path_not_allowed` |
-| `export_r` | local, cli | `receipt`; session/dataset for dataset receipts | `r_script` | `session_unknown`, `export_not_available`, `invalid_options` |
-| `reproduce` | local, cli | v5 `receipt` and `{name,path}` files | `status:"match"`, checked source entries and seal; mismatch is `receipt_mismatch` | `path_not_allowed`, `receipt_mismatch`, `invalid_options` |
+| `list_calculators` (`list_calculators.json`) | local, cli, hosted | optional `keyword`, `family` | matching `{id,family,title,summary?}` rows | tool: —; engine: — |
+| `describe_calculator` | local, cli, hosted | `id` | inputs, one-of groups, outputs, assumptions, methods, references | tool: —; engine: `calc_unknown` |
+| `run_calculator` | local, cli, hosted | `id`, calculator-specific `inputs` object | engine calculator tree, v3 receipt in envelope | tool: —; engine: `calc_unknown`, `calc_input_missing`, `calc_input_out_of_range` |
+| `which_calculator` | local, cli, hosted | ordered answer letters `answers` | next structured question or calculator recommendation | tool: —; engine: `invalid_options` |
+| `open_file` | local, cli | `path`; optional form/dictionary paths and import settings | `session_id`, dataset summaries, `source`, import report; never rows | tool: `tool_not_hosted`, `path_not_allowed`; engine: `empty_file`, `no_columns`, `encoding_invalid`, `ragged_row`, `too_many_columns`, `too_many_rows`, `unknown_column`, `sheet_not_found`, `spreadsheet`, `invalid_settings`, `duplicate_key`, `missing_key`, `invalid_key_type`, `legacy_batch_invalid`, `legacy_layout_unknown`, `legacy_view_broken`, `xlsform_invalid`, `redcap_dictionary_invalid` |
+| `list_datasets` | local, cli | `session_id` | dataset summaries | tool: `tool_not_hosted`, `session_unknown`; engine: — |
+| `describe_dataset` | local, cli | `session_id`, `dataset_id` | fields/types/labels/value labels/links, row count, hash; never rows | tool: `tool_not_hosted`, `session_unknown`; engine: `invalid_options` |
+| `run_commands` | local, cli | `session_id`, `dataset_id`, command text | per-command status/output/error, unsupported list, working-view stamp | tool: `tool_not_hosted`, `session_unknown`, `rows_not_allowed`; engine: `pgm_syntax`, `expr_type`, `unknown_variable`, `unknown_function`, `unsupported_function`, `merge_key_type`, `relate_no_link`, `recipe_replay_mismatch`, `pgm_runpgm_cycle`, `ambiguous_levels`, `type_mismatch`, `invalid_options`, `not_numeric_variable`, `too_many_groups`, `model_rank_deficient`, `model_separation`, `model_not_converged`, `model_too_few_cases`, `model_unsupported_option` |
+| `freq` | local, cli | session/dataset plus FREQ options | engine `FreqResult`, v5 receipt | tool: `tool_not_hosted`, `session_unknown`, `rows_not_allowed`; engine: `unknown_variable` |
+| `tables` | local, cli | session/dataset plus TABLES options | engine `TablesResult`, v5 receipt | tool: `tool_not_hosted`, `session_unknown`, `rows_not_allowed`; engine: `unknown_variable`, `ambiguous_levels`, `type_mismatch`, `invalid_options` |
+| `means` | local, cli | session/dataset plus MEANS options | engine `MeansResult`, v5 receipt | tool: `tool_not_hosted`, `session_unknown`; engine: `unknown_variable`, `not_numeric_variable`, `too_many_groups` |
+| `regress` | local, cli | session/dataset, `dependent`, structured recursive `terms`, optional `weight`, `intercept`, `conf` | engine regression result, v5 receipt | tool: `tool_not_hosted`, `session_unknown`; engine: `unknown_variable`, `model_rank_deficient`, `model_too_few_cases`, `model_unsupported_option` |
+| `logistic` | local, cli | as REGRESS, without `weight` | engine logistic result, v5 receipt | tool: `tool_not_hosted`, `session_unknown`; engine: `unknown_variable`, `model_separation`, `model_not_converged`, `model_too_few_cases`, `model_unsupported_option` |
+| `write_dataset` | local, cli | session/dataset and destination `path` | path, byte count, written-file hash; never rows | tool: `tool_not_hosted`, `session_unknown`, `path_not_allowed`; engine: — |
+| `export_r` | local, cli | `receipt`; session/dataset for dataset receipts | `r_script` | tool: `tool_not_hosted`, `session_unknown`; engine: `export_not_available`, `invalid_options` |
+| `reproduce` | local, cli | top-level `result` copied from the original envelope, v5 `receipt`, and `{name,path}` files | `status:"match"`, checked source entries and seal; the re-run engine `result` must equal the supplied one exactly (no tolerance; native/wasm parity has none), and any source sha256, dataset_hash, recipe-replay, result or seal difference is `receipt_mismatch` naming the failed check | tool: `tool_not_hosted`, `path_not_allowed`, `receipt_mismatch`; engine: `invalid_options` |
 
 Regression terms are structured data rather than command strings: `{ "type":"variable", "name":"AGE" }`,
 `{ "type":"level", "variable":"SEX", "level":{"type":"text","value":"Male"} }`, or

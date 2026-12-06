@@ -8562,6 +8562,8 @@ for calculator receipts or an empty source list, since neither is a file-source 
 writer is unchanged and `receipt_sha256` covers `source`; receipts v1–v4 remain byte-for-byte unchanged.
 Optional receipt stamps use `serde(default, skip_serializing_if = "Option::is_none")` so the ts-rs bindings
 show the same omitted-or-null shape the serialized receipts and tool schemas use; serialization is unchanged.
+`reproduce` uses the closed top-level input shape `{ result, receipt, files }`, where required `result` is the
+original envelope's result object and the re-run result must equal it exactly with no tolerance.
 
 Row-level output proposal for owner review: `LIST` is always row-level; `write_dataset` is a file write, not
 row-level output; a FREQ or TABLES table is row-level when it has at least 10 non-empty categories/cells and

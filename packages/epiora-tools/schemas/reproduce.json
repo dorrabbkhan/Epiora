@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "reproduce",
-  "description": "Re-import the files named by a v5 receipt, replay it and report whether the sealed receipt and result match. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\",\"receipt_mismatch\",\"invalid_options\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "description": "Re-import the files named by a v5 receipt, replay it and compare the re-run result with the original envelope result by exact equality. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\",\"receipt_mismatch\"],\"engine\":[\"invalid_options\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
@@ -70,6 +70,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "result": {
+          "type": "object"
+        },
         "receipt": {
           "$ref": "#/definitions/receipt_v5"
         },
@@ -97,6 +100,7 @@
         }
       },
       "required": [
+        "result",
         "receipt",
         "files"
       ]

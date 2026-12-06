@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "tables",
   "description": "Run TABLES on the working view of a session dataset and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\",\"unknown_variable\",\"ambiguous_levels\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\"],\"engine\":[\"unknown_variable\",\"ambiguous_levels\",\"type_mismatch\",\"invalid_options\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"

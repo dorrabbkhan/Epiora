@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "means",
   "description": "Run MEANS on the working view of a session dataset and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"unknown_variable\",\"not_numeric_variable\",\"too_many_groups\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\"],\"engine\":[\"unknown_variable\",\"not_numeric_variable\",\"too_many_groups\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"

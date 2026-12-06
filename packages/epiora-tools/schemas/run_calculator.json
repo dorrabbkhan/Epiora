@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "run_calculator",
   "description": "Run one calculator and return the engine result tree unchanged with its v3 receipt. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\",\"hosted\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"calc_unknown\",\"calc_input_missing\",\"calc_input_out_of_range\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\",\"hosted\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[],\"engine\":[\"calc_unknown\",\"calc_input_missing\",\"calc_input_out_of_range\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
