@@ -475,6 +475,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "epiora-bridge"
+version = "1.0.0"
+dependencies = [
+ "calamine",
+ "csv",
+ "epiora-core",
+ "serde",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "epiora-bridge-wasm"
+version = "1.0.0"
+dependencies = [
+ "epiora-bridge",
+ "epiora-core",
+ "js-sys",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "epiora-core"
 version = "1.0.0"
 dependencies = [

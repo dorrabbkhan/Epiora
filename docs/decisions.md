@@ -8536,3 +8536,63 @@ Files outside the Task 0a Files block modified by full path:
   shellcheck check; no behaviour changes.
 
 Supersedes: —
+
+### v1.2 Task 15 — collection-bridge mapping and export readers
+
+Decision: `epiora-bridge` maps XLSForm and REDCap data dictionaries into typed dataset metadata and maps
+already-read Kobo/ODK/REDCap export files into version-1 datasets, composite-key links and an import report.
+XLSForm repeat groups use the platform parent key columns already present in exports; REDCap repeating
+instruments and events split rows into linked child datasets while longitudinal rows remain long. The browser
+binding transfers datasets as canonical `EPSN` snapshots because `Dataset` intentionally has no serde
+representation; `epiora-bridge-wasm` is size-report-only until the owner picks its budget at Task 18. Unsupported
+question types remain text fields with their source type in metadata, and unmapped source columns are reported
+rather than dropped.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/engine.yml`
+- `.github/workflows/fuzz-nightly.yml`
+- `Cargo.lock`
+- `Cargo.toml`
+- `crates/epiora-bridge-wasm/Cargo.toml`
+- `crates/epiora-bridge-wasm/pkg/.gitignore`
+- `crates/epiora-bridge-wasm/src/lib.rs`
+- `crates/epiora-bridge/Cargo.toml`
+- `crates/epiora-bridge/fuzz/.gitignore`
+- `crates/epiora-bridge/fuzz/Cargo.lock`
+- `crates/epiora-bridge/fuzz/Cargo.toml`
+- `crates/epiora-bridge/fuzz/fuzz_targets/redcap_dict_any.rs`
+- `crates/epiora-bridge/fuzz/fuzz_targets/xlsform_any.rs`
+- `crates/epiora-bridge/fuzz/regressions/redcap_dict_any/.gitkeep`
+- `crates/epiora-bridge/fuzz/regressions/xlsform_any/.gitkeep`
+- `crates/epiora-bridge/fuzz/rust-toolchain.toml`
+- `crates/epiora-bridge/src/lib.rs`
+- `crates/epiora-bridge/src/map_redcap.rs`
+- `crates/epiora-bridge/src/map_xls.rs`
+- `crates/epiora-bridge/src/records.rs`
+- `crates/epiora-bridge/src/redcap_dict.rs`
+- `crates/epiora-bridge/src/report.rs`
+- `crates/epiora-bridge/src/shapes.rs`
+- `crates/epiora-bridge/src/tabular.rs`
+- `crates/epiora-bridge/src/values.rs`
+- `crates/epiora-bridge/src/xls_utils.rs`
+- `crates/epiora-bridge/src/xlsform.rs`
+- `crates/epiora-bridge/tests/data/kobo_export.xlsx`
+- `crates/epiora-bridge/tests/data/odk_export.zip`
+- `crates/epiora-bridge/tests/data/redcap_classic.csv`
+- `crates/epiora-bridge/tests/data/redcap_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_longitudinal.csv`
+- `crates/epiora-bridge/tests/data/redcap_repeating.csv`
+- `crates/epiora-bridge/tests/data/xlsform.xlsx`
+- `crates/epiora-bridge/tests/fuzz_regressions.rs`
+- `crates/epiora-bridge/tests/mapping.rs`
+- `crates/epiora-core/src/error.rs`
+- `docs/decisions.md`
+- `scripts/wasm-build.sh`
+- `scripts/wasm-size.sh`
+
+Files outside the Task 15 Files block modified by full path:
+- `Cargo.lock` — the workspace lockfile changes because the two new workspace crates and their dependencies
+  are members.
+- `docs/decisions.md` — this required decision and file-accounting entry.
+
+Supersedes: —
