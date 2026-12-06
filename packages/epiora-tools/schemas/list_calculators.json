@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "list_calculators",
+  "description": "Search the calculator registry by keyword or family and return matching calculator summaries. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local_mcp\",\"cli\",\"hosted\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keyword": {
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "counts",
+            "person_time",
+            "continuous",
+            "sample_size",
+            "power",
+            "other"
+          ]
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "calculators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "family": {
+                "enum": [
+                  "counts",
+                  "person_time",
+                  "continuous",
+                  "sample_size",
+                  "power",
+                  "other"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "family",
+              "title"
+            ]
+          }
+        }
+      },
+      "required": [
+        "calculators"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "validation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    }
+  }
+}

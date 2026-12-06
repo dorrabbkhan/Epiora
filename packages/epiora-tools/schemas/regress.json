@@ -1,0 +1,205 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "regress",
+  "description": "Run linear regression (Epi Info REGRESS) on the working view and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"unknown_variable\",\"model_rank_deficient\",\"model_too_few_cases\",\"model_unsupported_option\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "term": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "variable"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "level"
+            },
+            "variable": {
+              "type": "string",
+              "minLength": 1
+            },
+            "level": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "variable",
+            "level"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "interaction"
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/term"
+              },
+              "minItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "terms"
+          ]
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dependent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/term"
+          },
+          "minItems": 1
+        },
+        "intercept": {
+          "type": "boolean",
+          "default": true
+        },
+        "conf": {
+          "type": "number",
+          "default": 0.95,
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "weight": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "dataset_id",
+        "dependent",
+        "terms"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "receipt_version": {
+              "const": 5
+            },
+            "receipt_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "receipt_version",
+            "receipt_sha256"
+          ]
+        },
+        "validation": {
+          "type": "string",
+          "format": "uri"
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "describe_dataset",
+  "description": "Describe one dataset in a session: fields, types, labels, value labels, links, row count and hash — never row data. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"invalid_options\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "integer",
+            "real",
+            "text",
+            "boolean",
+            "date",
+            "time",
+            "date_time"
+          ]
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "legacy_type": {
+          "type": "string"
+        },
+        "legacy_name": {
+          "type": "string"
+        },
+        "value_labels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ]
+          }
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ]
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parent": {
+          "type": "string"
+        },
+        "child": {
+          "type": "string"
+        },
+        "parent_key": {
+          "type": "string"
+        },
+        "child_key": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "relate",
+            "grid"
+          ]
+        }
+      },
+      "required": [
+        "parent",
+        "child",
+        "parent_key",
+        "child_key",
+        "kind"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "session_id",
+        "dataset_id"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/field"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/link"
+          }
+        }
+      },
+      "required": [
+        "dataset_id",
+        "row_count",
+        "content_hash",
+        "fields"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "validation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    }
+  }
+}

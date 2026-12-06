@@ -1,0 +1,268 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "freq",
+  "description": "Run FREQ on the working view of a session dataset and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local_mcp\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\",\"unknown_variable\"],\"engine\":\"stable engine/import/language error code passed through unchanged\"}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "estimate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "undefined": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "undefined"
+          ]
+        }
+      ]
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lower": {
+          "$ref": "#/definitions/estimate"
+        },
+        "upper": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "stratify_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "include_missing": {
+          "type": "boolean",
+          "default": false
+        },
+        "ci_method": {
+          "enum": [
+            "clopper_pearson",
+            "wilson"
+          ],
+          "default": "clopper_pearson"
+        }
+      },
+      "required": [
+        "session_id",
+        "dataset_id",
+        "variables"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "variable": {
+                "type": "string"
+              },
+              "stratum": {
+                "type": "string"
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "value_labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ci_method": {
+                "enum": [
+                  "clopper_pearson",
+                  "wilson"
+                ]
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "missing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "percent": {
+                      "$ref": "#/definitions/estimate"
+                    },
+                    "cumulative_percent": {
+                      "$ref": "#/definitions/estimate"
+                    },
+                    "ci_95_clopper_pearson": {
+                      "$ref": "#/definitions/ci"
+                    },
+                    "ci_95_wilson": {
+                      "$ref": "#/definitions/ci"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "percent",
+                    "cumulative_percent",
+                    "ci_95_clopper_pearson",
+                    "ci_95_wilson"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "variable",
+              "labels",
+              "ci_method",
+              "total",
+              "missing",
+              "categories"
+            ]
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "tables",
+        "exclusions"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "receipt_version": {
+              "const": 5
+            },
+            "receipt_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "receipt_version",
+            "receipt_sha256"
+          ]
+        },
+        "validation": {
+          "type": "string",
+          "format": "uri"
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    }
+  }
+}

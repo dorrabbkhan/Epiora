@@ -5,8 +5,10 @@
 //! SHA-256 over the canonical JSON.
 
 mod canonical;
+mod v5;
 
 pub use canonical::canonical_json;
+pub use v5::{ReceiptV5, SourceFile, RECEIPT_VERSION_FILE_SOURCE};
 
 use crate::validation::ToleranceClass;
 use serde::{Deserialize, Serialize};
