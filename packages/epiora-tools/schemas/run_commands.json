@@ -109,9 +109,13 @@
                     "type": "string"
                   },
                   "receipt": {
-                    "type": [
-                      "object",
-                      "null"
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/receipt_v5"
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "validation": {
@@ -163,6 +167,86 @@
               "line",
               "command",
               "status"
+            ],
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "ok"
+                  }
+                },
+                "required": [
+                  "output"
+                ],
+                "not": {
+                  "required": [
+                    "error"
+                  ]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "engine_error"
+                  }
+                },
+                "required": [
+                  "error"
+                ],
+                "not": {
+                  "required": [
+                    "output"
+                  ]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "unsupported"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "output"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "error"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "rows_not_allowed"
+                  },
+                  "error": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "rows_not_allowed"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "error"
+                ],
+                "not": {
+                  "required": [
+                    "output"
+                  ]
+                }
+              }
             ]
           }
         },
@@ -244,6 +328,225 @@
         "receipt",
         "validation",
         "notes"
+      ]
+    },
+    "source_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dataset_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "sha256",
+        "dataset_hash"
+      ]
+    },
+    "project_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "dataset_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ]
+    },
+    "working_view_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "recipe_text": {
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "source",
+        "recipe_text",
+        "recipe_sha256",
+        "view_sha256"
+      ]
+    },
+    "engine_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_sha": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "git_sha"
+      ]
+    },
+    "validation_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "type": "string"
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tolerance_class": {
+          "enum": [
+            "closed_form",
+            "iterative"
+          ]
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "statistic",
+        "fixtures",
+        "tolerance_class",
+        "tolerance"
+      ]
+    },
+    "receipt_v5": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receipt_version": {
+          "const": 5
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/project_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "working_view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/working_view_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "options": {},
+        "engine": {
+          "$ref": "#/definitions/engine_stamp"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/validation_entry"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/source_file"
+          }
+        }
+      },
+      "required": [
+        "receipt_version",
+        "dataset",
+        "procedure",
+        "options",
+        "engine",
+        "validation",
+        "exclusions",
+        "timestamp",
+        "source",
+        "receipt_sha256"
       ]
     }
   }

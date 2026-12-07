@@ -8553,10 +8553,13 @@ tools, `open_file`, dataset metadata, `write_dataset`, `export_r` and the outer 
 `validation` is a map from each emitted validation-registry statistic id (the receipt `ValidationEntry.statistic`
 string) to that row's validation URL; an empty map means a receipt-backed computational response emitted no
 registry statistics. `run_commands` nests each analysis command's own full envelope so multi-command programs
-keep per-result receipts. `open_file` creates an opaque in-memory `session_id` and one or more `dataset_id`
-handles; sessions are never persisted. Regression tool terms are structured recursive objects (`variable`,
-`level`, `interaction`); a level term carries the engine's adjacently tagged `Value` shape, and `conf` is the
-fraction `0.95`, matching the v1.2 fixture contract.
+keep per-result receipts. A per-command item's status determines its shape exactly: `ok` requires `output` and
+forbids `error`; `engine_error` requires `error` and forbids `output`; `unsupported` has neither; and
+`rows_not_allowed` requires an error whose code is `rows_not_allowed` and forbids `output`. Nested computational
+receipts use the closed receipt-v5-or-null shape. `open_file` creates an opaque in-memory `session_id` and one
+or more `dataset_id` handles; sessions are never persisted. Regression tool terms are structured recursive
+objects (`variable`, `level`, `interaction`); a level term carries the engine's adjacently tagged `Value`
+shape, and `conf` is the fraction `0.95`, matching the v1.2 fixture contract.
 
 Receipt v5 is represented as the dataset-backed v1/v2/v4 receipt fields flattened into `ReceiptV5` plus a
 top-level `source: Vec<SourceFile>`; it is not a nested wrapper. This matches the existing receipt-version

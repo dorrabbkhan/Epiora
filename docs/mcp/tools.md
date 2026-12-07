@@ -62,8 +62,13 @@ metadata (`list_datasets`, `describe_dataset`), `write_dataset`, `export_r` and 
 answer. This is the owner-confirmed resolution of the spec's uniform-envelope wording: the keys are uniform,
 while a metadata response never fabricates a receipt or validation row. `run_commands` nests the full envelope
 of each analysis command under its own result item, so multi-command programs keep the receipt and validation
-map of each result. `reproduce` is receipt-backed verification rather than a metadata answer: its validation
-map is derived from the receipt it verified and is `{}` if that receipt has no validation entries.
+map of each result. Within each per-command item the status determines the shape exactly: `ok` requires
+`output` and forbids `error`; `engine_error` requires `error` and forbids `output`; `unsupported` has neither
+(the top-level `unsupported` list carries its details); `rows_not_allowed` requires `error` whose `code` is
+`rows_not_allowed` and forbids `output`. A nested `output.receipt` is the closed receipt v5 shape for a
+dataset-analysis result and `null` for a command with no computational receipt; it is never any other object.
+`reproduce` is receipt-backed verification rather than a metadata answer: its validation map is derived from
+the receipt it verified and is `{}` if that receipt has no validation entries.
 
 ## Sessions, files and access
 
