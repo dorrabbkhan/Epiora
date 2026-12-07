@@ -1,11 +1,10 @@
 //! `regress` registry entries (v1.2 Task 4). Coefficient-family
 //! paths carry the `<term>` wildcard: a model may use any Epiora
 //! variable name, so the registry row is a pattern and receipt
-//! assembly matches it to the concrete emitted term. Every populated
-//! REGRESS corpus case covers the rows; `regress_ill_conditioned` is
-//! `iterative` by the owner-reviewed Task 3 class decision, so these
-//! statistic rows use the conservative iterative class while each
-//! fixture leaf keeps its own exact class.
+//! assembly matches it to the concrete emitted term. Registry rows use
+//! the spec §5.3 `closed_form` default; corpus comparison still applies
+//! each fixture leaf's own committed class, including the
+//! owner-reviewed `iterative` class of `regress_ill_conditioned`.
 
 use crate::validation::{cov, Coverage, ToleranceClass};
 
@@ -22,7 +21,7 @@ const POPULATED: &[&str] = &[
 
 macro_rules! entries {
     ($($id:literal),+ $(,)?) => {
-        &[$(cov($id, POPULATED, ToleranceClass::Iterative)),+]
+        &[$(cov($id, POPULATED, ToleranceClass::ClosedForm)),+]
     };
 }
 

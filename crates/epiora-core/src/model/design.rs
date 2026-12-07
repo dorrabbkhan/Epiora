@@ -88,6 +88,19 @@ fn numeric_cell(variable: &str, data: &ColumnData, row: usize) -> Result<Option<
     }
 }
 
+fn outcome_cell(variable: &str, data: &ColumnData, row: usize) -> Result<Option<f64>, EngineError> {
+    match cell(data, row) {
+        None => Ok(None),
+        Some(Cell::B(v)) => Ok(Some(if v { 1.0 } else { 0.0 })),
+        Some(Cell::T(_)) => Err(type_mismatch(
+            variable,
+            "Integer, Real, Boolean, Date, Time or DateTime",
+            data,
+        )),
+        Some(c) => Ok(Some(c.numeric())),
+    }
+}
+
 fn levels(values: &[Cell]) -> Vec<Cell> {
     let mut out = values.to_vec();
     out.sort_by(cell_cmp);
@@ -203,10 +216,10 @@ pub fn design(view: &Dataset, spec: &ModelSpec) -> Result<Design, EngineError> {
         });
     }
     let dep_col = view.column(&spec.dependent)?;
-    if matches!(dep_col.data, ColumnData::Text(_) | ColumnData::Boolean(_)) {
+    if matches!(dep_col.data, ColumnData::Text(_)) {
         return Err(type_mismatch(
             &spec.dependent,
-            "Integer, Real, Date, Time or DateTime",
+            "Integer, Real, Boolean, Date, Time or DateTime",
             &dep_col.data,
         ));
     }
@@ -239,7 +252,7 @@ pub fn design(view: &Dataset, spec: &ModelSpec) -> Result<Design, EngineError> {
 
     let mut y = Vec::with_capacity(rows.len());
     for &row in &rows {
-        y.push(numeric_cell(&spec.dependent, &dep_col.data, row)?.ok_or(
+        y.push(outcome_cell(&spec.dependent, &dep_col.data, row)?.ok_or(
             EngineError::InvalidOptions {
                 reason: "missing outcome survived listwise deletion".to_string(),
             },

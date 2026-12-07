@@ -4,9 +4,10 @@
 //! --test model_linear` command exercises them.
 
 use epiora_core::dataset::{Column, ColumnData, Dataset};
+use epiora_core::explain::explain_procedure;
 use epiora_core::model::{design, linear, ModelSpec, Term};
 use epiora_core::procedures::{regress, RunContext};
-use epiora_core::validation::ToleranceClass;
+use epiora_core::validation::{ToleranceClass, REGISTRY};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -280,4 +281,119 @@ fn weights_match_r_wls() {
 #[test]
 fn no_intercept_matches_r() {
     compare_case("regress_no_intercept");
+}
+
+fn column(name: &str, data: ColumnData) -> Column {
+    Column {
+        name: name.to_string(),
+        data,
+    }
+}
+
+fn reals(values: &[f64]) -> ColumnData {
+    ColumnData::Real(values.iter().map(|v| Some(*v)).collect())
+}
+
+fn booleans(values: &[bool]) -> ColumnData {
+    ColumnData::Boolean(values.iter().map(|v| Some(*v)).collect())
+}
+
+fn texts(values: &[&str]) -> ColumnData {
+    ColumnData::Text(values.iter().map(|v| Some((*v).to_string())).collect())
+}
+
+fn simple_spec(terms: Vec<Term>) -> ModelSpec {
+    ModelSpec {
+        dependent: "y".to_string(),
+        terms,
+        weight: None,
+        intercept: true,
+        conf: 0.95,
+    }
+}
+
+fn term_case(levels: ColumnData, term: &str, expected_name: &str) {
+    let ds = Dataset::new(
+        "term_levels",
+        1,
+        vec![
+            column("y", reals(&[1.0, 2.0, 1.5, 2.5])),
+            column("x", levels),
+        ],
+    )
+    .expect("dataset");
+    let spec = simple_spec(vec![Term::Var(term.to_string())]);
+    let output = regress::run(&ds, &spec, &ctx()).expect("regress procedure");
+    assert!(
+        output.result.coef.contains_key(expected_name),
+        "result does not contain coefficient term {expected_name}"
+    );
+    let options = serde_json::to_value(&spec).expect("spec serializes");
+    for family in ["coef", "se", "t", "p", "ci_lower", "ci_upper"] {
+        let statistic = format!("regress.{family}.{expected_name}");
+        assert!(
+            output
+                .receipt
+                .validation
+                .iter()
+                .any(|entry| entry.statistic == statistic),
+            "{statistic} missing from receipt validation"
+        );
+        let explanation = explain_procedure(&ds, "regress", &options, &statistic)
+            .expect("term statistic explains");
+        assert_eq!(explanation.statistic, statistic);
+    }
+}
+
+#[test]
+fn term_with_dot_in_level_validates_and_explains() {
+    term_case(reals(&[0.5, 1.5, 0.5, 1.5]), "(x)", "x=1.5");
+}
+
+#[test]
+fn term_with_brackets_in_level_validates_and_explains() {
+    term_case(texts(&["[0]", "[1]", "[0]", "[1]"]), "x", "x=[1]");
+}
+
+#[test]
+fn boolean_dependent_codes_true_as_one() {
+    let ds = Dataset::new(
+        "boolean_outcome",
+        1,
+        vec![
+            column("y", booleans(&[true, false, true, false, true, false])),
+            column("x", reals(&[0.0, 1.0, 2.0, 3.0, 4.0, 5.0])),
+        ],
+    )
+    .expect("dataset");
+    let spec = simple_spec(vec![Term::Var("x".to_string())]);
+    let design = design(&ds, &spec).expect("boolean dependent is accepted");
+    assert_eq!(design.y, vec![1.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
+}
+
+#[test]
+fn regress_registry_rows_and_receipts_are_closed_form() {
+    assert!(
+        REGISTRY
+            .iter()
+            .filter(|coverage| coverage.statistic.starts_with("regress."))
+            .all(|coverage| coverage.class == ToleranceClass::ClosedForm),
+        "every REGRESS registry row is closed_form"
+    );
+
+    let path = fixtures_root().join("model/regress_continuous.json");
+    let fixture: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("read fixture"))
+            .expect("parse fixture");
+    let ds = load_dataset(&dataset_id(&fixture));
+    let spec = spec(&fixture);
+    let output = regress::run(&ds, &spec, &ctx()).expect("regress procedure");
+    let entry = output
+        .receipt
+        .validation
+        .iter()
+        .find(|entry| entry.statistic == "regress.coef.x1")
+        .expect("coef.x1 validation entry");
+    assert_eq!(entry.tolerance_class, ToleranceClass::ClosedForm);
+    assert_eq!(entry.tolerance, ToleranceClass::ClosedForm.tolerance());
 }

@@ -9129,4 +9129,42 @@ parity/planner integration.
 
 No calculator, wasm parity, planner, fuzz, logistic, command-language or app-dialog surface was added; those
 remain their planned later tasks.
+
 Supersedes: —
+
+## 2026-12-07 — v1.2 Task 4 fix round 1 registry paths, Boolean outcomes and classes
+
+Context: review comment 7489598078 required the stacked-base conflict to be resolved, legal regression term
+spellings containing dots or brackets to validate and explain, the shared design constructor to accept the
+Boolean outcome form Task 5 consumes, and REGRESS registry metadata to use the owner-directed spec §5.3
+class. The owner decisions in `docs/conductor/notes/v1.2/task4.md` settle the interface questions: the term
+is always the final component of `regress.<stat>.<term>`; Boolean `TRUE` codes as `1.0` and `FALSE` as `0.0`;
+registry rows are `closed_form` while every corpus leaf keeps its committed per-fixture class.
+
+Decisions and implementation consequences recorded for owner review:
+
+- `origin/v1.2/task-3-regression-corpus` at `f31fdbd` was merged into this branch with a merge commit; both
+  the Task 3 schema-validation entry and the Task 4 entry in this log were kept. No rebase or fixture edit
+  was made.
+- The canonical term spelling is unchanged and unescaped. `validation::statistic_matches` treats the REGRESS
+  `<term>` wildcard as the whole non-empty remainder after `regress.<stat>.`, and `explain::path::parse`
+  navigates that remainder as one object key. This covers levels such as `1.5` and `a[1]`; it does not change
+  array parsing for non-REGRESS paths.
+- `design()` now accepts a Boolean dependent in the shared model interface and codes `TRUE` to `1.0` and
+  `FALSE` to `0.0`, exactly the owner-reviewed coding in `docs/methods/regression.md`. Text dependents remain
+  type errors; predictor and weight typing is unchanged.
+- Every REGRESS registry row is `closed_form`, so receipt validation metadata follows spec §5.3's linear
+  default. `linear_matches_r_corpus` continues to compare each case at the tolerance class committed in that
+  fixture's own `class` map: `regress_ill_conditioned` remains `iterative`, and every other REGRESS corpus
+  case remains `closed_form`. No fixture class or tolerance value changed.
+
+Files outside the Task 4 Files block, supplementing the earlier Task 4 entry:
+
+- `crates/epiora-core/src/explain/path.rs` — required so concrete coefficient-family statistic paths whose
+  final term contains a dot or bracket resolve to the result-tree key instead of being split as ordinary
+  dotted/indexed path segments.
+- `crates/epiora-core/src/validation.rs` — already enumerated in the earlier Task 4 entry; this fix extends
+  its wildcard lookup for the owner-directed final-component REGRESS term rule.
+
+Supersedes: the earlier Task 4 bullet saying REGRESS registry rows conservatively use `iterative`; the owner
+has now directed `closed_form` registry rows with per-fixture corpus classes preserved.
