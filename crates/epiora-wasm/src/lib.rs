@@ -10,7 +10,7 @@ use epiora_core::procedures::{
     freq as freq_core, means as means_core, tables as tables_core, FreqOptions, MeansOptions,
     ProcOutput, RunContext, TablesOptions,
 };
-use epiora_core::receipt::{EngineStamp, WorkingViewStamp};
+use epiora_core::receipt::{canonical_json, EngineStamp, ReceiptV5, SourceFile, WorkingViewStamp};
 use epiora_core::EngineError;
 use js_sys::{Error, Reflect};
 use serde::de::DeserializeOwned;
@@ -228,6 +228,91 @@ pub fn explain_calculator(
         .map_err(|e| js_error(&e))?;
     out.serialize(&serde_wasm_bindgen::Serializer::json_compatible())
         .map_err(|e| invalid_options(e.to_string()))
+}
+
+fn output_file_source<T: Serialize>(
+    out: &ProcOutput<T>,
+    source: Vec<SourceFile>,
+) -> Result<JsValue, JsValue> {
+    let receipt = ReceiptV5::from_receipt(out.receipt.clone(), source)
+        .ok_or_else(|| invalid_options("receipt is not a dataset-backed file-source receipt"))?;
+    serde_json::json!({
+        "result": &out.result,
+        "receipt": receipt,
+        "notes": &out.notes,
+    })
+    .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+    .map_err(|e| invalid_options(e.to_string()))
+}
+
+fn source_files(value: JsValue) -> Result<Vec<SourceFile>, JsValue> {
+    options(value)
+}
+
+/// `freq` on a file-backed dataset, converted and sealed as receipt
+/// v5 inside the engine boundary before any number crosses into JS.
+#[wasm_bindgen(js_name = freqFile)]
+pub fn freq_file(
+    handle: &DatasetHandle,
+    options_value: JsValue,
+    ctx_value: JsValue,
+    source_value: JsValue,
+) -> Result<JsValue, JsValue> {
+    let opts: FreqOptions = options(options_value)?;
+    let ctx: RunContext = options(ctx_value)?;
+    let source = source_files(source_value)?;
+    let out = freq_core(&handle.dataset, &opts, &ctx).map_err(|e| js_error(&e))?;
+    output_file_source(&out, source)
+}
+
+/// `tables` on a file-backed dataset, converted and sealed as receipt
+/// v5 inside the engine boundary before any number crosses into JS.
+#[wasm_bindgen(js_name = tablesFile)]
+pub fn tables_file(
+    handle: &DatasetHandle,
+    options_value: JsValue,
+    ctx_value: JsValue,
+    source_value: JsValue,
+) -> Result<JsValue, JsValue> {
+    let opts: TablesOptions = options(options_value)?;
+    let ctx: RunContext = options(ctx_value)?;
+    let source = source_files(source_value)?;
+    let out = tables_core(&handle.dataset, &opts, &ctx).map_err(|e| js_error(&e))?;
+    output_file_source(&out, source)
+}
+
+/// `means` on a file-backed dataset, converted and sealed as receipt
+/// v5 inside the engine boundary before any number crosses into JS.
+#[wasm_bindgen(js_name = meansFile)]
+pub fn means_file(
+    handle: &DatasetHandle,
+    options_value: JsValue,
+    ctx_value: JsValue,
+    source_value: JsValue,
+) -> Result<JsValue, JsValue> {
+    let opts: MeansOptions = options(options_value)?;
+    let ctx: RunContext = options(ctx_value)?;
+    let source = source_files(source_value)?;
+    let out = means_core(&handle.dataset, &opts, &ctx).map_err(|e| js_error(&e))?;
+    output_file_source(&out, source)
+}
+
+/// Canonical JSON of a typed receipt v5, written by the same Rust
+/// canonical writer as receipts v1–v4.
+#[wasm_bindgen(js_name = receiptV5Canonical)]
+pub fn receipt_v5_canonical(receipt_value: JsValue) -> Result<String, JsValue> {
+    let receipt: ReceiptV5 = options(receipt_value)?;
+    let value = serde_json::to_value(&receipt).map_err(|e| invalid_options(e.to_string()))?;
+    Ok(canonical_json(&value))
+}
+
+/// The Rust-canonical receipt-v5 seal of a typed receipt. Deserializing
+/// to `ReceiptV5` restores integer fields and adjacently tagged option
+/// values before the canonical writer runs.
+#[wasm_bindgen(js_name = receiptV5Sha256)]
+pub fn receipt_v5_sha256(receipt_value: JsValue) -> Result<String, JsValue> {
+    let receipt: ReceiptV5 = options(receipt_value)?;
+    Ok(receipt.sha256_hex())
 }
 
 /// The Epi Info Classic Analysis command of `procedure`

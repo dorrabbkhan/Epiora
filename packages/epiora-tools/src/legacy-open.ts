@@ -1,7 +1,7 @@
 // Legacy `.prj`/`.mdb`/`.db` opening for the tool layer. The EPTB,
 // mdb and sqlite decoding is the app's byte-for-byte implementation
-// (`legacy-eptb.ts`/`mdb.ts`); this module only resolves companions,
-// maps the project and moves the resulting snapshots into memory.
+// (`legacy-eptb.ts`/`mdb.ts`); this module resolves companions, maps
+// the project and records every contributing file–dataset edge.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -12,109 +12,110 @@ import type { DatasetEntry, Session, SourceEdge } from './session.ts';
 import { sha256Hex } from './canonical.ts';
 import { snapshotColumns } from './snapshot.ts';
 
-interface LegacyView {
-  name: string;
-  records: number;
-  hash: string;
-  key_column?: string;
-}
-interface LegacyDataset {
-  name: string;
-  records: number;
-  hash: string;
-}
+interface LegacyView { name: string; records: number; hash: string; key_column?: string }
+interface LegacyDataset { name: string; records: number; hash: string }
 interface LegacyProject {
-  name: string;
-  legacy_id: string;
-  source_format: string;
-  views: LegacyView[];
-  datasets: LegacyDataset[];
-  links: { parent: string; child: string; child_key: string; parent_key: string; kind: 'relate' | 'grid' }[];
+  name: string; legacy_id: string; source_format: string;
+  views: LegacyView[]; datasets: LegacyDataset[];
+  links: { parent: string; child: string; child_key: string; parent_key: string; kind: 'relate'|'grid' }[];
   programs: { name: string; text: string; text_sha256: string }[];
   check_code: { view: string; blocks: number; text: string }[];
   report: { kind: string; item: string; reason: string }[];
 }
 
+export interface LegacyInputFile extends NamedBytes { size: number; sha256: string; resolved?: string }
+
 const DATABASE = /\.(mdb|accdb|db)$/i;
-
-function baseName(p: string): string {
-  return p.split(/[\\/]/).pop() ?? p;
-}
-
-async function readCompanion(ctx: ToolContext, p: string): Promise<NamedBytes> {
-  const f = await readAllowed(ctx.access, p);
-  return { name: f.name, bytes: f.bytes };
-}
-
-/** The project database a `.prj` names, chosen by the same stem,
- *  project-name and connection-string rules as the app. Companion
- *  reads stay inside the access policy: a symlinked sibling escaping
- *  the allowed root is not opened. */
-async function legacyInputFiles(ctx: ToolContext, first: NamedBytes, firstPath: string): Promise<NamedBytes[]> {
-  if (!/\.prj$/i.test(first.name)) return [first];
-  const dir = path.dirname(firstPath);
-  const names = await fs.readdir(dir);
-  const out: NamedBytes[] = [first];
-  for (const name of names.filter((n) => DATABASE.test(n)).sort()) {
-    out.push(await readCompanion(ctx, path.join(dir, name)));
-  }
-  return out;
-}
-
+function baseName(p: string): string { return p.split(/[\\/]/).pop() ?? p; }
 function gridKeyColumn(fields: Array<{ name: string }>): string {
   const named = (wanted: string) => fields.find((f) => f.name.toLowerCase() === wanted.toLowerCase())?.name ?? null;
   return named('UniqueKey') ?? named('GlobalRecordId') ?? '';
 }
-
-function projectEntries(project: LegacyProject): Array<{ name: string; records: number; hash: string; keyColumn: string; snapshotIndex: number }> {
+function projectEntries(project: LegacyProject): Array<{ name:string; records:number; hash:string; keyColumn:string; snapshotIndex:number }> {
   return [
-    ...project.views.map((v, i) => ({
-      name: v.name,
-      records: v.records,
-      hash: v.hash,
-      keyColumn: v.key_column ?? '',
-      snapshotIndex: i,
-    })),
-    ...project.datasets.map((d, j) => ({
-      name: d.name,
-      records: d.records,
-      hash: d.hash,
-      keyColumn: '',
-      snapshotIndex: project.views.length + j,
-    })),
+    ...project.views.map((v,i)=>({name:v.name,records:v.records,hash:v.hash,keyColumn:v.key_column??'',snapshotIndex:i})),
+    ...project.datasets.map((d,j)=>({name:d.name,records:d.records,hash:d.hash,keyColumn:'',snapshotIndex:project.views.length+j})),
   ];
 }
-
-function addDatasets(
-  ctx: ToolContext,
-  session: Session,
-  entries: Array<{ name: string; records: number; hash: string; keyColumn: string; snapshotIndex: number }>,
-  snapshots: Uint8Array[],
-  edgeFor: (hash: string) => SourceEdge,
-  links: unknown[],
-): DatasetEntry[] {
-  const out: DatasetEntry[] = [];
-  for (const entry of entries) {
-    const snapshot = new Uint8Array(snapshots[entry.snapshotIndex]!);
-    out.push(ctx.sessions.add(session, {
-      name: entry.name,
-      version: 1,
-      snapshot,
-      sourceSnapshot: snapshot,
-      rowCount: entry.records,
-      contentHash: entry.hash,
-      sourceHash: entry.hash,
-      source: [edgeFor(entry.hash)],
-      links,
-      steps: [],
-      asOf: new Date().toISOString(),
-      viewSha256: '',
-      recipeSha256: '',
-      settings: {},
-      keyColumn: entry.keyColumn || gridKeyColumn(snapshotColumns(snapshot)),
-    }));
-  }
+function edge(file: LegacyInputFile, datasetHash: string): SourceEdge {
+  return { name: baseName(file.name), size: file.size, sha256: file.sha256, dataset_hash: datasetHash };
+}
+function sameFile(a: Omit<SourceEdge,'dataset_hash'>, b: Omit<SourceEdge,'dataset_hash'>): boolean {
+  return a.name===b.name && a.size===b.size && a.sha256===b.sha256;
+}
+function pushEdge(edges: SourceEdge[], e: SourceEdge): void {
+  if (!edges.some((x)=>sameFile(x,e)&&x.dataset_hash===e.dataset_hash)) edges.push(e);
+}
+function edgeOrder(input: LegacyInputFile, data: LegacyInputFile, hashes: string[]): SourceEdge[] {
+  const out: SourceEdge[] = [];
+  for (const h of hashes) pushEdge(out, edge(input,h));
+  for (const h of hashes) pushEdge(out, edge(data,h));
   return out;
+}
+
+async function readCompanion(ctx: ToolContext, p: string): Promise<LegacyInputFile> {
+  const f = await readAllowed(ctx.access,p);
+  return { name:f.name, bytes:f.bytes, size:f.size, sha256:f.sha256, resolved:f.resolved };
+}
+
+/** Read the database siblings a `.prj` can name. They stay inside the
+ *  access policy; a symlinked sibling escaping the allowed root is not opened. */
+async function legacyInputFiles(ctx: ToolContext, first: LegacyInputFile): Promise<LegacyInputFile[]> {
+  if (!/\.prj$/i.test(first.name) || first.resolved===undefined) return [first];
+  const dir = path.dirname(first.resolved);
+  const names = await fs.readdir(dir);
+  const out: LegacyInputFile[] = [first];
+  for (const name of names.filter((n)=>DATABASE.test(n)).sort()) out.push(await readCompanion(ctx,path.join(dir,name)));
+  return out;
+}
+
+/** Map already-supplied legacy files into dataset entries and ordered
+ *  receipt-v5 source edges. Reproduce uses this path directly; normal
+ *  `open_file` reaches it after companion discovery. */
+export async function openLegacyFiles(
+  ctx: ToolContext,
+  files: LegacyInputFile[],
+  session: Session,
+): Promise<{ datasets: DatasetEntry[]; source: SourceEdge[]; importReport: Record<string, unknown> }> {
+  const choice = dataFileChoice(files);
+  const chosen = choice.file;
+  const data = files.find((f)=>f.name===chosen.name && f.bytes===chosen.bytes) ?? files[0]!;
+  const input = files.find((f)=>/\.prj$/i.test(f.name)) ?? files[0]!;
+  const leg = ctx.engines.legacy;
+  const h = leg.legacyNew();
+  try {
+    const format = await pushFile(leg,h,data.name,data.bytes);
+    let mapped: { project: LegacyProject; snapshots: Uint8Array[] };
+    let plain = false;
+    try {
+      mapped = leg.legacyMap(h,data.name,format) as { project: LegacyProject; snapshots: Uint8Array[] };
+    } catch (e) {
+      if ((e as {code?:string}).code !== 'legacy_layout_unknown') throw e;
+      const names = (leg.legacyTables(h) as string[]).filter((t)=>{ const x=t.toLowerCase(); return !x.startsWith('meta')&&!x.startsWith('sqlite_'); });
+      const plainMapped = leg.legacyPlainTables(h,names) as { datasets:Array<{name:string;records:number;hash:string}>; snapshots:Uint8Array[] };
+      mapped = { project:{name:data.name.replace(/\.[^.]+$/,''),legacy_id:'',source_format:'plain',views:[],datasets:plainMapped.datasets,links:[],programs:[],check_code:[],report:[]}, snapshots:plainMapped.snapshots };
+      plain = true;
+    }
+    const entries = projectEntries(mapped.project);
+    const hashes = entries.map((e)=>e.hash);
+    const source = edgeOrder(input,data,hashes);
+    const datasets: DatasetEntry[] = [];
+    for (const entry of entries) {
+      const snapshot = new Uint8Array(mapped.snapshots[entry.snapshotIndex]!);
+      const own = edgeOrder(input,data,[entry.hash]);
+      datasets.push(ctx.sessions.add(session,{
+        name:entry.name,version:1,snapshot,sourceSnapshot:snapshot,rowCount:entry.records,
+        contentHash:entry.hash,sourceHash:entry.hash,source:own,links:mapped.project.links,steps:[],
+        asOf:new Date().toISOString(),viewSha256:'',recipeSha256:'',settings:{},
+        keyColumn:entry.keyColumn||gridKeyColumn(snapshotColumns(snapshot)),
+      }));
+    }
+    return { datasets, source, importReport:{
+      kind:plain?'legacy_plain_tables':'legacy_project',project:mapped.project.name,source_format:mapped.project.source_format,
+      report:mapped.project.report,programs:mapped.project.programs.length,
+      check_code_blocks:mapped.project.check_code.reduce((n,c)=>n+c.blocks,0),
+    }};
+  } finally { h.free(); }
 }
 
 export async function openLegacyFile(
@@ -122,61 +123,7 @@ export async function openLegacyFile(
   first: NamedBytes & { resolved?: string },
   session: Session,
 ): Promise<{ datasets: DatasetEntry[]; source: SourceEdge[]; importReport: Record<string, unknown> }> {
-  const files = first.resolved === undefined ? [first] : await legacyInputFiles(ctx, first, first.resolved);
-  const choice = dataFileChoice(files);
-  const data = choice.file;
-  const leg = ctx.engines.legacy;
-  const h = leg.legacyNew();
-  try {
-    const format = await pushFile(leg, h, data.name, data.bytes);
-    let mapped: { project: LegacyProject; snapshots: Uint8Array[] };
-    let plain = false;
-    try {
-      mapped = leg.legacyMap(h, data.name, format) as { project: LegacyProject; snapshots: Uint8Array[] };
-    } catch (e) {
-      if ((e as { code?: string }).code !== 'legacy_layout_unknown') throw e;
-      const names = (leg.legacyTables(h) as string[]).filter((t) => {
-        const lower = t.toLowerCase();
-        return !lower.startsWith('meta') && !lower.startsWith('sqlite_');
-      });
-      const plainMapped = leg.legacyPlainTables(h, names) as {
-        datasets: Array<{ name: string; records: number; hash: string }>;
-        snapshots: Uint8Array[];
-      };
-      mapped = {
-        project: {
-          name: data.name.replace(/\.[^.]+$/, ''),
-          legacy_id: '',
-          source_format: 'plain',
-          views: [],
-          datasets: plainMapped.datasets,
-          links: [],
-          programs: [],
-          check_code: [],
-          report: [],
-        },
-        snapshots: plainMapped.snapshots,
-      };
-      plain = true;
-    }
-    const size = data.bytes.length;
-    const fileSha = sha256Hex(data.bytes);
-    const edgeFor = (hash: string): SourceEdge => ({ name: baseName(data.name), size, sha256: fileSha, dataset_hash: hash });
-    const entries = projectEntries(mapped.project);
-    const datasets = addDatasets(ctx, session, entries, mapped.snapshots, edgeFor, mapped.project.links);
-    return {
-      datasets,
-      source: datasets.map((d) => edgeFor(d.contentHash)),
-      importReport: {
-        kind: plain ? 'legacy_plain_tables' : 'legacy_project',
-        project: mapped.project.name,
-        source_format: mapped.project.source_format,
-        report: mapped.project.report,
-        programs: mapped.project.programs.length,
-        check_code_blocks: mapped.project.check_code.reduce((n, c) => n + c.blocks, 0),
-      },
-    };
-  } finally {
-    h.free();
-  }
+  const bytes = first.bytes;
+  const input: LegacyInputFile = { name:first.name, bytes, size:bytes.length, sha256:sha256Hex(bytes), ...(first.resolved!==undefined?{resolved:first.resolved}:{}) };
+  return openLegacyFiles(ctx,await legacyInputFiles(ctx,input),session);
 }

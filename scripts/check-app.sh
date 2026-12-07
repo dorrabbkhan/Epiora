@@ -79,10 +79,12 @@ step "Vitest (store-opfs browser suite: chromium, firefox, webkit)"
 npx vitest run --project store-opfs
 
 step "licence check"
-# --excludePackages: the app package itself is not a dependency.
+# --excludePackages: the app itself and the first-party workspace
+# package are not third-party dependencies; the AGPL policy itself is
+# unchanged for every third-party package.
 npx license-checker-rseidelsohn --production \
   --onlyAllow "MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;Unlicense;CC0-1.0;BlueOak-1.0.0" \
-  --excludePackages 'epiora-app@1.1.0' \
+  --excludePackages 'epiora-app@1.1.0;@epiora-placeholder/explain@1.2.0' \
   --summary
 
 [ "$mode" = quick ] && exit 0

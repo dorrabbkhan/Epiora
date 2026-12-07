@@ -27,9 +27,3 @@ export function canonicalJson(v: unknown): string {
 export function sha256Hex(bytes: Uint8Array | string): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
-
-export function receiptSha256(receipt: Record<string, unknown>): string {
-  const copy = { ...receipt };
-  delete copy.receipt_sha256;
-  return sha256Hex(canonicalJson(copy));
-}

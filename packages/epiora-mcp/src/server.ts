@@ -7,9 +7,9 @@ import type { ToolContext } from '@epiora-placeholder/tools';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from './args.ts';
 
-export function createServer(opts:{allow:string[];allowRows:boolean}): Server {
+export function createServer(opts:{allow:string[];allowRows:boolean;sessions?:SessionStore}): Server {
   const server = new Server({name:'epiora-mcp',version:'1.2.0'},{capabilities:{tools:{}}});
-  const ctx: ToolContext = {engines:engines(),sessions:new SessionStore(),access:new AccessPolicy(opts.allow),allowRows:opts.allowRows};
+  const ctx: ToolContext = {engines:engines(),sessions:opts.sessions??new SessionStore(),access:new AccessPolicy(opts.allow),allowRows:opts.allowRows};
   const tools=allTools();
   server.setRequestHandler(ListToolsRequestSchema, async () => ({tools:tools.map((t)=>({name:t.name,description:t.description,inputSchema:t.input,outputSchema:t.output}))}));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {

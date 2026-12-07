@@ -5,7 +5,7 @@
 
 import { defineTool, type Tool, type ToolContext } from '../define.ts';
 import { metadataEnvelope, envelope, type Envelope } from '../envelope.ts';
-import { inputSchema, outputSchema } from '../schema.ts';
+import { inputSchema, outputSchema, toolDescription, toolExpose } from '../schema.ts';
 import { explainFor, runProcedure, replayDataset } from '../analysis.ts';
 import { gridPage } from '../snapshot.ts';
 import { isRowLevelResult } from '../rows.ts';
@@ -154,10 +154,10 @@ function carriedAcrossRead(steps: string[]): string[] {
 export function commandsTool(): Tool {
   return defineTool({
     name: 'run_commands',
-    description: 'Run Epi Info commands on an open dataset through the validated interpreter; unsupported commands are listed, never skipped silently.',
+    description: toolDescription('run_commands'),
     input: inputSchema('run_commands'),
     output: outputSchema('run_commands'),
-    expose: ['local', 'cli'],
+    expose: toolExpose('run_commands'),
     handler: async (input: any, ctx) => {
       const session = ctx.sessions.get(input.session_id);
       let current = ctx.sessions.dataset(input.session_id, input.dataset_id);
@@ -256,11 +256,11 @@ export function commandsTool(): Tool {
           }
           try {
             if (current.steps.length > 0 && current.viewSha256 === '') await replayCurrent(ctx, session, current);
-            const { out, receipt } = runProcedure(ctx.engines, current, mapped.name, mapped.options);
+            const { out, receipt, rScript } = runProcedure(ctx.engines, current, mapped.name, mapped.options);
             if ((mapped.name === 'freq' || mapped.name === 'tables') && !ctx.allowRows && isRowLevelResult(mapped.name, out.result)) {
               results.push({ line, command, status: 'rows_not_allowed', error: rowsError() });
             } else {
-              const env = envelope(out.result, receipt, explainFor(ctx.engines, current, mapped.name, mapped.options, receipt), out.notes ?? []);
+              const env = envelope(out.result, receipt, explainFor(ctx.engines, current, mapped.name, mapped.options, receipt), out.notes ?? [], rScript);
               results.push({ line, command, status: 'ok', output: env });
             }
           } catch (e) {

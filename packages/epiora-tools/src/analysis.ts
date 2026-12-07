@@ -1,4 +1,3 @@
-import { receiptV5 } from './receipt.ts';
 import { validationLinks } from './envelope.ts';
 import { renderExplanation } from './explain-render.ts';
 import type { DatasetEntry } from './session.ts';
@@ -21,13 +20,18 @@ export async function materialize(eng: Engines, d: DatasetEntry): Promise<Uint8A
   if (d.steps.length && d.recipeSha256 === '') await replayDataset(eng, d);
   return d.steps.length ? d.snapshot : d.sourceSnapshot;
 }
-export function runProcedure(eng: Engines, d: DatasetEntry, procedure: 'freq'|'tables'|'means', options: unknown, timestamp = new Date().toISOString()): { out: any; receipt: unknown } {
+export function runProcedure(eng: Engines, d: DatasetEntry, procedure: 'freq'|'tables'|'means', options: unknown, timestamp = new Date().toISOString()): { out: any; receipt: unknown; rScript?: string } {
   const bytes = d.steps.length ? d.snapshot : d.sourceSnapshot;
   const handle = eng.core.datasetFromSnapshot(d.datasetId, d.version, bytes);
   try {
-    const ctx = { timestamp, project: null, working_view: workingStamp(d) };
-    const out = eng.core[procedure](handle, options, ctx);
-    return { out, receipt: receiptV5(out.receipt, [...d.source, ...(d.linkedSources ?? [])]) };
+    const stamp = workingStamp(d);
+    const ctx = { timestamp, project: null, working_view: stamp };
+    const source = [...d.source, ...(d.linkedSources ?? [])];
+    const exportName = { freq: 'freqFile', tables: 'tablesFile', means: 'meansFile' }[procedure];
+    const out = eng.core[exportName](handle, options, ctx, source);
+    const receipt = out.receipt;
+    const rScript = eng.core.exportR(d.datasetId, d.version, bytes, stamp, procedure, options, receipt.receipt_sha256).script;
+    return { out, receipt, rScript };
   } finally { handle.free(); }
 }
 export function explainFor(eng: Engines, d: DatasetEntry, procedure: string, options: unknown, receipt: unknown): string {

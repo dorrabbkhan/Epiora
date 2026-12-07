@@ -19,3 +19,6 @@ export function outputSchema(name: string): Record<string, unknown> {
 export function schemaComment(name: string): { expose?: string[]; errors?: unknown } {
   return JSON.parse(String(schema(name).$comment)) as { expose?: string[]; errors?: unknown };
 }
+
+export function toolDescription(name: string): string { return String(schema(name).description ?? ''); }
+export function toolExpose(name: string): Array<'local'|'cli'|'hosted'> { return (schemaComment(name).expose ?? []) as Array<'local'|'cli'|'hosted'>; }

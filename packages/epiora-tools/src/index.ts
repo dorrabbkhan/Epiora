@@ -5,7 +5,7 @@ export { AccessPolicy } from './access.ts';
 export { SessionStore } from './session.ts';
 export { engines } from './engines.ts';
 export { ToolError } from './errors.ts';
-export { canonicalJson, sha256Hex, receiptSha256 } from './canonical.ts';
+export { canonicalJson, sha256Hex } from './canonical.ts';
 import type { Tool } from './define.ts';
 import { calculatorTools } from './tools/calculators.ts';
 import { datasetTools } from './tools/datasets.ts';

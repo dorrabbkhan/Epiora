@@ -68,10 +68,20 @@ function secsToIso(secs: bigint): string {
  *  spec §4.3); the bytes were already verified against the stored
  *  hash by `loadEntry`. Format 2 adds a meta block per column and a
  *  trailing label-set section decoded for the labels/codes toggle. */
+type LabelValue =
+  | { type: 'integer'; value: number }
+  | { type: 'real'; value: number }
+  | { type: 'text'; value: string }
+  | { type: 'boolean'; value: boolean }
+  | { type: 'date'; value: number }
+  | { type: 'time'; value: number }
+  | { type: 'date_time'; value: number };
+
 function scan(bytes: Uint8Array): {
   rowCount: number;
   columns: ColumnSlice[];
   labelSets: Record<string, Record<string, string>>;
+  labelValues: Record<string, Array<[LabelValue, string]>>;
 } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const magic = utf8.decode(bytes.subarray(0, 4));
@@ -131,6 +141,7 @@ function scan(bytes: Uint8Array): {
     columns.push(info);
   }
   const labelSets: Record<string, Record<string, string>> = {};
+  const labelValues: Record<string, Array<[LabelValue, string]>> = {};
   if (format === 2 && pos < bytes.length) {
     const setCount = view.getUint32(pos, true);
     pos += 4;
@@ -142,18 +153,22 @@ function scan(bytes: Uint8Array): {
       const entryCount = view.getUint32(pos, true);
       pos += 4;
       const entries: Record<string, string> = {};
+      const typedEntries: Array<[LabelValue, string]> = [];
       for (let entry = 0; entry < entryCount; entry++) {
         const decoded = readLabelValue(bytes, view, pos);
         pos = decoded.pos;
         const labelLen = view.getUint32(pos, true);
         pos += 4;
-        entries[decoded.key] = utf8.decode(bytes.subarray(pos, pos + labelLen));
+        const label = utf8.decode(bytes.subarray(pos, pos + labelLen));
+        entries[decoded.key] = label;
+        typedEntries.push([decoded.value, label]);
         pos += labelLen;
       }
       labelSets[id] = entries;
+      labelValues[id] = typedEntries;
     }
   }
-  return { rowCount, columns, labelSets };
+  return { rowCount, columns, labelSets, labelValues };
 }
 
 /** Reads one canonical `Value` in a label-set entry and formats its
@@ -162,29 +177,41 @@ function readLabelValue(
   bytes: Uint8Array,
   view: DataView,
   start: number,
-): { key: string; pos: number } {
+): { key: string; value: LabelValue; pos: number } {
   let pos = start;
   const tag = view.getUint8(pos);
   pos += 1;
   switch (tag) {
-    case 1:
-      return { key: view.getBigInt64(pos, true).toString(), pos: pos + 8 };
-    case 2:
-      return { key: String(view.getFloat64(pos, true)), pos: pos + 8 };
+    case 1: {
+      const n = view.getBigInt64(pos, true);
+      return { key: n.toString(), value: { type: 'integer', value: Number(n) }, pos: pos + 8 };
+    }
+    case 2: {
+      const n = view.getFloat64(pos, true);
+      return { key: String(n), value: { type: 'real', value: n }, pos: pos + 8 };
+    }
     case 3: {
       const len = view.getUint32(pos, true);
       pos += 4;
       const key = utf8.decode(bytes.subarray(pos, pos + len));
-      return { key, pos: pos + len };
+      return { key, value: { type: 'text', value: key }, pos: pos + len };
     }
-    case 4:
-      return { key: view.getUint8(pos) === 1 ? 'true' : 'false', pos: pos + 1 };
-    case 5:
-      return { key: daysToIso(view.getInt32(pos, true)), pos: pos + 4 };
-    case 6:
-      return { key: secsToClock(view.getInt32(pos, true)), pos: pos + 4 };
-    case 7:
-      return { key: secsToIso(view.getBigInt64(pos, true)), pos: pos + 8 };
+    case 4: {
+      const b = view.getUint8(pos) === 1;
+      return { key: b ? 'true' : 'false', value: { type: 'boolean', value: b }, pos: pos + 1 };
+    }
+    case 5: {
+      const n = view.getInt32(pos, true);
+      return { key: daysToIso(n), value: { type: 'date', value: n }, pos: pos + 4 };
+    }
+    case 6: {
+      const n = view.getInt32(pos, true);
+      return { key: secsToClock(n), value: { type: 'time', value: n }, pos: pos + 4 };
+    }
+    case 7: {
+      const n = view.getBigInt64(pos, true);
+      return { key: secsToIso(n), value: { type: 'date_time', value: Number(n) }, pos: pos + 8 };
+    }
     default:
       throw rpc('snapshot_unavailable', `label-set value has unknown type tag ${tag}`);
   }
@@ -272,4 +299,19 @@ function popcount(b: number): number {
     x >>= 1;
   }
   return n;
+}
+
+
+/** The `describe_dataset` field shape: snake_case legacy metadata and
+ *  adjacently typed value-label pairs, never row values. */
+export function snapshotFields(bytes: Uint8Array): Array<Record<string, unknown>> {
+  const scanned = scan(bytes);
+  return scanned.columns.map(({ name, type, prompt, legacyType, legacyName, labelSet }) => ({
+    name,
+    type,
+    ...(prompt !== undefined ? { prompt } : {}),
+    ...(legacyType !== undefined ? { legacy_type: legacyType } : {}),
+    ...(legacyName !== undefined ? { legacy_name: legacyName } : {}),
+    ...(labelSet !== undefined ? { value_labels: scanned.labelValues[labelSet] ?? [] } : {}),
+  }));
 }

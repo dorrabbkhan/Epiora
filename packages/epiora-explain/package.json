@@ -1,7 +1,10 @@
 {
   "name": "@epiora-placeholder/explain",
   "version": "1.2.0",
-  "license": "AGPL-3.0-only",
+  "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "license": "AGPL-3.0-only"
 }

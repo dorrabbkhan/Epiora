@@ -124,6 +124,10 @@ jobs:
             scripts/wasm-build.sh release "$crate"
             scripts/wasm-build.sh node-release "$crate"
           done
+          # app/src/explain/guard.test.ts and app/src/calc/guide.test.ts
+          # drive the corpus through the Node parity build, exactly as
+          # scripts/check-app.sh does.
+          scripts/wasm-build.sh parity epiora-wasm
 
       - name: Install package dependencies
         run: npm ci
@@ -131,6 +135,18 @@ jobs:
 
       - name: Install app dependencies
         run: npm ci
+        working-directory: app
+
+      # Same browser set as the app workflow's Vitest store-opfs lane.
+      # System dependency installation is Linux-only; macOS and Windows
+      # runners already carry the system libraries Playwright needs.
+      - name: Install Playwright browsers
+        run: |
+          if [ "${{ runner.os }}" = Linux ]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            npx playwright install chromium firefox webkit
+          fi
         working-directory: app
 
       - name: Package tests
