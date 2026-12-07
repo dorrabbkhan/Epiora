@@ -243,3 +243,57 @@ fn time_values_with_iso_zone_and_fraction_parse() {
         "2 non-missing values did not fit the target type"
     );
 }
+
+#[test]
+fn datetime_values_reject_malformed_iso_zone() {
+    let form = xlsform::parse(&xlsx(&[
+        (
+            "survey",
+            sheet(&[&["type", "name", "label"], &["datetime", "start", "Start"]]),
+        ),
+        ("settings", sheet(&[&["form_id"], &["main"]])),
+    ]))
+    .expect("datetime xlsform parses");
+    let csv = concat!(
+        "_uuid,start\n",
+        "u1,2024-01-02T01:02:03Z\n",
+        "u2,2024-01-02T01:02:03+03:00\n",
+        "u3,2024-01-02T01:02:03-0300\n",
+        "u4,2024-01-02T01:02:03+03\n",
+        "u5,2024-01-02T01:02:03+25:00\n",
+        "u6,2024-01-02T01:02:03+03:\n",
+        "u7,2024-01-02T01:02:03+junk\n",
+    );
+
+    let import = records::map(
+        &form,
+        RecordSource::KoboCsv {
+            name: "datetime_export.csv".to_string(),
+            bytes: csv.as_bytes().to_vec(),
+        },
+    )
+    .expect("datetime export maps");
+    assert_eq!(
+        datetime_column(dataset(&import, "main"), "start"),
+        vec![
+            Some(1_704_157_323),
+            Some(1_704_157_323),
+            Some(1_704_157_323),
+            Some(1_704_157_323),
+            None,
+            None,
+            None,
+        ]
+    );
+    let coercion = import
+        .report
+        .entries
+        .iter()
+        .find(|entry| entry.kind == ReportKind::CoercedValues && entry.item == "start")
+        .expect("malformed zones are reported as coerced values");
+    assert_eq!(coercion.dataset, "main");
+    assert_eq!(
+        coercion.message,
+        "3 non-missing values did not fit the target type"
+    );
+}

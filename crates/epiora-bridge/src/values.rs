@@ -271,12 +271,6 @@ fn parse_iso_datetime(s: &str) -> Option<i64> {
     let mut pieces = s.split(['T', ' ']);
     let date = pieces.next()?;
     let time = pieces.next().unwrap_or("00:00:00");
-    let time = time.strip_suffix('Z').unwrap_or(time);
-    let time = match (time.find('+'), time.rfind('-')) {
-        (Some(pos), _) => time.get(..pos).unwrap_or(time),
-        (_, Some(pos)) if pos > 2 => time.get(..pos).unwrap_or(time),
-        _ => time,
-    };
     let days = parse_iso_date(date)?;
     let secs = parse_time(time)?;
     Some(i64::from(days) * 86_400 + i64::from(secs))

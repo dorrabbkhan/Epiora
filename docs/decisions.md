@@ -8577,8 +8577,9 @@ root and child shapes so the non-repeating values are not dropped. Unsupported q
 fields with their source type in metadata, and unmapped source columns are reported rather than dropped.
 XLSForm/ODK time-of-day values with a trailing `Z` or numeric ISO zone (`±HH`, `±HHMM` or `±HH:MM`) are
 validated but the zone is not applied: the stored Time is the wall-clock time as written. Fractional seconds
-are accepted and truncated to whole seconds, matching this crate's DateTime parsing. Malformed zones remain
-invalid source values, so they coerce to missing and are counted in `ImportReport`.
+are accepted and truncated to whole seconds, matching this crate's DateTime parsing. DateTime zone suffixes
+use the same explicit validation. Malformed zones remain invalid source values, so they coerce to missing and
+are counted in `ImportReport`.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/engine.yml`
@@ -8586,6 +8587,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `.github/workflows/legacy.yml`
 - `Cargo.lock`
 - `Cargo.toml`
+- `app/src-tauri/Cargo.lock`
 - `app/src/ui/error-strings.ts`
 - `app/src/worker/errors.ts`
 - `crates/epiora-bridge-wasm/Cargo.toml`
@@ -8640,7 +8642,11 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 
 Files outside the Task 15 Files block modified by full path:
 - `Cargo.lock` — the workspace lockfile changes because the two new workspace crates and their dependencies
-  are members.
+  are members. Fix round 6 additionally updates `serde_json` 1.0.154 → 1.0.157 for RUSTSEC-2026-0649
+  and RUSTSEC-2026-0650.
+- `app/src-tauri/Cargo.lock` — fix round 6 applies the same `serde_json` 1.0.154 → 1.0.157 advisory update
+  in the desktop workspace. `cargo update -p serde_json` also repoints `cssparser-macros` at the already
+  locked `syn` 2.0.119; no additional package enters the lockfile.
 - `docs/decisions.md` — this required decision and file-accounting entry.
 - `app/src/worker/errors.ts` — fix round 1 adds the `xlsform_invalid` and
   `redcap_dictionary_invalid` engine codes introduced in `crates/epiora-core/src/error.rs` to the
