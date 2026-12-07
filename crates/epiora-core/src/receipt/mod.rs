@@ -5,8 +5,10 @@
 //! SHA-256 over the canonical JSON.
 
 mod canonical;
+mod v5;
 
 pub use canonical::canonical_json;
+pub use v5::{ReceiptV5, SourceFile, RECEIPT_VERSION_FILE_SOURCE};
 
 use crate::validation::ToleranceClass;
 use serde::{Deserialize, Serialize};
@@ -108,7 +110,8 @@ impl EngineStamp {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ValidationEntry {
     /// Family-prefixed statistic id, e.g.
-    /// `two_by_two.odds_ratio.ci_95_fisher_exact.lower`.
+    /// `two_by_two.odds_ratio.ci_95_fisher_exact.lower`. The v1.2
+    /// tool envelope's validation-link map is keyed by this string.
     pub statistic: String,
     /// Corpus fixture ids covering it.
     pub fixtures: Vec<String>,
@@ -126,17 +129,17 @@ pub struct Receipt {
     pub receipt_version: u64,
     /// The project the run belongs to; omitted for project-less runs
     /// (corpus, parity, goldens), which stay exact receipt v1.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<ProjectStamp>,
     /// The input dataset stamp; omitted for calculator runs (v3).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dataset: Option<DatasetStamp>,
     /// The calculator stamp; present only on v3 receipts.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calculator: Option<CalculatorStamp>,
     /// The working-view stamp; present only on v4 receipts (v1.1 spec
     /// §5.2).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_view: Option<WorkingViewStamp>,
     /// `"freq"` or `"tables"`.
     pub procedure: String,

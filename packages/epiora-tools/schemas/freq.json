@@ -1,0 +1,499 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "freq",
+  "description": "Run FREQ on the working view of a session dataset and return the engine result unchanged with a v5 file-source receipt. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"session_unknown\",\"rows_not_allowed\"],\"engine\":[\"unknown_variable\"]}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
+    },
+    "estimate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "undefined": {
+              "enum": [
+                "zero_cell",
+                "zero_margin",
+                "empty_table",
+                "not_bracketed",
+                "no_convergence",
+                "unbounded",
+                "too_few",
+                "zero_variance",
+                "out_of_range",
+                "too_large",
+                "infinite_sample_size",
+                "zero_expected"
+              ]
+            }
+          },
+          "required": [
+            "undefined"
+          ]
+        }
+      ]
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lower": {
+          "$ref": "#/definitions/estimate"
+        },
+        "upper": {
+          "$ref": "#/definitions/estimate"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ]
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "stratify_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "include_missing": {
+          "type": "boolean",
+          "default": false
+        },
+        "ci_method": {
+          "enum": [
+            "clopper_pearson",
+            "wilson"
+          ],
+          "default": "clopper_pearson"
+        }
+      },
+      "required": [
+        "session_id",
+        "dataset_id",
+        "variables"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "variable": {
+                "type": "string"
+              },
+              "stratum": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "value_labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ci_method": {
+                "enum": [
+                  "clopper_pearson",
+                  "wilson"
+                ]
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "missing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "percent": {
+                      "$ref": "#/definitions/estimate"
+                    },
+                    "cumulative_percent": {
+                      "$ref": "#/definitions/estimate"
+                    },
+                    "ci_95_clopper_pearson": {
+                      "$ref": "#/definitions/ci"
+                    },
+                    "ci_95_wilson": {
+                      "$ref": "#/definitions/ci"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "percent",
+                    "cumulative_percent",
+                    "ci_95_clopper_pearson",
+                    "ci_95_wilson"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "variable",
+              "labels",
+              "ci_method",
+              "total",
+              "missing",
+              "categories"
+            ]
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "tables",
+        "exclusions"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/definitions/receipt_v5"
+        },
+        "validation": {
+          "$ref": "#/definitions/validation_links"
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    },
+    "source_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dataset_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "sha256",
+        "dataset_hash"
+      ]
+    },
+    "project_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "dataset_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ]
+    },
+    "working_view_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "recipe_text": {
+          "type": "string"
+        },
+        "recipe_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "source",
+        "recipe_text",
+        "recipe_sha256",
+        "view_sha256"
+      ]
+    },
+    "engine_stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_sha": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "git_sha"
+      ]
+    },
+    "validation_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statistic": {
+          "type": "string"
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tolerance_class": {
+          "enum": [
+            "closed_form",
+            "iterative"
+          ]
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "statistic",
+        "fixtures",
+        "tolerance_class",
+        "tolerance"
+      ]
+    },
+    "receipt_v5": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receipt_version": {
+          "const": 5
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/project_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset": {
+          "$ref": "#/definitions/dataset_stamp"
+        },
+        "working_view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/working_view_stamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "procedure": {
+          "type": "string"
+        },
+        "options": {},
+        "engine": {
+          "$ref": "#/definitions/engine_stamp"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/validation_entry"
+          }
+        },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/source_file"
+          }
+        }
+      },
+      "required": [
+        "receipt_version",
+        "dataset",
+        "procedure",
+        "options",
+        "engine",
+        "validation",
+        "exclusions",
+        "timestamp",
+        "source",
+        "receipt_sha256"
+      ]
+    }
+  }
+}

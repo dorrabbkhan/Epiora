@@ -1,0 +1,396 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "describe_calculator",
+  "description": "Describe one calculator: inputs, assumptions, methods, outputs and references. When answering, quote numbers only from the envelope's `result` field.",
+  "$comment": "{\"expose\":[\"local\",\"cli\",\"hosted\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[],\"engine\":[\"calc_unknown\"]}}",
+  "allOf": [
+    {
+      "$ref": "#/definitions/input"
+    }
+  ],
+  "definitions": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "statistics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "suggests": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "statistics",
+        "values"
+      ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "counts",
+            "person_time",
+            "continuous",
+            "sample_size",
+            "power",
+            "other"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/definitions/input_kind"
+              },
+              "default": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/default_value"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "default",
+              "unit"
+            ]
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "members"
+            ]
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "statistic": {
+                "type": "string"
+              },
+              "class": {
+                "enum": [
+                  "closed_form",
+                  "iterative"
+                ]
+              },
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "statistic",
+              "class",
+              "method"
+            ]
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "family",
+        "title",
+        "inputs",
+        "groups",
+        "outputs",
+        "assumptions",
+        "references"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "#/definitions/result"
+        },
+        "explain": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "null"
+        },
+        "validation": {
+          "type": "null"
+        },
+        "r_script": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/note"
+          }
+        }
+      },
+      "required": [
+        "result",
+        "explain",
+        "receipt",
+        "validation",
+        "notes"
+      ]
+    },
+    "input_kind": {
+      "oneOf": [
+        {
+          "const": "count"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "integer": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "min": {
+                  "type": "integer"
+                },
+                "max": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ]
+            }
+          },
+          "required": [
+            "integer"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "real": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ]
+            }
+          },
+          "required": [
+            "real"
+          ]
+        },
+        {
+          "const": "proportion"
+        },
+        {
+          "const": "percent"
+        },
+        {
+          "const": "conf_level"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "options"
+              ]
+            }
+          },
+          "required": [
+            "choice"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "table": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "cols": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "min_rows": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "max_rows": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cell": {
+                  "enum": [
+                    "count",
+                    "real"
+                  ]
+                },
+                "strata": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "cols",
+                "min_rows",
+                "max_rows",
+                "cell",
+                "strata"
+              ]
+            }
+          },
+          "required": [
+            "table"
+          ]
+        }
+      ]
+    },
+    "default_value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "number": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "number"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "choice"
+          ]
+        },
+        {
+          "const": "omit"
+        }
+      ]
+    }
+  }
+}

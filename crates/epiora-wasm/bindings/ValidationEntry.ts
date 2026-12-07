@@ -8,7 +8,8 @@ import type { ToleranceClass } from "./ToleranceClass";
 export type ValidationEntry = { 
 /**
  * Family-prefixed statistic id, e.g.
- * `two_by_two.odds_ratio.ci_95_fisher_exact.lower`.
+ * `two_by_two.odds_ratio.ci_95_fisher_exact.lower`. The v1.2
+ * tool envelope's validation-link map is keyed by this string.
  */
 statistic: string, 
 /**
