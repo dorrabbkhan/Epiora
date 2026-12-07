@@ -9012,6 +9012,27 @@ Supersedes: the “No non-convergence case is invented” sentence in the immedi
 that sentence described the original corpus search, while fix round 1 found and committed the honest
 deterministic case above.
 
+## 2026-12-07 — v1.2 Task 3 fix round 2 model-fixture schema validation
+
+Context: review comment 7487968748 required the new REGRESS/LOGISTIC model corpus to be wired into the
+fixture schema gate. The carried-over fixture rule is that `.github/workflows/fixtures.yml` regenerates the
+corpus, validates every fixture family against its schema, and fails on drift; `fixtures/model/*.json` is a
+fixture family introduced by this task and therefore cannot be exempt from that gate.
+
+Decision recorded for owner review: the fixtures workflow validates every direct `fixtures/model/*.json`
+file against `fixtures/schema/model.schema.json` with the same lockfile-pinned AJV validator and failure
+aggregation used for the other fixture families. An absent model-fixture family or any schema-validation
+failure sets the validation step's failure flag and fails the job. No fixture, schema rule, tolerance class
+or numeric oracle value changed.
+
+Files outside the Task 3 Files block, supplementing the earlier entries:
+
+- `.github/workflows/fixtures.yml` — required by the carried-over rule that the fixtures workflow validates
+  every fixture family; the original Task 3 Files block did not anticipate the workflow needing a new
+  validation branch for the new `fixtures/model/` family.
+
+Supersedes: —
+
 ## 2026-12-07 — v1.2 Task 4 design matrix and linear regression
 
 Context: v1.2 Task 4 implements REGRESS linear regression on top of Task 3's committed regression corpus,
@@ -9108,5 +9129,4 @@ parity/planner integration.
 
 No calculator, wasm parity, planner, fuzz, logistic, command-language or app-dialog surface was added; those
 remain their planned later tasks.
-
 Supersedes: —
