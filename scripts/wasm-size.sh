@@ -7,13 +7,15 @@
 #
 # scripts/wasm-size.sh report [root] — prints (never gates) the gzip -9
 # sizes of the lazily-loaded modules: epiora-legacy-wasm,
-# epiora-lang-wasm and the mdb module. Missing builds are reported,
-# not fatal (v1.1 Task 13).
+# epiora-lang-wasm, epiora-bridge-wasm and the mdb module. Missing
+# builds are reported, not fatal (v1.1 Task 13).
 #
 # scripts/wasm-size.sh gate [root] — prints the same sizes and exits 1
 # when a module is missing or exceeds its owner-picked v1.1 Task 19
 # budget (PR #131): epiora-legacy-wasm 149,340 bytes,
 # epiora-lang-wasm 257,988 bytes, mdb 51,487 bytes after gzip -9.
+# epiora-bridge-wasm is report-only until the owner picks its budget
+# at v1.2 Task 18 (a zero limit below means no gate).
 set -euo pipefail
 
 script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,6 +32,7 @@ module_sizes() {
   for triple in \
     "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm 149340" \
     "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm 257988" \
+    "epiora-bridge-wasm crates/epiora-bridge-wasm/pkg/epiora_bridge_wasm_bg.wasm 0" \
     "mdb app/public/mdb/mdb.wasm 51487"; do
     set -- $triple
     name="$1"
@@ -39,14 +42,14 @@ module_sizes() {
     if [ -f "$path" ]; then
       bytes="$(gzip_bytes "$path")"
       printf '%s: %s\n' "$name" "$bytes"
-      if [ "$mode" = gate ] && [ "$bytes" -gt "$limit" ]; then
+      if [ "$mode" = gate ] && [ "$limit" -gt 0 ] && [ "$bytes" -gt "$limit" ]; then
         printf 'wasm size gate: %s is %s bytes > %s after gzip -9\n' \
           "$name" "$bytes" "$limit" >&2
         fail=1
       fi
     else
       printf '%s: not built\n' "$name"
-      if [ "$mode" = gate ]; then
+      if [ "$mode" = gate ] && [ "$limit" -gt 0 ]; then
         printf 'wasm size gate: %s is not built at %s\n' "$name" "$rel" >&2
         fail=1
       fi

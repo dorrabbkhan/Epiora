@@ -8646,4 +8646,135 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 
 Files outside the Task 2 Files block: none.
 
+### v1.2 Task 1 — names (D1)
+
+Decision (owner, 2026-12-07, PR #141 option A): keep the name Epiora with these primary handles:
+
+- Product name: `Epiora`
+- npm scope and package names: `@epiora`; `@epiora/tools`, `@epiora/mcp` and `@epiora/cli` replace
+  `@epiora-placeholder/*`
+- Binary/CLI: `epiora`
+- MCP Registry server name: `org.epiora/mcp`
+- Hosted endpoint URL: `https://epiora.org/mcp`
+- Domain: `epiora.org` (`.io` and `.app` defensive)
+- GitHub organization: `epiora-project`
+
+Evidence: `docs/research/2026-12-d1-trademark-knockout.md`. It is a knockout search, not legal clearance. No exact
+USPTO `EPIORA` hit and no exact class 9/42/44 hit in the TMview/WIPO records searched were found on 2026-12-06, but
+exact out-of-class applications exist in Mexico (class 3, filed) and India (class 3, third-party lead requiring
+official-register verification). The deduplicated TMview+WIPO union has 71 exact close-variant records overlapping
+class 9/42/44 (`EPIONA` 2, `EPIONE` 32, `EPION` 25, `EPIOS` 12), including many live software, IT, medical and
+health-service registrations; the report therefore rates the trademark risk as moderate-high. TMview's UI-backed
+search returned the recorded rows earlier the same day, but access was unstable (the fix-session repeat was
+edge-redirected and the `EPI ORA` backend query returned HTTP 500).
+
+Open owner follow-ups (not conductor work):
+
+- Run or commission the manual TMview/professional trademark check before filing or directory submission.
+- Register `epiora.org` and create/reserve the `@epiora` npm org.
+- If the professional check rates `EPIONE`/`EPION` as confusingly close for software, switch to a rename before
+  Task 14.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/research/2026-12-d1-trademark-knockout.md`
+
+Files outside the Task 1 Files block: none.
+
+### v1.2 Task 15 — collection-bridge mapping and export readers
+
+Decision: `epiora-bridge` maps XLSForm and REDCap data dictionaries into typed dataset metadata and maps
+already-read Kobo/ODK/REDCap export files into version-1 datasets, composite-key links and an import report.
+XLSForm repeat groups use the platform parent key columns already present in exports; REDCap repeating
+instruments and events split rows into linked child datasets while longitudinal rows remain long. The browser
+binding transfers datasets as canonical `EPSN` snapshots because `Dataset` intentionally has no serde
+representation; `epiora-bridge-wasm` is size-report-only until the owner picks its budget at Task 18. Declared
+XLSForm metadata questions use their specified types (`start`/`end` date-time, `today` date, identifier,
+location and file-backed metadata text) and take precedence over same-named export system columns so each
+header is imported once. A REDCap instrument with repeat rows and non-repeating values is represented in both
+root and child shapes so the non-repeating values are not dropped. Unsupported question types remain text
+fields with their source type in metadata, and unmapped source columns are reported rather than dropped.
+XLSForm/ODK time-of-day values with a trailing `Z` or numeric ISO zone (`±HH`, `±HHMM` or `±HH:MM`) are
+validated but the zone is not applied: the stored Time is the wall-clock time as written. Fractional seconds
+are accepted and truncated to whole seconds, matching this crate's DateTime parsing. DateTime zone suffixes
+use the same explicit validation. Malformed zones remain invalid source values, so they coerce to missing and
+are counted in `ImportReport`.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/engine.yml`
+- `.github/workflows/fuzz-nightly.yml`
+- `.github/workflows/legacy.yml`
+- `Cargo.lock`
+- `Cargo.toml`
+- `app/src-tauri/Cargo.lock`
+- `app/src/ui/error-strings.ts`
+- `app/src/worker/errors.ts`
+- `crates/epiora-bridge-wasm/Cargo.toml`
+- `crates/epiora-bridge-wasm/pkg/.gitignore`
+- `crates/epiora-bridge-wasm/src/lib.rs`
+- `crates/epiora-bridge/Cargo.toml`
+- `crates/epiora-bridge/fuzz/.gitignore`
+- `crates/epiora-bridge/fuzz/Cargo.lock`
+- `crates/epiora-bridge/fuzz/Cargo.toml`
+- `crates/epiora-bridge/fuzz/fuzz_targets/redcap_dict_any.rs`
+- `crates/epiora-bridge/fuzz/fuzz_targets/xlsform_any.rs`
+- `crates/epiora-bridge/fuzz/regressions/redcap_dict_any/.gitkeep`
+- `crates/epiora-bridge/fuzz/regressions/xlsform_any/.gitkeep`
+- `crates/epiora-bridge/fuzz/rust-toolchain.toml`
+- `crates/epiora-bridge/src/lib.rs`
+- `crates/epiora-bridge/src/map_redcap.rs`
+- `crates/epiora-bridge/src/map_xls.rs`
+- `crates/epiora-bridge/src/records.rs`
+- `crates/epiora-bridge/src/redcap_dict.rs`
+- `crates/epiora-bridge/src/report.rs`
+- `crates/epiora-bridge/src/shapes.rs`
+- `crates/epiora-bridge/src/tabular.rs`
+- `crates/epiora-bridge/src/values.rs`
+- `crates/epiora-bridge/src/xls_utils.rs`
+- `crates/epiora-bridge/src/xlsform.rs`
+- `crates/epiora-bridge/src/xlsform_labels.rs`
+- `crates/epiora-bridge/tests/bridge_testkit.rs`
+- `crates/epiora-bridge/tests/data/kobo_export.xlsx`
+- `crates/epiora-bridge/tests/data/kobo_metadata_export.csv`
+- `crates/epiora-bridge/tests/data/kobo_whitespace_empty_header.csv`
+- `crates/epiora-bridge/tests/data/odk_export.zip`
+- `crates/epiora-bridge/tests/data/redcap_classic.csv`
+- `crates/epiora-bridge/tests/data/redcap_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_longitudinal.csv`
+- `crates/epiora-bridge/tests/data/redcap_mixed_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_mixed_repeating.csv`
+- `crates/epiora-bridge/tests/data/redcap_repeating.csv`
+- `crates/epiora-bridge/tests/data/redcap_time.csv`
+- `crates/epiora-bridge/tests/data/redcap_time_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_whitespace_empty_header.csv`
+- `crates/epiora-bridge/tests/data/xlsform.xlsx`
+- `crates/epiora-bridge/tests/data/xlsform_metadata.xlsx`
+- `crates/epiora-bridge/tests/fuzz_regressions.rs`
+- `crates/epiora-bridge/tests/mapping.rs`
+- `crates/epiora-bridge/tests/mapping_fixes.rs`
+- `crates/epiora-bridge/tests/mapping_round2.rs`
+- `crates/epiora-bridge/tests/mapping_round3.rs`
+- `crates/epiora-core/src/error.rs`
+- `docs/decisions.md`
+- `scripts/wasm-build.sh`
+- `scripts/wasm-size.sh`
+
+Files outside the Task 15 Files block modified by full path:
+- `Cargo.lock` — the workspace lockfile changes because the two new workspace crates and their dependencies
+  are members. Fix round 6 additionally updates `serde_json` 1.0.154 → 1.0.157 for RUSTSEC-2026-0649
+  and RUSTSEC-2026-0650.
+- `app/src-tauri/Cargo.lock` — fix round 6 applies the same `serde_json` 1.0.154 → 1.0.157 advisory update
+  in the desktop workspace. `cargo update -p serde_json` also repoints `cssparser-macros` at the already
+  locked `syn` 2.0.119; no additional package enters the lockfile.
+- `docs/decisions.md` — this required decision and file-accounting entry.
+- `app/src/worker/errors.ts` — fix round 1 adds the `xlsform_invalid` and
+  `redcap_dictionary_invalid` engine codes introduced in `crates/epiora-core/src/error.rs` to the
+  worker's Rust↔TypeScript contract list.
+- `app/src/ui/error-strings.ts` — fix round 1 adds the user-facing messages the worker contract test
+  requires for those two engine codes.
+- `.github/workflows/legacy.yml` — fix round 1 retags the SQL Server service from
+  `mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04` to
+  `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04` because MCR no longer returns the CU28 tag;
+  the MCR tags list shows CU27 as the latest plain SQL Server 2022 `ubuntu-22.04` CU tag.
+
 Supersedes: —

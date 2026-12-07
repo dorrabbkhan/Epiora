@@ -1,0 +1,2 @@
+_uuid,start,end,today,deviceid,username,phonenumber,audit,simserial,subscriberid,email,age
+u1,2024-01-02T01:02:03,2024-01-02T03:04:05,2024-01-02,device-1,enumerator1,+15551234567,audit.csv,sim-1,subscriber-1,enum@example.org,42

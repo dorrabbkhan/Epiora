@@ -1,0 +1,4 @@
+record_id,symptoms___1,symptoms___2,visit_date,pain
+1,1,0,12/31/2024,4.5
+2,0,1,01/02/2025,3
+3,1,1,02/03/2025,

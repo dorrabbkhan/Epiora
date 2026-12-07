@@ -71,6 +71,14 @@ pub enum EngineError {
     /// (v1.1 spec §4.3).
     #[error("label set missing: {id}")]
     LabelSetMissing { id: String },
+    /// An XLSForm workbook or Kobo/ODK export is malformed or does not
+    /// match its form definition (v1.2 spec §6.2).
+    #[error("xlsform invalid: {reason}")]
+    XlsformInvalid { reason: String },
+    /// A REDCap data dictionary or raw export is malformed or does not
+    /// match its dictionary (v1.2 spec §6.2).
+    #[error("redcap dictionary invalid: {reason}")]
+    RedcapDictionaryInvalid { reason: String },
 }
 
 impl EngineError {
@@ -94,6 +102,8 @@ impl EngineError {
             Self::ExportNotAvailable { .. } => "export_not_available",
             Self::InvalidTime { .. } => "invalid_time",
             Self::LabelSetMissing { .. } => "label_set_missing",
+            Self::XlsformInvalid { .. } => "xlsform_invalid",
+            Self::RedcapDictionaryInvalid { .. } => "redcap_dictionary_invalid",
         }
     }
 }
