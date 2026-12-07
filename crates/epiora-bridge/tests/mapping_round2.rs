@@ -1,4 +1,4 @@
-use epiora_bridge::{records, redcap_dict, xlsform, LinkKind, RecordSource};
+use epiora_bridge::{records, redcap_dict, xlsform, LinkKind, RecordSource, ReportKind};
 use epiora_core::dataset::ValueType;
 
 mod bridge_testkit;
@@ -184,5 +184,62 @@ fn redcap_time_hh_mm_ss_parses_as_time() {
     assert_eq!(
         time_column(dataset(&import, "redcap"), "med_time"),
         vec![Some(45_296)]
+    );
+}
+
+#[test]
+fn time_values_with_iso_zone_and_fraction_parse() {
+    let form = xlsform::parse(&xlsx(&[
+        (
+            "survey",
+            sheet(&[
+                &["type", "name", "label"],
+                &["time", "med_time", "Medication time"],
+            ]),
+        ),
+        ("settings", sheet(&[&["form_id"], &["main"]])),
+    ]))
+    .expect("time xlsform parses");
+    let csv = concat!(
+        "_uuid,med_time\n",
+        "u1,13:39:00.000+03:00\n",
+        "u2,13:39:00+03:00\n",
+        "u3,13:39:00Z\n",
+        "u4,13:39+0300\n",
+        "u5,13:39:00.999Z\n",
+        "u6,13:39:00+25:00\n",
+        "u7,13:39:00+03:\n",
+    );
+
+    let import = records::map(
+        &form,
+        RecordSource::KoboCsv {
+            name: "time_export.csv".to_string(),
+            bytes: csv.as_bytes().to_vec(),
+        },
+    )
+    .expect("time export maps");
+    assert_eq!(
+        time_column(dataset(&import, "main"), "med_time"),
+        vec![
+            Some(49_140),
+            Some(49_140),
+            Some(49_140),
+            Some(49_140),
+            Some(49_140),
+            None,
+            None,
+        ]
+    );
+    let coercion = import
+        .report
+        .entries
+        .iter()
+        .find(|entry| entry.kind == ReportKind::CoercedValues && entry.item == "med_time")
+        .expect("malformed zones are reported as coerced values");
+    assert_eq!(coercion.dataset, "main");
+    assert_eq!(
+        coercion.message,
+        "2 non-missing values did not fit the target type"
     );
 }

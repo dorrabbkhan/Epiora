@@ -8575,6 +8575,10 @@ location and file-backed metadata text) and take precedence over same-named expo
 header is imported once. A REDCap instrument with repeat rows and non-repeating values is represented in both
 root and child shapes so the non-repeating values are not dropped. Unsupported question types remain text
 fields with their source type in metadata, and unmapped source columns are reported rather than dropped.
+XLSForm/ODK time-of-day values with a trailing `Z` or numeric ISO zone (`±HH`, `±HHMM` or `±HH:MM`) are
+validated but the zone is not applied: the stored Time is the wall-clock time as written. Fractional seconds
+are accepted and truncated to whole seconds, matching this crate's DateTime parsing. Malformed zones remain
+invalid source values, so they coerce to missing and are counted in `ImportReport`.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/engine.yml`

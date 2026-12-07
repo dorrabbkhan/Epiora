@@ -167,18 +167,77 @@ fn parse_dmy_order(s: &str, mdy: bool) -> Option<i32> {
     days_from_civil_checked(y, m, d)
 }
 
+/// Parses a time of day as seconds since midnight. Fractional seconds are
+/// accepted and truncated to whole seconds, matching this crate's DateTime
+/// parsing. A trailing `Z` or numeric ISO zone is validated but not applied:
+/// the value is the wall-clock time as written.
 fn parse_time(s: &str) -> Option<i32> {
+    let s = strip_iso_time_zone(s)?;
     let mut parts = s.split(':');
     let h = parts.next()?.parse::<u32>().ok()?;
     let m = parts.next()?.parse::<u32>().ok()?;
     let sec = match parts.next() {
         None => 0,
-        Some(v) => v.get(..2)?.parse::<u32>().ok()?,
+        Some(v) => parse_seconds(v)?,
     };
     if parts.next().is_some() || h > 23 || m > 59 || sec > 59 {
         return None;
     }
     Some((h * 3600 + m * 60 + sec) as i32)
+}
+
+fn parse_seconds(s: &str) -> Option<u32> {
+    let bytes = s.as_bytes();
+    if bytes.len() < 2 || !bytes[..2].iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let seconds = u32::from(bytes[0] - b'0') * 10 + u32::from(bytes[1] - b'0');
+    match bytes.get(2) {
+        None => Some(seconds),
+        Some(b'.') if bytes.len() > 3 && bytes[3..].iter().all(u8::is_ascii_digit) => Some(seconds),
+        _ => None,
+    }
+}
+
+fn strip_iso_time_zone(s: &str) -> Option<&str> {
+    if let Some(time) = s.strip_suffix('Z') {
+        return Some(time);
+    }
+    if let Some(pos) = s.rfind(['+', '-']) {
+        let zone = s.get(pos..)?;
+        if !valid_numeric_zone(zone) {
+            return None;
+        }
+        return s.get(..pos);
+    }
+    Some(s)
+}
+
+fn valid_numeric_zone(zone: &str) -> bool {
+    let Some((hour, minute)) = numeric_zone_parts(zone) else {
+        return false;
+    };
+    hour <= 23 && minute <= 59
+}
+
+fn numeric_zone_parts(zone: &str) -> Option<(u32, u32)> {
+    let body = zone.get(1..)?;
+    match body.len() {
+        2 => Some((two_digits(body)?, 0)),
+        4 => Some((two_digits(body.get(..2)?)?, two_digits(body.get(2..)?)?)),
+        5 if body.as_bytes()[2] == b':' => {
+            Some((two_digits(body.get(..2)?)?, two_digits(body.get(3..)?)?))
+        }
+        _ => None,
+    }
+}
+
+fn two_digits(s: &str) -> Option<u32> {
+    let bytes = s.as_bytes();
+    if bytes.len() != 2 || !bytes.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    Some(u32::from(bytes[0] - b'0') * 10 + u32::from(bytes[1] - b'0'))
 }
 
 /// Parses a naive datetime (`YYYY-MM-DDTHH:MM[:SS]` or with a space).
