@@ -35,7 +35,7 @@ for (f in c("common.R", "nchyper.R", "data.R", "special.R")) {
 for (f in method_files) {
   source(f)
 }
-for (f in c("twobytwo.R", "stratified.R", "rxc.R", "freq.R",
+for (f in c("model.R", "twobytwo.R", "stratified.R", "rxc.R", "freq.R",
             "means.R", "calc.R", "import.R")) {
   source(file.path(FIXTURES_DIR, "R", f))
 }

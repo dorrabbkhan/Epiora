@@ -8873,3 +8873,162 @@ Files outside the Task 15 Files block modified by full path:
   the MCR tags list shows CU27 as the latest plain SQL Server 2022 `ubuntu-22.04` CU tag.
 
 Supersedes: —
+
+## 2026-12-07 — v1.2 Task 3 regression-corpus tolerance classes and file deviations
+
+Context: v1.2 Task 3 creates the R-oracle REGRESS/LOGISTIC corpus specified by
+`docs/methods/regression.md` and the Epi Info 7 reference blocks used later for display-level comparison.
+The ill-conditioned linear case required the Task 2 conditioning measurement: coefficients from R `lm`'s
+QR path were compared with coefficients from the same design solved through the normal equations
+`solve(crossprod(X), crossprod(X, y))`.
+
+Measurement: the exact generation command was
+
+```sh
+EPIORA_SOFFICE=/home/dorrabb/Epiora/target/lo-pinned/opt/libreoffice26.2/program/soffice \
+RENV_PATHS_ROOT=/home/dorrabb/Epiora/target/renv-root \
+RENV_PATHS_CACHE=/home/dorrabb/Epiora/target/renv-cache \
+Rscript fixtures/generate.R
+```
+
+The pinned LibreOffice and renv paths are environment locations on the generation machine, not oracle inputs;
+the generator itself is still `Rscript fixtures/generate.R`. Its emitted measurement line was:
+
+```text
+model.measurement regress_ill_conditioned worst_abs=1.0112037713838617e-06 worst_rel=3.7655306135784279e-08
+```
+
+Decision recorded for owner review:
+
+- Ordinary REGRESS cases are `closed_form`. Exact collinearity remains `closed_form` because rank detection is
+  part of the specified QR contract and only later columns become `aliased`.
+- Every output in `regress_ill_conditioned` is `iterative`. The measured worst relative QR-vs-normal-equations
+  disagreement is `3.7655306135784279e-08`, above the fixed `closed_form` tolerance `1e-9`; even though Epiora
+  uses QR rather than the normal equations, small implementation differences in an ill-conditioned QR path are
+  not safely displayable at the tighter class. This is a deliberate owner-review judgment call.
+- Every populated LOGISTIC output is `iterative`, including separation-case likelihood-family statistics and
+  coefficient-family entries whose value is `{ "undefined": "separation" }`.
+- Empty `results`/`class` objects occur only for the tiny-sample hard-error cases; `r.call` names the typed
+  error (`model_too_few_cases`). No non-convergence case is invented: the deterministic corpus designs either
+  converge under the fixed Epiora IRLS rule or hit the contract's separation detector first.
+- Epi Info 7 comparison output is display-level evidence only. Its per-term `F-test` is parsed under the
+  explicit display-only key `regress.f_test.<term>` because that displayed statistic is `(coef/se)^2`, not
+  Epiora's registry `regress.t.<term>`.
+
+Epi Info measurement runs:
+
+- First dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47827330788` failed: the experimental
+  third LOGISTIC model on Nutrition left Analysis.exe open after 120 seconds. REGRESS completed and the first
+  two LOGISTIC blocks were captured in the run artifact; that failure is recorded as a measurement, not hidden.
+- Final corpus dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47833950327` is the source of the
+  committed v12 HTML/JSON outputs. The Nutrition LOGISTIC commands were removed because Nutrition has no
+  suitable non-separated binary teaching outcome; EvansCounty7 remains the non-Oswego LOGISTIC reference and
+  PatientVisits2 remains a non-Oswego REGRESS reference.
+
+Files outside the Task 3 Files block, by full path:
+
+- `fixtures/ei7/steps.mjs` — the per-line step assembler is where parsed label keys are attached to command
+  steps. It needed one lookup hook plus command-parenthesis normalisation so `REGRESS AGE = (SEX) VANILLA` and
+  Epi's echoed `( SEX )` form bind to the same source line. Putting that hook in `parse.mjs` alone could not
+  produce per-step output.
+- `fixtures/data/model_logistic_main.dataset.json`
+- `fixtures/data/model_logistic_outcomes.dataset.json`
+- `fixtures/data/model_logistic_separation.dataset.json`
+- `fixtures/data/model_missing.dataset.json`
+- `fixtures/data/model_regress_edge.dataset.json`
+- `fixtures/data/model_regress_main.dataset.json`
+- `fixtures/data/model_too_few.dataset.json`
+
+The seven `fixtures/data/model_*.dataset.json` files are deterministic generator-produced inputs, not
+hand-edited oracle outputs. Separate controlled datasets are necessary because the required edge cases
+(exact collinearity, ill conditioning, missingness, separation, outcome coding and tiny samples) cannot be
+represented honestly by the existing teaching datasets without coupling unrelated cases to one another.
+
+Resolved ambiguity: the plan's literal command `node --test fixtures/ei7` is not accepted as a directory by
+the pinned local Node 24 test runner (`Cannot find module .../fixtures/ei7`). The equivalent targeted command
+used was `node --test fixtures/ei7/*.test.mjs`, which runs all nine EI7 parser tests including the required
+`parses_regress_block` and `parses_logistic_block` tests.
+
+Supersedes: —
+
+## 2026-12-07 — v1.2 Task 3 fix round 1 regression-oracle corrections
+
+Context: review of PR #146 found that R `lm` resolved the local `weights = w` symbol inside the
+`model_regress_main` data frame, which itself has a `w` column. The supposedly unweighted REGRESS oracle
+cases were therefore weighted fits. The same review required CI-byte-identical regeneration, an honest
+non-convergence corpus case, fitted-QR logistic rank/pivot use, canonical-term mapping assertions, and removal
+of Pearson/Spearman correlation rows from EI7 REGRESS term keys.
+
+Measurements and generation evidence:
+
+- CI fixtures job `https://github.com/dorrabbkhan/Epiora/actions/runs/47854079134` regenerated the corpus
+  with R 4.6.2 on `ubuntu-24.04` and emitted exactly:
+
+  ```text
+  model.measurement regress_ill_conditioned worst_abs=1.0159580234869736e-06 worst_rel=3.7832345446160316e-08
+  ```
+
+  That run's regeneration diff was applied mechanically with `git apply` (the “take the files from a CI
+  regeneration” path); no fixture JSON was hand-edited. The new non-convergence input/output files are
+  deterministic and contain no BLAS-dependent fitted values.
+- The measured worst relative disagreement remains `3.7832345446160316e-08`, above the fixed `closed_form`
+  tolerance `1e-9`, so the class decision does not change: every output in `regress_ill_conditioned` remains
+  `iterative`. No iterative/closed_form class changes were made.
+- In the same generation environment the corrected unweighted oracle coefficients are the unweighted R values:
+  `regress_continuous` intercept `3.0045212843932156`, `regress_categorical` intercept
+  `2.037841269841268`, and `regress_no_intercept` coefficients `1.3999849479241429`,
+  `-0.603265724504968`. `regress_weights` remains the weighted reference.
+- `logistic_nonconvergence` is a deterministic two-cluster continuous design with one high-leverage zero. The
+  fixed Epiora IRLS implementation reaches the 15-update cap before the separation detector; the generator now
+  stops if that case ever ceases to return `model_not_converged`. The fixture intentionally has empty
+  `results`/`class` and names `typed error: model_not_converged` in `r.call`, matching the no-estimates rule
+  in `docs/methods/regression.md`.
+- EI7 fix dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47854080193` reached the artifact
+  upload and failed only at the then-expected `fixtures/ei7` drift step because the committed parser output
+  still predated the parser fix. The committed v12 HTML/JSON files are copied byte-for-byte from that run's
+  `ei7-output` artifact; SHA-256 comparison showed both HTML files byte-identical to the previous artifacts,
+  while `regress.json` differs only by removal of the numeric correlation-row keys.
+
+Decisions and implementation consequences recorded for owner review:
+
+- `lm` oracle fits are now constructed with `do.call`; an unweighted specification never passes a weights
+  argument, and generation stops if the fitted object nevertheless contains weights. The ill-conditioned
+  `mc_fit` uses the same guard. `glm` has no weights argument in this corpus.
+- Logistic estimable columns and global-test degrees of freedom come from the fitted `fit$qr$pivot` and
+  `fit$rank`, not the pre-fit design QR.
+- Interaction Cartesian expansion is first-factor-slowest. Generation asserts that order and asserts the
+  canonical-term ↔ R coefficient-label mapping against both `names(coef(fit))` and
+  `colnames(model.matrix(fit))`; `r.call` records the explicit mapping.
+- The EI7 REGRESS parser treats a numeric row label before `P-Value`/`Coefficient`/interval rows as a
+  correlation-table row, not a regression term. The regression test `correlation_rows_are_not_terms` covers
+  the saved Pearson/Spearman excerpt.
+
+Files outside the Task 3 Files block, supplementing the earlier entry:
+
+- `fixtures/data/model_logistic_nonconvergence.dataset.json` — deterministic generator-produced input needed
+  for the honest `model_not_converged` corpus case, not a hand-edited oracle output.
+
+Supersedes: the “No non-convergence case is invented” sentence in the immediately preceding v1.2 Task 3 entry;
+that sentence described the original corpus search, while fix round 1 found and committed the honest
+deterministic case above.
+
+## 2026-12-07 — v1.2 Task 3 fix round 2 model-fixture schema validation
+
+Context: review comment 7487968748 required the new REGRESS/LOGISTIC model corpus to be wired into the
+fixture schema gate. The carried-over fixture rule is that `.github/workflows/fixtures.yml` regenerates the
+corpus, validates every fixture family against its schema, and fails on drift; `fixtures/model/*.json` is a
+fixture family introduced by this task and therefore cannot be exempt from that gate.
+
+Decision recorded for owner review: the fixtures workflow validates every direct `fixtures/model/*.json`
+file against `fixtures/schema/model.schema.json` with the same lockfile-pinned AJV validator and failure
+aggregation used for the other fixture families. An absent model-fixture family or any schema-validation
+failure sets the validation step's failure flag and fails the job. No fixture, schema rule, tolerance class
+or numeric oracle value changed.
+
+Files outside the Task 3 Files block, supplementing the earlier entries:
+
+- `.github/workflows/fixtures.yml` — required by the carried-over rule that the fixtures workflow validates
+  every fixture family; the original Task 3 Files block did not anticipate the workflow needing a new
+  validation branch for the new `fixtures/model/` family.
+
+Supersedes: —
