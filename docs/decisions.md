@@ -8562,6 +8562,41 @@ Files outside the Task 0b Files block: none.
 
 Supersedes: —
 
+### v1.2 Task 1 — names (D1)
+
+Decision (owner, 2026-12-07, PR #141 option A): keep the name Epiora with these primary handles:
+
+- Product name: `Epiora`
+- npm scope and package names: `@epiora`; `@epiora/tools`, `@epiora/mcp` and `@epiora/cli` replace
+  `@epiora-placeholder/*`
+- Binary/CLI: `epiora`
+- MCP Registry server name: `org.epiora/mcp`
+- Hosted endpoint URL: `https://epiora.org/mcp`
+- Domain: `epiora.org` (`.io` and `.app` defensive)
+- GitHub organization: `epiora-project`
+
+Evidence: `docs/research/2026-12-d1-trademark-knockout.md`. It is a knockout search, not legal clearance. No exact
+USPTO `EPIORA` hit and no exact class 9/42/44 hit in the TMview/WIPO records searched were found on 2026-12-06, but
+exact out-of-class applications exist in Mexico (class 3, filed) and India (class 3, third-party lead requiring
+official-register verification). The deduplicated TMview+WIPO union has 71 exact close-variant records overlapping
+class 9/42/44 (`EPIONA` 2, `EPIONE` 32, `EPION` 25, `EPIOS` 12), including many live software, IT, medical and
+health-service registrations; the report therefore rates the trademark risk as moderate-high. TMview's UI-backed
+search returned the recorded rows earlier the same day, but access was unstable (the fix-session repeat was
+edge-redirected and the `EPI ORA` backend query returned HTTP 500).
+
+Open owner follow-ups (not conductor work):
+
+- Run or commission the manual TMview/professional trademark check before filing or directory submission.
+- Register `epiora.org` and create/reserve the `@epiora` npm org.
+- If the professional check rates `EPIONE`/`EPION` as confusingly close for software, switch to a rename before
+  Task 14.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/research/2026-12-d1-trademark-knockout.md`
+
+Files outside the Task 1 Files block: none.
+
 ### v1.2 Task 15 — collection-bridge mapping and export readers
 
 Decision: `epiora-bridge` maps XLSForm and REDCap data dictionaries into typed dataset metadata and maps
