@@ -1,0 +1,6 @@
+Variable / Field Name,Form Name,Field Type,Field Label,"Choices, Calculations, OR Slider Labels",Text Validation Type OR Show Slider Number
+record_id,demographics,text,Record ID,,
+symptoms,demographics,checkbox,Symptoms,"1, Fever | 2, Cough",
+visit_date,demographics,text,Visit date,,date_mdy
+pain,demographics,text,Pain score,,number
+med_name,medications,text,Medication,,

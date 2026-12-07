@@ -1,0 +1,4 @@
+record_id,redcap_event_name,symptoms___1,symptoms___2,visit_date,pain
+1,baseline_arm_1,1,0,12/31/2024,4.5
+1,followup_arm_2,0,1,01/02/2025,3
+2,baseline_arm_1,1,1,02/03/2025,

@@ -150,10 +150,11 @@ jobs:
       # measures this run's binaries. Budgets are owner-picked on
       # PR #131 (v1.1 Task 19); the mdb module is the committed
       # app/public/mdb/mdb.wasm file.
-      - name: Build legacy/lang wasm (release)
+      - name: Build lazy wasm modules (release)
         run: |
           ./scripts/wasm-build.sh release epiora-legacy-wasm
           ./scripts/wasm-build.sh release epiora-lang-wasm
+          ./scripts/wasm-build.sh release epiora-bridge-wasm
 
       - name: Lazy module size gates
         run: |
@@ -360,6 +361,11 @@ jobs:
             echo "== fuzz $target"
             cargo fuzz run "$target" -- -max_total_time=60
           done
+          cd ../../epiora-bridge/fuzz
+          for target in xlsform_any redcap_dict_any; do
+            echo "== fuzz $target"
+            cargo fuzz run "$target" -- -max_total_time=60
+          done
 
       - name: Upload crash artifacts
         if: failure()
@@ -372,6 +378,7 @@ jobs:
             crates/epiora-mdb/fuzz/artifacts/
             crates/epiora-legacy/fuzz/artifacts/
             crates/epiora-lang/fuzz/artifacts/
+            crates/epiora-bridge/fuzz/artifacts/
           if-no-files-found: ignore
 
   # Validation report (platform §12.10, v0.2 Task 13): runs the whole
