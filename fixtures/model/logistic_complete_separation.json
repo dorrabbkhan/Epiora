@@ -24,12 +24,6 @@
     "logistic.lr.stat": 25.20412224606569,
     "logistic.n_used": 22,
     "logistic.neg2ll": 0.57779295929054897,
-    "logistic.or.(intercept)": {
-      "undefined": "separation"
-    },
-    "logistic.or.x": {
-      "undefined": "separation"
-    },
     "logistic.or_ci_lower.(intercept)": {
       "undefined": "separation"
     },
@@ -40,6 +34,12 @@
       "undefined": "separation"
     },
     "logistic.or_ci_upper.x": {
+      "undefined": "separation"
+    },
+    "logistic.or.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.or.x": {
       "undefined": "separation"
     },
     "logistic.p.(intercept)": {
@@ -73,12 +73,12 @@
     "logistic.lr.stat": "iterative",
     "logistic.n_used": "iterative",
     "logistic.neg2ll": "iterative",
-    "logistic.or.(intercept)": "iterative",
-    "logistic.or.x": "iterative",
     "logistic.or_ci_lower.(intercept)": "iterative",
     "logistic.or_ci_lower.x": "iterative",
     "logistic.or_ci_upper.(intercept)": "iterative",
     "logistic.or_ci_upper.x": "iterative",
+    "logistic.or.(intercept)": "iterative",
+    "logistic.or.x": "iterative",
     "logistic.p.(intercept)": "iterative",
     "logistic.p.x": "iterative",
     "logistic.score.df": "iterative",

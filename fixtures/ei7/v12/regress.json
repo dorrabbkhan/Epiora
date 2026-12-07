@@ -142,14 +142,6 @@
         "regress.anova.total.ss": {
           "value": 34053.387,
           "decimals": 3
-        },
-        "regress.p.0.1673": {
-          "value": 0.1513,
-          "decimals": 4
-        },
-        "regress.p.0.1757": {
-          "value": 0.1317,
-          "decimals": 4
         }
       }
     },
@@ -444,14 +436,6 @@
         "regress.anova.total.ss": {
           "value": 674,
           "decimals": 3
-        },
-        "regress.p.0.6097": {
-          "value": 0.0003,
-          "decimals": 4
-        },
-        "regress.p.0.5636": {
-          "value": 0.001,
-          "decimals": 4
         }
       }
     },
@@ -590,10 +574,6 @@
         "regress.anova.total.ss": {
           "value": 4889.224,
           "decimals": 3
-        },
-        "regress.p.0.9432": {
-          "value": 0,
-          "decimals": 4
         }
       }
     },

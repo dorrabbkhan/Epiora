@@ -8950,3 +8950,64 @@ used was `node --test fixtures/ei7/*.test.mjs`, which runs all nine EI7 parser t
 `parses_regress_block` and `parses_logistic_block` tests.
 
 Supersedes: —
+
+## 2026-12-07 — v1.2 Task 3 fix round 1 regression-oracle corrections
+
+Context: review of PR #146 found that R `lm` resolved the local `weights = w` symbol inside the
+`model_regress_main` data frame, which itself has a `w` column. The supposedly unweighted REGRESS oracle
+cases were therefore weighted fits. The same review required CI-byte-identical regeneration, an honest
+non-convergence corpus case, fitted-QR logistic rank/pivot use, canonical-term mapping assertions, and removal
+of Pearson/Spearman correlation rows from EI7 REGRESS term keys.
+
+Measurements and generation evidence:
+
+- CI fixtures job `https://github.com/dorrabbkhan/Epiora/actions/runs/47854079134` regenerated the corpus
+  with R 4.6.2 on `ubuntu-24.04` and emitted exactly:
+
+  ```text
+  model.measurement regress_ill_conditioned worst_abs=1.0159580234869736e-06 worst_rel=3.7832345446160316e-08
+  ```
+
+  That run's regeneration diff was applied mechanically with `git apply` (the “take the files from a CI
+  regeneration” path); no fixture JSON was hand-edited. The new non-convergence input/output files are
+  deterministic and contain no BLAS-dependent fitted values.
+- The measured worst relative disagreement remains `3.7832345446160316e-08`, above the fixed `closed_form`
+  tolerance `1e-9`, so the class decision does not change: every output in `regress_ill_conditioned` remains
+  `iterative`. No iterative/closed_form class changes were made.
+- In the same generation environment the corrected unweighted oracle coefficients are the unweighted R values:
+  `regress_continuous` intercept `3.0045212843932156`, `regress_categorical` intercept
+  `2.037841269841268`, and `regress_no_intercept` coefficients `1.3999849479241429`,
+  `-0.603265724504968`. `regress_weights` remains the weighted reference.
+- `logistic_nonconvergence` is a deterministic two-cluster continuous design with one high-leverage zero. The
+  fixed Epiora IRLS implementation reaches the 15-update cap before the separation detector; the generator now
+  stops if that case ever ceases to return `model_not_converged`. The fixture intentionally has empty
+  `results`/`class` and names `typed error: model_not_converged` in `r.call`, matching the no-estimates rule
+  in `docs/methods/regression.md`.
+- EI7 fix dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47854080193` reached the artifact
+  upload and failed only at the then-expected `fixtures/ei7` drift step because the committed parser output
+  still predated the parser fix. The committed v12 HTML/JSON files are copied byte-for-byte from that run's
+  `ei7-output` artifact; SHA-256 comparison showed both HTML files byte-identical to the previous artifacts,
+  while `regress.json` differs only by removal of the numeric correlation-row keys.
+
+Decisions and implementation consequences recorded for owner review:
+
+- `lm` oracle fits are now constructed with `do.call`; an unweighted specification never passes a weights
+  argument, and generation stops if the fitted object nevertheless contains weights. The ill-conditioned
+  `mc_fit` uses the same guard. `glm` has no weights argument in this corpus.
+- Logistic estimable columns and global-test degrees of freedom come from the fitted `fit$qr$pivot` and
+  `fit$rank`, not the pre-fit design QR.
+- Interaction Cartesian expansion is first-factor-slowest. Generation asserts that order and asserts the
+  canonical-term ↔ R coefficient-label mapping against both `names(coef(fit))` and
+  `colnames(model.matrix(fit))`; `r.call` records the explicit mapping.
+- The EI7 REGRESS parser treats a numeric row label before `P-Value`/`Coefficient`/interval rows as a
+  correlation-table row, not a regression term. The regression test `correlation_rows_are_not_terms` covers
+  the saved Pearson/Spearman excerpt.
+
+Files outside the Task 3 Files block, supplementing the earlier entry:
+
+- `fixtures/data/model_logistic_nonconvergence.dataset.json` — deterministic generator-produced input needed
+  for the honest `model_not_converged` corpus case, not a hand-edited oracle output.
+
+Supersedes: the “No non-convergence case is invented” sentence in the immediately preceding v1.2 Task 3 entry;
+that sentence described the original corpus search, while fix round 1 found and committed the honest
+deterministic case above.
