@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/epiora-bridge",
+    "crates/epiora-bridge-wasm",
     "crates/epiora-core",
     "crates/epiora-import",
     "crates/epiora-import-wasm",
@@ -16,6 +18,7 @@ members = [
 # crates/epiora-lang/fuzz (v1.1 Task 11) use cargo-fuzz on nightly and
 # are never part of the stable workspace.
 exclude = [
+    "crates/epiora-bridge/fuzz",
     "crates/epiora-core/fuzz",
     "crates/epiora-import/fuzz",
     "crates/epiora-mdb/fuzz",

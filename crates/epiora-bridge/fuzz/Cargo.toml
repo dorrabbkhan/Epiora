@@ -1,0 +1,33 @@
+[package]
+name = "epiora-bridge-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.epiora-bridge]
+path = ".."
+
+# Use independent workspace for fuzzers
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "xlsform_any"
+path = "fuzz_targets/xlsform_any.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "redcap_dict_any"
+path = "fuzz_targets/redcap_dict_any.rs"
+test = false
+doc = false
+bench = false
