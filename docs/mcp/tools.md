@@ -62,7 +62,8 @@ metadata (`list_datasets`, `describe_dataset`), `write_dataset`, `export_r` and 
 answer. This is the owner-confirmed resolution of the spec's uniform-envelope wording: the keys are uniform,
 while a metadata response never fabricates a receipt or validation row. `run_commands` nests the full envelope
 of each analysis command under its own result item, so multi-command programs keep the receipt and validation
-map of each result. Within each per-command item the status determines the shape exactly: `ok` requires
+map of each result. A procedure item also carries the planner's boolean `may_differ`: it is true when an
+earlier unsupported data-changing command means the result may differ from Epi Info. Within each per-command item the status determines the shape exactly: `ok` requires
 `output` and forbids `error`; `engine_error` requires `error` and forbids `output`; `unsupported` has neither
 (the top-level `unsupported` list carries its details); `rows_not_allowed` requires `error` whose `code` is
 `rows_not_allowed` and forbids `output`. A nested `output.receipt` is the closed receipt v5 shape for a

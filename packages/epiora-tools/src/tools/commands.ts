@@ -161,7 +161,7 @@ export function commandsTool(): Tool {
     handler: async (input: any, ctx) => {
       const session = ctx.sessions.get(input.session_id);
       let current = ctx.sessions.dataset(input.session_id, input.dataset_id);
-      const actions = ctx.engines.lang.planProgram(input.commands) as ActionJson[];
+      const actions = ctx.engines.lang.planProgramWithSource(input.commands, Object.fromEntries(session.programs)) as ActionJson[];
       const results: Record<string, unknown>[] = [];
       const unsupported: Record<string, unknown>[] = [];
       const pushUnsupported = (line: number, command: string, targetVersion?: string | null, message?: string) => {
@@ -258,13 +258,13 @@ export function commandsTool(): Tool {
             if (current.steps.length > 0 && current.viewSha256 === '') await replayCurrent(ctx, session, current);
             const { out, receipt, rScript } = runProcedure(ctx.engines, current, mapped.name, mapped.options);
             if ((mapped.name === 'freq' || mapped.name === 'tables') && !ctx.allowRows && isRowLevelResult(mapped.name, out.result)) {
-              results.push({ line, command, status: 'rows_not_allowed', error: rowsError() });
+              results.push({ line, command, status: 'rows_not_allowed', may_differ: a.procedure.may_differ === true, error: rowsError() });
             } else {
               const env = envelope(out.result, receipt, explainFor(ctx.engines, current, mapped.name, mapped.options, receipt), out.notes ?? [], rScript);
-              results.push({ line, command, status: 'ok', output: env });
+              results.push({ line, command, status: 'ok', may_differ: a.procedure.may_differ === true, output: env });
             }
           } catch (e) {
-            results.push({ line, command, status: 'engine_error', error: { code: errorCode(e), message: errorMessage(e) } });
+            results.push({ line, command, status: 'engine_error', may_differ: a.procedure.may_differ === true, error: { code: errorCode(e), message: errorMessage(e) } });
           }
         }
       }

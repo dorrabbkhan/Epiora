@@ -21,12 +21,12 @@ export interface DatasetEntry {
   keyColumn?: string;
   linkedSources?: SourceEdge[];
 }
-export interface Session { sessionId: string; datasets: Map<string, DatasetEntry> }
+export interface Session { sessionId: string; datasets: Map<string, DatasetEntry>; programs: Map<string, string> }
 
 export class SessionStore {
   private sessions = new Map<string, Session>();
   create(): Session {
-    const session = { sessionId: randomUUID(), datasets: new Map<string, DatasetEntry>() };
+    const session = { sessionId: randomUUID(), datasets: new Map<string, DatasetEntry>(), programs: new Map<string, string>() };
     this.sessions.set(session.sessionId, session);
     return session;
   }

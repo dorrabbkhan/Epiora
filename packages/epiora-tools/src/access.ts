@@ -1,4 +1,4 @@
-import { promises as fs, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ToolError } from './errors.ts';
@@ -23,7 +23,7 @@ function inputPath(p: string): string {
 
 function canonical(p: string): string {
   try {
-    return realpathSync(p);
+    return realpathSync.native(p);
   } catch {
     return path.resolve(p);
   }
@@ -69,10 +69,10 @@ export class AccessPolicy {
     const raw = inputPath(input);
     let real: string;
     try {
-      real = await fs.realpath(raw);
+      real = realpathSync.native(raw);
     } catch {
       try {
-        real = path.join(await fs.realpath(path.dirname(raw)), path.basename(raw));
+        real = path.join(realpathSync.native(path.dirname(raw)), path.basename(raw));
       } catch {
         real = path.resolve(raw);
       }

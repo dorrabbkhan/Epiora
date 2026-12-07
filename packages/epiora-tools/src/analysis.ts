@@ -50,6 +50,9 @@ export function explainFor(eng: Engines, d: DatasetEntry, procedure: string, opt
 export function explainCalculator(eng: Engines, id: string, inputs: unknown, receipt: unknown): string {
   const stat = ((receipt as {validation?:Array<{statistic?:string}>}).validation ?? [])[0]?.statistic;
   if (!stat) return '';
-  try { return renderExplanation(eng.core.explainCalculator(id, inputs, stat)); } catch { return ''; }
+  const concrete = stat.replaceAll('[]', '[0]');
+  const text = renderExplanation(eng.core.explainCalculator(id, inputs, concrete));
+  if (text === '') throw Object.assign(new Error(`no explain trace for ${concrete}`), { code: 'explain_unknown' });
+  return text;
 }
 export { validationLinks };

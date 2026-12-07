@@ -153,6 +153,10 @@ jobs:
         run: npm test
         working-directory: packages
 
+      - name: Build store-stdio
+        run: cargo build -p epiora-store-native --features stdio
+        working-directory: app/src-tauri
+
       - name: App tests
         run: npm test
         working-directory: app

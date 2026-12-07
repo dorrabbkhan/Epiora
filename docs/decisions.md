@@ -9006,4 +9006,21 @@ Files outside the Task 11 Files block modified or created by full path:
 - `scripts/check-app.sh` — excludes the first-party private workspace package by exact name in the app's
   third-party licence check; the third-party licence allow list is unchanged.
 
+Fix round 2 (review of PR #147): `run_commands` procedure items expose the planner's boolean `may_differ`,
+true after an unsupported data-changing command as v1.1 requires; the owner-reviewed tool contract is
+therefore extended explicitly rather than dropping the marker. Legacy opening keeps the project program
+texts on the in-memory session and RUNPGM plans through `planProgramWithSource`. Multi-database projects use
+the app's `resolveDataFile` layout-probe rule ported 1:1 into the Node legacy opener, so an unresolved first
+database is never chosen silently. Calculator explain concretises wildcard array statistic paths to index 0
+(the same `[0]` concretisation the app uses for wildcard note links) and an absent trace is an `explain_unknown` error
+instead of silent empty text. `.github/workflows/tools.yml` builds the test-only `store-stdio` binary before
+the app tests, matching `app.yml`. The Windows package-test failures in the same CI run were root-caused to
+mixing JavaScript and native realpath forms for allowed roots and candidates (Windows 8.3 short names expand
+only in the native form); the access policy now uses one native realpath implementation for both.
+
+Additional files outside the Task 11 Files block modified in fix round 2:
+- `packages/epiora-tools/schemas/run_commands.json` — optional per-procedure `may_differ` boolean in the
+  strict result-item schema.
+- `docs/mcp/tools.md` — the public tool-contract wording for that marker.
+
 Supersedes: —

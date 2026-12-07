@@ -5,7 +5,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { dataFileChoice, pushFile, type NamedBytes } from './legacy-eptb.ts';
+import { dataFileChoice, pushFile, type DataFileChoice, type NamedBytes } from './legacy-eptb.ts';
 import { readAllowed } from './fileio.ts';
 import type { ToolContext } from './define.ts';
 import type { DatasetEntry, Session, SourceEdge } from './session.ts';
@@ -58,6 +58,75 @@ async function readCompanion(ctx: ToolContext, p: string): Promise<LegacyInputFi
   return { name:f.name, bytes:f.bytes, size:f.size, sha256:f.sha256, resolved:f.resolved };
 }
 
+type DataFileResolution =
+  | { kind: 'file'; file: NamedBytes }
+  | { kind: 'choices'; files: NamedBytes[] }
+  | { kind: 'unknown'; file: NamedBytes };
+
+function preferredMatch(
+  recognised: NamedBytes[],
+  preferredSourceName: string | undefined,
+): NamedBytes | undefined {
+  if (preferredSourceName === undefined || preferredSourceName === '') return undefined;
+  const wanted = baseName(preferredSourceName).toLowerCase();
+  return recognised.find((file) => baseName(file.name).toLowerCase() === wanted);
+}
+
+function resolveChoice(
+  choice: DataFileChoice,
+  recognised: NamedBytes[],
+  preferredSourceName?: string,
+): DataFileResolution {
+  if (choice.definitive || choice.databases.length <= 1) {
+    return { kind: 'file', file: choice.file };
+  }
+  if (recognised.length === 1) return { kind: 'file', file: recognised[0]! };
+  if (recognised.length > 1) {
+    const preferred = preferredMatch(recognised, preferredSourceName);
+    if (preferred !== undefined) return { kind: 'file', file: preferred };
+    return { kind: 'choices', files: recognised };
+  }
+  return { kind: 'unknown', file: choice.file };
+}
+
+async function recognisedDataFiles(
+  leg: any,
+  candidates: NamedBytes[],
+  codePage?: string,
+): Promise<NamedBytes[]> {
+  const recognised: NamedBytes[] = [];
+  for (const file of candidates) {
+    const probe = leg.legacyNew();
+    try {
+      await pushFile(leg, probe, file.name, file.bytes, codePage);
+      leg.legacyDetect(probe);
+      recognised.push(file);
+    } catch {
+      // Not a readable, recognised Epi Info project database.
+    } finally {
+      probe.free();
+    }
+  }
+  return recognised;
+}
+
+/** The app's resolveDataFile rule ported 1:1: a non-definitive
+ *  multi-database selection is layout-probed instead of silently
+ *  falling back to the first database. */
+async function resolveDataFile(
+  leg: any,
+  files: NamedBytes[],
+  codePage?: string,
+  preferredSourceName?: string,
+): Promise<DataFileResolution> {
+  const choice = dataFileChoice(files);
+  if (choice.definitive || choice.databases.length <= 1) {
+    return resolveChoice(choice, [], preferredSourceName);
+  }
+  const recognised = await recognisedDataFiles(leg, choice.databases, codePage);
+  return resolveChoice(choice, recognised, preferredSourceName);
+}
+
 /** Read the database siblings a `.prj` can name. They stay inside the
  *  access policy; a symlinked sibling escaping the allowed root is not opened. */
 async function legacyInputFiles(ctx: ToolContext, first: LegacyInputFile): Promise<LegacyInputFile[]> {
@@ -77,11 +146,11 @@ export async function openLegacyFiles(
   files: LegacyInputFile[],
   session: Session,
 ): Promise<{ datasets: DatasetEntry[]; source: SourceEdge[]; importReport: Record<string, unknown> }> {
-  const choice = dataFileChoice(files);
-  const chosen = choice.file;
+  const leg = ctx.engines.legacy;
+  const resolution = await resolveDataFile(leg, files);
+  const chosen = resolution.kind === 'choices' ? resolution.files[0]! : resolution.file;
   const data = files.find((f)=>f.name===chosen.name && f.bytes===chosen.bytes) ?? files[0]!;
   const input = files.find((f)=>/\.prj$/i.test(f.name)) ?? files[0]!;
-  const leg = ctx.engines.legacy;
   const h = leg.legacyNew();
   try {
     const format = await pushFile(leg,h,data.name,data.bytes);
@@ -95,6 +164,9 @@ export async function openLegacyFiles(
       const plainMapped = leg.legacyPlainTables(h,names) as { datasets:Array<{name:string;records:number;hash:string}>; snapshots:Uint8Array[] };
       mapped = { project:{name:data.name.replace(/\.[^.]+$/,''),legacy_id:'',source_format:'plain',views:[],datasets:plainMapped.datasets,links:[],programs:[],check_code:[],report:[]}, snapshots:plainMapped.snapshots };
       plain = true;
+    }
+    for (const program of mapped.project.programs) {
+      if (typeof program.text === 'string') session.programs.set(program.name, program.text);
     }
     const entries = projectEntries(mapped.project);
     const hashes = entries.map((e)=>e.hash);
