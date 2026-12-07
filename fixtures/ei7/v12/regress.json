@@ -1,0 +1,613 @@
+{
+  "source": {
+    "build": "7.2.7.0",
+    "zip_sha256": "8440a628a28fd1c1993ebc8211fe0104fdb2572ae8bcb3427e07baceb08df609",
+    "run_url": "https://github.com/dorrabbkhan/Epiora/actions/runs/47833950327",
+    "program": "regress.pgm",
+    "inputs": {
+      "Sample.mdb": "c3f70af4aef2de572aadeb127e74661667642b325d9f0f2792f1e60e00f9078e",
+      "Nutrition.mdb": "310a87c6bbe591ea1afcfa5a8a534c5e944f3e294f9b8833ce8b743ff9c41ad8"
+    }
+  },
+  "steps": [
+    {
+      "line": 6,
+      "command": "READ '@WORK_DIR@/Sample.mdb':Oswego12",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 7,
+      "command": "ROUTEOUT \"@OUTPUT_HTML@\" REPLACE",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 8,
+      "command": "REGRESS AGE = VANILLA",
+      "rows": [
+        [
+          "Variable",
+          "Coefficient",
+          "95% LCL",
+          "95% UCL",
+          "Std Error",
+          "F-test",
+          "P-Value"
+        ],
+        [
+          "VANILLA (Yes/No)",
+          7.942,
+          -2.972,
+          18.856,
+          5.476,
+          2.1032,
+          0.151271
+        ],
+        [
+          "CONSTANT",
+          31.095,
+          21.834,
+          40.356,
+          4.647,
+          44.7822,
+          0
+        ]
+      ],
+      "results": {
+        "regress.coef.VANILLA=TRUE": {
+          "value": 7.942,
+          "decimals": 3
+        },
+        "regress.ci_lower.VANILLA=TRUE": {
+          "value": -2.972,
+          "decimals": 3
+        },
+        "regress.ci_upper.VANILLA=TRUE": {
+          "value": 18.856,
+          "decimals": 3
+        },
+        "regress.se.VANILLA=TRUE": {
+          "value": 5.476,
+          "decimals": 3
+        },
+        "regress.f_test.VANILLA=TRUE": {
+          "value": 2.1032,
+          "decimals": 4
+        },
+        "regress.p.VANILLA=TRUE": {
+          "value": 0.151271,
+          "decimals": 6
+        },
+        "regress.coef.(intercept)": {
+          "value": 31.095,
+          "decimals": 3
+        },
+        "regress.ci_lower.(intercept)": {
+          "value": 21.834,
+          "decimals": 3
+        },
+        "regress.ci_upper.(intercept)": {
+          "value": 40.356,
+          "decimals": 3
+        },
+        "regress.se.(intercept)": {
+          "value": 4.647,
+          "decimals": 3
+        },
+        "regress.f_test.(intercept)": {
+          "value": 44.7822,
+          "decimals": 4
+        },
+        "regress.p.(intercept)": {
+          "value": 0,
+          "decimals": 6
+        },
+        "regress.r_squared": {
+          "value": 0.03,
+          "decimals": 2
+        },
+        "regress.anova.regression.df": {
+          "value": 1,
+          "decimals": 0
+        },
+        "regress.anova.regression.ss": {
+          "value": 953.651,
+          "decimals": 3
+        },
+        "regress.anova.regression.ms": {
+          "value": 953.651,
+          "decimals": 3
+        },
+        "regress.f": {
+          "value": 2.103,
+          "decimals": 3
+        },
+        "regress.anova.residual.df": {
+          "value": 73,
+          "decimals": 0
+        },
+        "regress.anova.residual.ss": {
+          "value": 33099.735,
+          "decimals": 3
+        },
+        "regress.anova.residual.ms": {
+          "value": 453.421,
+          "decimals": 3
+        },
+        "regress.anova.total.df": {
+          "value": 74,
+          "decimals": 0
+        },
+        "regress.anova.total.ss": {
+          "value": 34053.387,
+          "decimals": 3
+        },
+        "regress.p.0.1673": {
+          "value": 0.1513,
+          "decimals": 4
+        },
+        "regress.p.0.1757": {
+          "value": 0.1317,
+          "decimals": 4
+        }
+      }
+    },
+    {
+      "line": 9,
+      "command": "REGRESS AGE = (SEX) VANILLA",
+      "rows": [
+        [
+          "Variable",
+          "Coefficient",
+          "95% LCL",
+          "95% UCL",
+          "Std Error",
+          "F-test",
+          "P-Value"
+        ],
+        [
+          "SEX (Male/Female)",
+          -0.254,
+          -10.285,
+          9.777,
+          5.032,
+          0.0026,
+          0.959863
+        ],
+        [
+          "VANILLA (Yes/No)",
+          7.953,
+          -3.048,
+          18.954,
+          5.519,
+          2.077,
+          0.153871
+        ],
+        [
+          "CONSTANT",
+          31.192,
+          21.113,
+          41.271,
+          5.056,
+          38.0575,
+          0
+        ]
+      ],
+      "results": {
+        "regress.coef.SEX=Male": {
+          "value": -0.254,
+          "decimals": 3
+        },
+        "regress.ci_lower.SEX=Male": {
+          "value": -10.285,
+          "decimals": 3
+        },
+        "regress.ci_upper.SEX=Male": {
+          "value": 9.777,
+          "decimals": 3
+        },
+        "regress.se.SEX=Male": {
+          "value": 5.032,
+          "decimals": 3
+        },
+        "regress.f_test.SEX=Male": {
+          "value": 0.0026,
+          "decimals": 4
+        },
+        "regress.p.SEX=Male": {
+          "value": 0.959863,
+          "decimals": 6
+        },
+        "regress.coef.VANILLA=TRUE": {
+          "value": 7.953,
+          "decimals": 3
+        },
+        "regress.ci_lower.VANILLA=TRUE": {
+          "value": -3.048,
+          "decimals": 3
+        },
+        "regress.ci_upper.VANILLA=TRUE": {
+          "value": 18.954,
+          "decimals": 3
+        },
+        "regress.se.VANILLA=TRUE": {
+          "value": 5.519,
+          "decimals": 3
+        },
+        "regress.f_test.VANILLA=TRUE": {
+          "value": 2.077,
+          "decimals": 4
+        },
+        "regress.p.VANILLA=TRUE": {
+          "value": 0.153871,
+          "decimals": 6
+        },
+        "regress.coef.(intercept)": {
+          "value": 31.192,
+          "decimals": 3
+        },
+        "regress.ci_lower.(intercept)": {
+          "value": 21.113,
+          "decimals": 3
+        },
+        "regress.ci_upper.(intercept)": {
+          "value": 41.271,
+          "decimals": 3
+        },
+        "regress.se.(intercept)": {
+          "value": 5.056,
+          "decimals": 3
+        },
+        "regress.f_test.(intercept)": {
+          "value": 38.0575,
+          "decimals": 4
+        },
+        "regress.p.(intercept)": {
+          "value": 0,
+          "decimals": 6
+        },
+        "regress.r_squared": {
+          "value": 0.03,
+          "decimals": 2
+        },
+        "regress.anova.regression.df": {
+          "value": 2,
+          "decimals": 0
+        },
+        "regress.anova.regression.ss": {
+          "value": 954.824,
+          "decimals": 3
+        },
+        "regress.anova.regression.ms": {
+          "value": 477.412,
+          "decimals": 3
+        },
+        "regress.f": {
+          "value": 1.039,
+          "decimals": 3
+        },
+        "regress.anova.residual.df": {
+          "value": 72,
+          "decimals": 0
+        },
+        "regress.anova.residual.ss": {
+          "value": 33098.563,
+          "decimals": 3
+        },
+        "regress.anova.residual.ms": {
+          "value": 459.702,
+          "decimals": 3
+        },
+        "regress.anova.total.df": {
+          "value": 74,
+          "decimals": 0
+        },
+        "regress.anova.total.ss": {
+          "value": 34053.387,
+          "decimals": 3
+        }
+      }
+    },
+    {
+      "line": 10,
+      "command": "READ '@WORK_DIR@/Sample.mdb':EstriolAndBirthweight6",
+      "rows": null,
+      "results": {
+        "selection.record_count": {
+          "value": 31,
+          "decimals": 0
+        },
+        "selection.deleted_records_included": {
+          "value": 1,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "line": 11,
+      "command": "REGRESS Birthweight = Estriol",
+      "rows": [
+        [
+          "Variable",
+          "Coefficient",
+          "95% LCL",
+          "95% UCL",
+          "Std Error",
+          "F-test",
+          "P-Value"
+        ],
+        [
+          "Estriol",
+          0.608,
+          0.308,
+          0.908,
+          0.147,
+          17.1616,
+          0.000271
+        ],
+        [
+          "CONSTANT",
+          21.523,
+          16.164,
+          26.883,
+          2.62,
+          67.4656,
+          0
+        ]
+      ],
+      "results": {
+        "regress.coef.Estriol": {
+          "value": 0.608,
+          "decimals": 3
+        },
+        "regress.ci_lower.Estriol": {
+          "value": 0.308,
+          "decimals": 3
+        },
+        "regress.ci_upper.Estriol": {
+          "value": 0.908,
+          "decimals": 3
+        },
+        "regress.se.Estriol": {
+          "value": 0.147,
+          "decimals": 3
+        },
+        "regress.f_test.Estriol": {
+          "value": 17.1616,
+          "decimals": 4
+        },
+        "regress.p.Estriol": {
+          "value": 0.000271,
+          "decimals": 6
+        },
+        "regress.coef.(intercept)": {
+          "value": 21.523,
+          "decimals": 3
+        },
+        "regress.ci_lower.(intercept)": {
+          "value": 16.164,
+          "decimals": 3
+        },
+        "regress.ci_upper.(intercept)": {
+          "value": 26.883,
+          "decimals": 3
+        },
+        "regress.se.(intercept)": {
+          "value": 2.62,
+          "decimals": 3
+        },
+        "regress.f_test.(intercept)": {
+          "value": 67.4656,
+          "decimals": 4
+        },
+        "regress.p.(intercept)": {
+          "value": 0,
+          "decimals": 6
+        },
+        "regress.r_squared": {
+          "value": 0.37,
+          "decimals": 2
+        },
+        "regress.anova.regression.df": {
+          "value": 1,
+          "decimals": 0
+        },
+        "regress.anova.regression.ss": {
+          "value": 250.574,
+          "decimals": 3
+        },
+        "regress.anova.regression.ms": {
+          "value": 250.574,
+          "decimals": 3
+        },
+        "regress.f": {
+          "value": 17.162,
+          "decimals": 3
+        },
+        "regress.anova.residual.df": {
+          "value": 29,
+          "decimals": 0
+        },
+        "regress.anova.residual.ss": {
+          "value": 423.426,
+          "decimals": 3
+        },
+        "regress.anova.residual.ms": {
+          "value": 14.601,
+          "decimals": 3
+        },
+        "regress.anova.total.df": {
+          "value": 30,
+          "decimals": 0
+        },
+        "regress.anova.total.ss": {
+          "value": 674,
+          "decimals": 3
+        },
+        "regress.p.0.6097": {
+          "value": 0.0003,
+          "decimals": 4
+        },
+        "regress.p.0.5636": {
+          "value": 0.001,
+          "decimals": 4
+        }
+      }
+    },
+    {
+      "line": 12,
+      "command": "READ '@WORK_DIR@/Nutrition.mdb':PatientVisits2",
+      "rows": null,
+      "results": {
+        "selection.record_count": {
+          "value": 11,
+          "decimals": 0
+        },
+        "selection.deleted_records_included": {
+          "value": 1,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "line": 13,
+      "command": "REGRESS WeightPounds = HeightInches",
+      "rows": [
+        [
+          "Variable",
+          "Coefficient",
+          "95% LCL",
+          "95% UCL",
+          "Std Error",
+          "F-test",
+          "P-Value"
+        ],
+        [
+          "HeightInches",
+          2.26,
+          1.611,
+          2.909,
+          0.281,
+          64.4968,
+          0.000042
+        ],
+        [
+          "CONSTANT",
+          -48.226,
+          -75.387,
+          -21.064,
+          11.779,
+          16.7638,
+          0.003465
+        ]
+      ],
+      "results": {
+        "regress.coef.HeightInches": {
+          "value": 2.26,
+          "decimals": 3
+        },
+        "regress.ci_lower.HeightInches": {
+          "value": 1.611,
+          "decimals": 3
+        },
+        "regress.ci_upper.HeightInches": {
+          "value": 2.909,
+          "decimals": 3
+        },
+        "regress.se.HeightInches": {
+          "value": 0.281,
+          "decimals": 3
+        },
+        "regress.f_test.HeightInches": {
+          "value": 64.4968,
+          "decimals": 4
+        },
+        "regress.p.HeightInches": {
+          "value": 0.000042,
+          "decimals": 6
+        },
+        "regress.coef.(intercept)": {
+          "value": -48.226,
+          "decimals": 3
+        },
+        "regress.ci_lower.(intercept)": {
+          "value": -75.387,
+          "decimals": 3
+        },
+        "regress.ci_upper.(intercept)": {
+          "value": -21.064,
+          "decimals": 3
+        },
+        "regress.se.(intercept)": {
+          "value": 11.779,
+          "decimals": 3
+        },
+        "regress.f_test.(intercept)": {
+          "value": 16.7638,
+          "decimals": 4
+        },
+        "regress.p.(intercept)": {
+          "value": 0.003465,
+          "decimals": 6
+        },
+        "regress.r_squared": {
+          "value": 0.89,
+          "decimals": 2
+        },
+        "regress.anova.regression.df": {
+          "value": 1,
+          "decimals": 0
+        },
+        "regress.anova.regression.ss": {
+          "value": 4349.699,
+          "decimals": 3
+        },
+        "regress.anova.regression.ms": {
+          "value": 4349.699,
+          "decimals": 3
+        },
+        "regress.f": {
+          "value": 64.497,
+          "decimals": 3
+        },
+        "regress.anova.residual.df": {
+          "value": 8,
+          "decimals": 0
+        },
+        "regress.anova.residual.ss": {
+          "value": 539.525,
+          "decimals": 3
+        },
+        "regress.anova.residual.ms": {
+          "value": 67.441,
+          "decimals": 3
+        },
+        "regress.anova.total.df": {
+          "value": 9,
+          "decimals": 0
+        },
+        "regress.anova.total.ss": {
+          "value": 4889.224,
+          "decimals": 3
+        },
+        "regress.p.0.9432": {
+          "value": 0,
+          "decimals": 4
+        }
+      }
+    },
+    {
+      "line": 14,
+      "command": "CLOSEOUT",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 15,
+      "command": "QUIT",
+      "rows": null,
+      "results": {}
+    }
+  ]
+}

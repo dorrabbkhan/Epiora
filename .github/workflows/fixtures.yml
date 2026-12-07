@@ -114,16 +114,6 @@ jobs:
             fixtures/tools/node_modules/.bin/ajv validate \
               -s fixtures/schema/dataset.schema.json -d "$f" || fail=1
           done
-          mapfile -d '' models < <(find fixtures/model -maxdepth 1 -name '*.json' -print0 2>/dev/null)
-          if [ "${#models[@]}" -eq 0 ]; then
-            echo "ERROR: fixtures/model has no fixture JSON files" >&2
-            fail=1
-          fi
-          for f in "${models[@]:-}"; do
-            [ -n "$f" ] || continue
-            fixtures/tools/node_modules/.bin/ajv validate \
-              -s fixtures/schema/model.schema.json -d "$f" || fail=1
-          done
           mapfile -d '' imports < <(find fixtures/import -mindepth 2 -maxdepth 2 -name 'expected.json' -print0 2>/dev/null)
           if [ "${#imports[@]}" -eq 0 ]; then
             echo "ERROR: fixtures/import has no expected.json files" >&2

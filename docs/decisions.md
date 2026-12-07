@@ -8873,3 +8873,80 @@ Files outside the Task 15 Files block modified by full path:
   the MCR tags list shows CU27 as the latest plain SQL Server 2022 `ubuntu-22.04` CU tag.
 
 Supersedes: —
+
+## 2026-12-07 — v1.2 Task 3 regression-corpus tolerance classes and file deviations
+
+Context: v1.2 Task 3 creates the R-oracle REGRESS/LOGISTIC corpus specified by
+`docs/methods/regression.md` and the Epi Info 7 reference blocks used later for display-level comparison.
+The ill-conditioned linear case required the Task 2 conditioning measurement: coefficients from R `lm`'s
+QR path were compared with coefficients from the same design solved through the normal equations
+`solve(crossprod(X), crossprod(X, y))`.
+
+Measurement: the exact generation command was
+
+```sh
+EPIORA_SOFFICE=/home/dorrabb/Epiora/target/lo-pinned/opt/libreoffice26.2/program/soffice \
+RENV_PATHS_ROOT=/home/dorrabb/Epiora/target/renv-root \
+RENV_PATHS_CACHE=/home/dorrabb/Epiora/target/renv-cache \
+Rscript fixtures/generate.R
+```
+
+The pinned LibreOffice and renv paths are environment locations on the generation machine, not oracle inputs;
+the generator itself is still `Rscript fixtures/generate.R`. Its emitted measurement line was:
+
+```text
+model.measurement regress_ill_conditioned worst_abs=1.0112037713838617e-06 worst_rel=3.7655306135784279e-08
+```
+
+Decision recorded for owner review:
+
+- Ordinary REGRESS cases are `closed_form`. Exact collinearity remains `closed_form` because rank detection is
+  part of the specified QR contract and only later columns become `aliased`.
+- Every output in `regress_ill_conditioned` is `iterative`. The measured worst relative QR-vs-normal-equations
+  disagreement is `3.7655306135784279e-08`, above the fixed `closed_form` tolerance `1e-9`; even though Epiora
+  uses QR rather than the normal equations, small implementation differences in an ill-conditioned QR path are
+  not safely displayable at the tighter class. This is a deliberate owner-review judgment call.
+- Every populated LOGISTIC output is `iterative`, including separation-case likelihood-family statistics and
+  coefficient-family entries whose value is `{ "undefined": "separation" }`.
+- Empty `results`/`class` objects occur only for the tiny-sample hard-error cases; `r.call` names the typed
+  error (`model_too_few_cases`). No non-convergence case is invented: the deterministic corpus designs either
+  converge under the fixed Epiora IRLS rule or hit the contract's separation detector first.
+- Epi Info 7 comparison output is display-level evidence only. Its per-term `F-test` is parsed under the
+  explicit display-only key `regress.f_test.<term>` because that displayed statistic is `(coef/se)^2`, not
+  Epiora's registry `regress.t.<term>`.
+
+Epi Info measurement runs:
+
+- First dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47827330788` failed: the experimental
+  third LOGISTIC model on Nutrition left Analysis.exe open after 120 seconds. REGRESS completed and the first
+  two LOGISTIC blocks were captured in the run artifact; that failure is recorded as a measurement, not hidden.
+- Final corpus dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/47833950327` is the source of the
+  committed v12 HTML/JSON outputs. The Nutrition LOGISTIC commands were removed because Nutrition has no
+  suitable non-separated binary teaching outcome; EvansCounty7 remains the non-Oswego LOGISTIC reference and
+  PatientVisits2 remains a non-Oswego REGRESS reference.
+
+Files outside the Task 3 Files block, by full path:
+
+- `fixtures/ei7/steps.mjs` — the per-line step assembler is where parsed label keys are attached to command
+  steps. It needed one lookup hook plus command-parenthesis normalisation so `REGRESS AGE = (SEX) VANILLA` and
+  Epi's echoed `( SEX )` form bind to the same source line. Putting that hook in `parse.mjs` alone could not
+  produce per-step output.
+- `fixtures/data/model_logistic_main.dataset.json`
+- `fixtures/data/model_logistic_outcomes.dataset.json`
+- `fixtures/data/model_logistic_separation.dataset.json`
+- `fixtures/data/model_missing.dataset.json`
+- `fixtures/data/model_regress_edge.dataset.json`
+- `fixtures/data/model_regress_main.dataset.json`
+- `fixtures/data/model_too_few.dataset.json`
+
+The seven `fixtures/data/model_*.dataset.json` files are deterministic generator-produced inputs, not
+hand-edited oracle outputs. Separate controlled datasets are necessary because the required edge cases
+(exact collinearity, ill conditioning, missingness, separation, outcome coding and tiny samples) cannot be
+represented honestly by the existing teaching datasets without coupling unrelated cases to one another.
+
+Resolved ambiguity: the plan's literal command `node --test fixtures/ei7` is not accepted as a directory by
+the pinned local Node 24 test runner (`Cannot find module .../fixtures/ei7`). The equivalent targeted command
+used was `node --test fixtures/ei7/*.test.mjs`, which runs all nine EI7 parser tests including the required
+`parses_regress_block` and `parses_logistic_block` tests.
+
+Supersedes: —

@@ -249,16 +249,17 @@ test('parses_define_echo', () => {
 
 // ---------------------------------------------------------------------------
 // v1.2 Task 3 regression blocks. The html files are byte-verbatim output of
-// ei7.yml dispatch run 47827330788 (Epi Info 7.2.7.0). logistic.html is read
-// only through its EvansCounty section: that dispatch's experimental third
-// Nutrition model blocked Analysis.exe and is not part of the corpus program.
+// ei7.yml dispatch run 47833950327 (Epi Info 7.2.7.0). logistic.html is read
+// through its final EvansCounty section. The first dispatch's experimental
+// third Nutrition model blocked Analysis.exe and was removed from the corpus program.
 // ---------------------------------------------------------------------------
 
 const V12_REGRESS_HTML = readFileSync(join(HERE, 'v12', 'regress.html'), 'utf8');
 const V12_LOGISTIC_RAW = readFileSync(join(HERE, 'v12', 'logistic.html'), 'utf8');
 const nutritionAt = V12_LOGISTIC_RAW.indexOf('Nutrition.mdb');
-const V12_LOGISTIC_HTML = V12_LOGISTIC_RAW.slice(
-  0, V12_LOGISTIC_RAW.lastIndexOf('<h3></h3>', nutritionAt));
+const V12_LOGISTIC_HTML = nutritionAt >= 0
+  ? V12_LOGISTIC_RAW.slice(0, V12_LOGISTIC_RAW.lastIndexOf('<h3></h3>', nutritionAt))
+  : V12_LOGISTIC_RAW;
 
 function v12Step(file, html, command) {
   const pgm = readFileSync(join(HERE, 'v12', file), 'utf8');
