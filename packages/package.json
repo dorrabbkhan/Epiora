@@ -1,0 +1,16 @@
+{
+  "name": "epiora-packages",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "workspaces": ["epiora-explain", "epiora-tools", "epiora-mcp"],
+  "scripts": {
+    "test": "node --test epiora-tools/test/*.test.ts epiora-mcp/test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

@@ -8,6 +8,9 @@
 #   scripts/wasm-build.sh parity  [crate]   → crates/<crate>/pkg-parity/
 #                                             (wasm-pack --target nodejs
 #                                             with the `parity` feature)
+#   scripts/wasm-build.sh node-release [crate] → crates/<crate>/pkg-node/
+#                                             (wasm-pack --target nodejs,
+#                                             optimised like release)
 #
 # <crate> is epiora-wasm (default, existing behaviour unchanged),
 # epiora-import-wasm, epiora-legacy-wasm, epiora-lang-wasm or
@@ -25,7 +28,7 @@ mode="${1:-release}"
 crate="${2:-epiora-wasm}"
 case "$crate" in
   epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm) ;;
-  *) echo "usage: $0 [release|parity] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2; exit 2 ;;
+  *) echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2; exit 2 ;;
 esac
 wasm_name="${crate//-/_}"
 # The repo-local verified tool copies (installed like CI does) sit in
@@ -51,8 +54,14 @@ case "$mode" in
     "$wasm_pack" build "crates/$crate" --release --target nodejs \
       --out-dir pkg-parity --no-opt --mode no-install -- --features parity
     ;;
+  node-release)
+    "$wasm_pack" build "crates/$crate" --release --target nodejs \
+      --out-dir pkg-node --no-opt --mode no-install
+    wasm="crates/$crate/pkg-node/${wasm_name}_bg.wasm"
+    "$wasm_opt" -Oz "$wasm" -o "$wasm"
+    ;;
   *)
-    echo "usage: $0 [release|parity] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2
+    echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2
     exit 2
     ;;
 esac
