@@ -284,6 +284,7 @@ export const t = {
       wilson: 'Wilson',
     },
     undefinedReason: {
+      aliased: 'the model term is aliased',
       zero_cell: 'a table cell is zero',
       zero_margin: 'a table margin is zero',
       empty_table: 'the table is empty',

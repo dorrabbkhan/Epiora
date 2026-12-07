@@ -66,6 +66,12 @@ pub fn explain_for(
             &means_opts(fixture),
             stat,
         ),
+        "regress" => explain_procedure(
+            fixture_dataset(fixture, datasets),
+            "regress",
+            &fixture["inputs"]["spec"],
+            stat,
+        ),
         "two_by_two" | "stratified_two_by_two" => {
             let (ds, opts) = tables_case(fixture, datasets);
             explain_procedure(&ds, "tables", &opts, stat)
@@ -115,6 +121,12 @@ fn run_for(
             fixture_dataset(fixture, datasets),
             "means",
             &means_opts(fixture),
+        )
+        .map(ExplainRun::Proc),
+        "regress" => run_procedure(
+            fixture_dataset(fixture, datasets),
+            "regress",
+            &fixture["inputs"]["spec"],
         )
         .map(ExplainRun::Proc),
         "two_by_two" | "stratified_two_by_two" => {
@@ -237,7 +249,9 @@ pub fn case_for<'a>(
     if !owned.contains_key(fixture_id) {
         let path = root.join(format!("{fixture_id}.json"));
         let text = std::fs::read_to_string(&path).map_err(|e| format!("read: {e}"))?;
-        let fixture: Value = serde_json::from_str(&text).map_err(|e| format!("parse: {e}"))?;
+        let raw: Value = serde_json::from_str(&text).map_err(|e| format!("parse: {e}"))?;
+        let fixture = epiora_core::corpus::model::standard_or_clone(&raw)
+            .map_err(|e| format!("model fixture: {e:?}"))?;
         let output = run_case(&fixture, datasets).map_err(|e| format!("run_case: {e:?}"))?;
         let rel_path = format!("{fixture_id}.json");
         let exps = if fixture["procedure"]

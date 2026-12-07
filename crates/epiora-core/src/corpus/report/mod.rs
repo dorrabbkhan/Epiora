@@ -87,8 +87,9 @@ fn run_fixture<'a>(
         let path = root.join(format!("{id}.json"));
         let text = std::fs::read_to_string(&path)
             .map_err(|e| corpus(format!("read {}: {e}", path.display())))?;
-        let fixture: Value = serde_json::from_str(&text)
+        let raw: Value = serde_json::from_str(&text)
             .map_err(|e| corpus(format!("parse {}: {e}", path.display())))?;
+        let fixture = super::model::standard_or_clone(&raw)?;
         let output =
             run_case(&fixture, datasets).map_err(|e| corpus(format!("{}: {e}", path.display())))?;
         compare(&fixture, &output.actual)?;
@@ -168,10 +169,22 @@ fn collect_errors(
                 Ok(())
             }
             None => {
-                let child = expected
-                    .get(*seg)
-                    .ok_or_else(|| corpus(format!("{seg}: path not in expected")))?;
-                collect_errors(child, actual.and_then(|a| a.get(*seg)), rest, errors)
+                if seg.starts_with('<') && seg.ends_with('>') {
+                    let object = expected.as_object().ok_or_else(|| {
+                        corpus(format!(
+                            "{seg}: wildcard parent is not an object in expected"
+                        ))
+                    })?;
+                    for (key, child) in object {
+                        collect_errors(child, actual.and_then(|a| a.get(key)), rest, errors)?;
+                    }
+                    Ok(())
+                } else {
+                    let child = expected
+                        .get(*seg)
+                        .ok_or_else(|| corpus(format!("{seg}: path not in expected")))?;
+                    collect_errors(child, actual.and_then(|a| a.get(*seg)), rest, errors)
+                }
             }
         },
     }

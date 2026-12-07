@@ -14,6 +14,7 @@ pub mod dataset;
 pub mod error;
 pub mod explain;
 pub mod export;
+pub mod model;
 pub mod notes;
 pub mod procedures;
 pub mod project;

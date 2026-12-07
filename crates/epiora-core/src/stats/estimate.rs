@@ -40,6 +40,9 @@ pub enum UndefinedReason {
     /// chi-square is not computable (the `r_by_c` calculator's
     /// `zero_expected` leaf).
     ZeroExpected,
+    /// A model column is linearly dependent on earlier columns and was
+    /// pivot-dropped (v1.2 regression).
+    Aliased,
 }
 
 impl UndefinedReason {
@@ -58,6 +61,7 @@ impl UndefinedReason {
             UndefinedReason::TooLarge => "too_large",
             UndefinedReason::InfiniteSampleSize => "infinite_sample_size",
             UndefinedReason::ZeroExpected => "zero_expected",
+            UndefinedReason::Aliased => "aliased",
         }
     }
 
@@ -78,6 +82,7 @@ impl UndefinedReason {
             "too_large" => UndefinedReason::TooLarge,
             "infinite_sample_size" => UndefinedReason::InfiniteSampleSize,
             "zero_expected" => UndefinedReason::ZeroExpected,
+            "aliased" => UndefinedReason::Aliased,
             _ => return None,
         })
     }
@@ -90,7 +95,7 @@ impl UndefinedReason {
     derive(ts_rs::TS),
     ts(
         export,
-        type = "number | { \"undefined\": \"zero_cell\" | \"zero_margin\" | \"empty_table\" | \"not_bracketed\" | \"no_convergence\" | \"unbounded\" | \"too_few\" | \"zero_variance\" | \"out_of_range\" | \"too_large\" | \"infinite_sample_size\" | \"zero_expected\" }"
+        type = "number | { \"undefined\": \"zero_cell\" | \"zero_margin\" | \"empty_table\" | \"not_bracketed\" | \"no_convergence\" | \"unbounded\" | \"too_few\" | \"zero_variance\" | \"out_of_range\" | \"too_large\" | \"infinite_sample_size\" | \"zero_expected\" | \"aliased\" }"
     )
 )]
 pub enum Estimate {

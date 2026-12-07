@@ -46,6 +46,14 @@ export const NOTE_TEXT: Record<string, NoteText> = {
       'Fires when Bartlett’s test of equal variances rejects at p < 0.05 — the pooled t test and ANOVA then assume something the data dispute.',
     source: 'Bartlett (1937), Proc. R. Soc. London A 160: 268–282.',
   },
+  model_rank_deficient: {
+    words:
+      'One or more model terms are linear combinations of other terms, so their coefficients are undefined.',
+    rule:
+      'Fires when the pivoted QR factorisation drops a design column at the rank tolerance — that column adds no independent information to the model.',
+    source:
+      'Dongarra, Bunch, Moler & Stewart (1979), LINPACK Users’ Guide, Chapter 9; R’s QR pivot/drop convention.',
+  },
   heterogeneous_strata: {
     words:
       'The stratum odds ratios differ (homogeneity p < 0.05), so the pooled Mantel–Haenszel estimates are suspect — report the stratum-specific estimates.',

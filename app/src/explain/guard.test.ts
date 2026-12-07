@@ -133,8 +133,36 @@ function statisticClasses(): Map<string, string> {
         classes.set(m[1] ?? '', statEntries[1] ?? '');
       }
     }
+    // REGRESS uses a compact `entries!` expansion: one class in the
+    // macro definition and the quoted statistic ids in its invocation.
+    const entriesMacro = /macro_rules! entries[\s\S]*?ToleranceClass::(\w+)/.exec(src);
+    const entriesUse = /entries!\s*\{([\s\S]*?)\};/.exec(src);
+    if (entriesMacro !== null && entriesUse !== null) {
+      for (const m of entriesUse[1]?.matchAll(/"([^"]+)"/g) ?? []) {
+        classes.set(m[1] ?? '', entriesMacro[1] ?? '');
+      }
+    }
   }
   return classes;
+}
+
+/** Exact first, then one-segment `<name>` wildcards — the same lookup
+ *  rule as `validation::coverage_for_statistic`. */
+function classFor(classes: Map<string, string>, statistic: string): string | undefined {
+  const exact = classes.get(statistic);
+  if (exact !== undefined) return exact;
+  const concrete = statistic.split('.');
+  for (const [pattern, cls] of classes) {
+    const parts = pattern.split('.');
+    if (parts.length !== concrete.length) continue;
+    const matches = parts.every((part, i) => {
+      const value = concrete[i] ?? '';
+      return part === value ||
+        (part.startsWith('<') && part.endsWith('>') && value !== '');
+    });
+    if (matches) return cls;
+  }
+  return undefined;
 }
 
 /** Rule E7 (spec §6.2): |a − e| ≤ tol·|e|, or |a| ≤ tol when e = 0. */
@@ -162,7 +190,7 @@ describe('formula guard', () => {
           wasm.runCorpusExplainLine(fixtureJson, datasets, statistic),
         ) as { id: string; explanation: unknown };
         const trace = decode(line.explanation) as Trace;
-        const cls = classes.get(line.id);
+        const cls = classFor(classes, line.id);
         const tol = cls !== undefined ? CLASS_TOLERANCE[cls] : undefined;
         if (tol === undefined) {
           failures.push(`${line.id}: no tolerance class in the registry`);

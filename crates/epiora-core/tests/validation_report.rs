@@ -18,8 +18,10 @@ fn has_r_source(coverage: &epiora_core::validation::Coverage) -> bool {
         let path = fixtures_root().join(format!("{id}.json"));
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        let fixture: serde_json::Value =
+        let raw: serde_json::Value =
             serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+        let fixture = epiora_core::corpus::model::standard_or_clone(&raw)
+            .unwrap_or_else(|e| panic!("standardize {}: {e:?}", path.display()));
         fixture["source"]["r_version"].is_string()
             || fixture["source"]["packages"]
                 .as_object()
