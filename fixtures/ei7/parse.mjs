@@ -230,6 +230,64 @@ function parseStatTable(table, ctx, values) {
   }
 }
 
+
+// v1.2 regression blocks: map Epi Info's displayed REGRESS/LOGISTIC labels to
+// stable result keys without changing any displayed number. Epi's per-term
+// "F-test" is (coef/se)^2, not Epiora's t statistic, so it keeps the explicit
+// display-only `regress.f_test` key rather than being mislabelled as `regress.t`.
+function regressionTerm(display) {
+  const term = display.trim();
+  if (term === 'CONSTANT') return '(intercept)';
+  const m = /^(.+?) \(([^()]+)\)$/.exec(term);
+  if (!m) return term;
+  let level = m[2].split('/')[0];
+  if (m[2] === 'Yes/No') level = level === 'Yes' ? 'TRUE' : 'FALSE';
+  return `${m[1]}=${level}`;
+}
+
+export function regressionValueKey(command, label) {
+  if (/^REGRESS\b/i.test(command)) {
+    const fixed = {
+      'Correlation Coefficient: r^2': 'regress.r_squared',
+      'Regression df': 'regress.anova.regression.df',
+      'Regression Sum of Squares': 'regress.anova.regression.ss',
+      'Regression Mean Square': 'regress.anova.regression.ms',
+      'Regression F-statistic': 'regress.f',
+      'Residuals df': 'regress.anova.residual.df',
+      'Residuals Sum of Squares': 'regress.anova.residual.ss',
+      'Residuals Mean Square': 'regress.anova.residual.ms',
+      'Total df': 'regress.anova.total.df',
+      'Total Sum of Squares': 'regress.anova.total.ss',
+    };
+    if (fixed[label]) return fixed[label];
+    const m = /^(.+) (Coefficient|95% LCL|95% UCL|Std Error|F-test|P-Value)$/.exec(label);
+    if (!m) return null;
+    const stat = {
+      Coefficient: 'coef', '95% LCL': 'ci_lower', '95% UCL': 'ci_upper',
+      'Std Error': 'se', 'F-test': 'f_test', 'P-Value': 'p',
+    }[m[2]];
+    return `regress.${stat}.${regressionTerm(m[1])}`;
+  }
+  if (!/^LOGISTIC\b/i.test(command)) return null;
+  const fixed = {
+    'Score Statistic': 'logistic.score.stat', 'Score D.F.': 'logistic.score.df',
+    'Score P-Value': 'logistic.score.p',
+    'Likelihood Ratio Statistic': 'logistic.lr.stat',
+    'Likelihood Ratio D.F.': 'logistic.lr.df', 'Likelihood Ratio P-Value': 'logistic.lr.p',
+  };
+  if (fixed[label]) return fixed[label];
+  if (/^Iterations:/.test(label)) return 'logistic.iterations';
+  if (/^Final -2\*Log-Likelihood:/.test(label)) return 'logistic.neg2ll';
+  if (/^Cases included:/.test(label)) return 'logistic.n_used';
+  const m = /^(.+) (Odds Ratio|95%|C\.I\.|Coefficient|S\. E\.|Z-Statistic|P-Value)$/.exec(label);
+  if (!m) return null;
+  const stat = {
+    'Odds Ratio': 'or', '95%': 'or_ci_lower', 'C.I.': 'or_ci_upper',
+    Coefficient: 'coef', 'S. E.': 'se', 'Z-Statistic': 'z', 'P-Value': 'p',
+  }[m[2]];
+  return `logistic.${stat}.${regressionTerm(m[1])}`;
+}
+
 // Renames the second and later occurrences of a label inside one
 // command block to "<label> (n)" — Epi Info emits duplicate labels when
 // a header spans two data columns or a row label repeats (the MEANS

@@ -1,16 +1,11 @@
 *** logistic.pgm — Epiora v1.2 Task 3 reference program.
-*** LOGISTIC on Oswego12, the Sample.mdb EvansCounty7 table, and
-*** Nutrition.mdb's PatientVisits2 table. The Nutrition outcome is a
-*** deterministic 0/1 parity variable derived inside the program because
-*** that small teaching table has no suitable non-separated binary field.
+*** LOGISTIC on Oswego12 and on the Sample.mdb EvansCounty7 table.
+*** Nutrition.mdb has no suitable non-separated binary teaching outcome, so
+*** EvansCounty7 is this program's non-Oswego reference table.
 READ '@WORK_DIR@/Sample.mdb':Oswego12
 ROUTEOUT "@OUTPUT_HTML@" REPLACE
 LOGISTIC ILL = VANILLA
 READ '@WORK_DIR@/Sample.mdb':EvansCounty7
 LOGISTIC CHD = AGE CHL SMK
-READ '@WORK_DIR@/Nutrition.mdb':PatientVisits2
-DEFINE PARITY NUMERIC
-ASSIGN PARITY = UniqueKey MOD 2
-LOGISTIC PARITY = AgeMonths
 CLOSEOUT
 QUIT

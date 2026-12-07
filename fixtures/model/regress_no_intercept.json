@@ -1,0 +1,71 @@
+{
+  "case": "regress_no_intercept",
+  "data": "fixtures/data/model_regress_main.dataset.json",
+  "spec": {
+    "kind": "regress",
+    "dependent": "y0",
+    "terms": [
+      "x1",
+      "x2"
+    ],
+    "weight": null,
+    "intercept": false,
+    "conf": 0.94999999999999996
+  },
+  "results": {
+    "regress.anova.regression.df": 2,
+    "regress.anova.regression.ms": 1676.9464558816392,
+    "regress.anova.regression.ss": 3353.8929117632783,
+    "regress.anova.residual.df": 58,
+    "regress.anova.residual.ms": 0.016126348908979571,
+    "regress.anova.residual.ss": 0.93532823672081511,
+    "regress.anova.total.df": 60,
+    "regress.anova.total.ms": 55.913803999999992,
+    "regress.anova.total.ss": 3354.8282399999994,
+    "regress.ci_lower.x1": 1.3935690656616047,
+    "regress.ci_lower.x2": -0.61825588477707472,
+    "regress.ci_upper.x1": 1.4058955576366567,
+    "regress.ci_upper.x2": -0.58443403997717125,
+    "regress.coef.x1": 1.3997323116491307,
+    "regress.coef.x2": -0.60134496237712298,
+    "regress.f": 103987.98049990546,
+    "regress.f_p": 8.194432947145842e-104,
+    "regress.p.x1": 1.0262927502968601e-104,
+    "regress.p.x2": 3.801602566716176e-58,
+    "regress.r_squared": 0.99972119936705883,
+    "regress.se.x1": 0.0030789789450022661,
+    "regress.se.x2": 0.0084482063697280101,
+    "regress.t.x1": 454.60925087556922,
+    "regress.t.x2": -71.180193293086333
+  },
+  "class": {
+    "regress.anova.regression.df": "closed_form",
+    "regress.anova.regression.ms": "closed_form",
+    "regress.anova.regression.ss": "closed_form",
+    "regress.anova.residual.df": "closed_form",
+    "regress.anova.residual.ms": "closed_form",
+    "regress.anova.residual.ss": "closed_form",
+    "regress.anova.total.df": "closed_form",
+    "regress.anova.total.ms": "closed_form",
+    "regress.anova.total.ss": "closed_form",
+    "regress.ci_lower.x1": "closed_form",
+    "regress.ci_lower.x2": "closed_form",
+    "regress.ci_upper.x1": "closed_form",
+    "regress.ci_upper.x2": "closed_form",
+    "regress.coef.x1": "closed_form",
+    "regress.coef.x2": "closed_form",
+    "regress.f": "closed_form",
+    "regress.f_p": "closed_form",
+    "regress.p.x1": "closed_form",
+    "regress.p.x2": "closed_form",
+    "regress.r_squared": "closed_form",
+    "regress.se.x1": "closed_form",
+    "regress.se.x2": "closed_form",
+    "regress.t.x1": "closed_form",
+    "regress.t.x2": "closed_form"
+  },
+  "r": {
+    "version": "R version 4.6.2 (2026-10-29)",
+    "call": "lm(y0 ~ 0 +  x1 + x2, data = df, na.action = na.omit)"
+  }
+}

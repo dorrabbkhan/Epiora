@@ -246,3 +246,76 @@ test('parses_define_echo', () => {
   assert.deepEqual(means.results['means.overall.observations'], { value: 75, decimals: 4 });
   assert.deepEqual(means.results['means.overall.mean'], { value: 73.6267, decimals: 4 });
 });
+
+// ---------------------------------------------------------------------------
+// v1.2 Task 3 regression blocks. The html files are byte-verbatim output of
+// ei7.yml dispatch run 47827330788 (Epi Info 7.2.7.0). logistic.html is read
+// only through its EvansCounty section: that dispatch's experimental third
+// Nutrition model blocked Analysis.exe and is not part of the corpus program.
+// ---------------------------------------------------------------------------
+
+const V12_REGRESS_HTML = readFileSync(join(HERE, 'v12', 'regress.html'), 'utf8');
+const V12_LOGISTIC_RAW = readFileSync(join(HERE, 'v12', 'logistic.html'), 'utf8');
+const nutritionAt = V12_LOGISTIC_RAW.indexOf('Nutrition.mdb');
+const V12_LOGISTIC_HTML = V12_LOGISTIC_RAW.slice(
+  0, V12_LOGISTIC_RAW.lastIndexOf('<h3></h3>', nutritionAt));
+
+function v12Step(file, html, command) {
+  const pgm = readFileSync(join(HERE, 'v12', file), 'utf8');
+  const { steps, warnings } = parseSteps(html, pgm, labels);
+  assert.deepEqual(warnings, []);
+  const step = steps.find(s => s.command === command);
+  assert.ok(step, `no step for ${command}`);
+  return step;
+}
+
+test('parses_regress_block', () => {
+  const step = v12Step('regress.pgm', V12_REGRESS_HTML, 'REGRESS AGE = VANILLA');
+  const r = step.results;
+  assert.deepEqual(r['regress.coef.VANILLA=TRUE'], { value: 7.942, decimals: 3 });
+  assert.deepEqual(r['regress.ci_lower.VANILLA=TRUE'], { value: -2.972, decimals: 3 });
+  assert.deepEqual(r['regress.ci_upper.VANILLA=TRUE'], { value: 18.856, decimals: 3 });
+  assert.deepEqual(r['regress.se.VANILLA=TRUE'], { value: 5.476, decimals: 3 });
+  assert.deepEqual(r['regress.f_test.VANILLA=TRUE'], { value: 2.1032, decimals: 4 });
+  assert.deepEqual(r['regress.p.VANILLA=TRUE'], { value: 0.151271, decimals: 6 });
+  assert.deepEqual(r['regress.coef.(intercept)'], { value: 31.095, decimals: 3 });
+  assert.deepEqual(r['regress.r_squared'], { value: 0.03, decimals: 2 });
+  assert.deepEqual(r['regress.anova.regression.df'], { value: 1, decimals: 0 });
+  assert.deepEqual(r['regress.anova.regression.ss'], { value: 953.651, decimals: 3 });
+  assert.deepEqual(r['regress.anova.regression.ms'], { value: 953.651, decimals: 3 });
+  assert.deepEqual(r['regress.f'], { value: 2.103, decimals: 3 });
+  assert.deepEqual(r['regress.anova.residual.df'], { value: 73, decimals: 0 });
+  assert.deepEqual(r['regress.anova.residual.ss'], { value: 33099.735, decimals: 3 });
+  assert.deepEqual(r['regress.anova.residual.ms'], { value: 453.421, decimals: 3 });
+  assert.deepEqual(r['regress.anova.total.df'], { value: 74, decimals: 0 });
+  assert.deepEqual(r['regress.anova.total.ss'], { value: 34053.387, decimals: 3 });
+
+  const categorical = v12Step('regress.pgm', V12_REGRESS_HTML, 'REGRESS AGE = (SEX) VANILLA');
+  assert.deepEqual(categorical.results['regress.coef.SEX=Male'], { value: -0.254, decimals: 3 });
+});
+
+test('parses_logistic_block', () => {
+  const step = v12Step('logistic.pgm', V12_LOGISTIC_HTML, 'LOGISTIC ILL = VANILLA');
+  const r = step.results;
+  assert.deepEqual(r['logistic.or.VANILLA=TRUE'], { value: 23.4501, decimals: 4 });
+  assert.deepEqual(r['logistic.or_ci_lower.VANILLA=TRUE'], { value: 5.8405, decimals: 4 });
+  assert.deepEqual(r['logistic.or_ci_upper.VANILLA=TRUE'], { value: 94.1541, decimals: 4 });
+  assert.deepEqual(r['logistic.coef.VANILLA=TRUE'], { value: 3.1549, decimals: 4 });
+  assert.deepEqual(r['logistic.se.VANILLA=TRUE'], { value: 0.7092, decimals: 4 });
+  assert.deepEqual(r['logistic.z.VANILLA=TRUE'], { value: 4.4483, decimals: 4 });
+  assert.deepEqual(r['logistic.p.VANILLA=TRUE'], { value: 0, decimals: 4 });
+  assert.deepEqual(r['logistic.coef.(intercept)'], { value: -1.7916, decimals: 4 });
+  assert.deepEqual(r['logistic.iterations'], { value: 4, decimals: 0 });
+  assert.deepEqual(r['logistic.neg2ll'], { value: 71.8183, decimals: 4 });
+  assert.deepEqual(r['logistic.n_used'], { value: 75, decimals: 0 });
+  assert.deepEqual(r['logistic.score.stat'], { value: 27.2225, decimals: 4 });
+  assert.deepEqual(r['logistic.score.df'], { value: 1, decimals: 0 });
+  assert.deepEqual(r['logistic.score.p'], { value: 0, decimals: 4 });
+  assert.deepEqual(r['logistic.lr.stat'], { value: 28.2668, decimals: 4 });
+  assert.deepEqual(r['logistic.lr.df'], { value: 1, decimals: 0 });
+  assert.deepEqual(r['logistic.lr.p'], { value: 0, decimals: 4 });
+
+  const evans = v12Step('logistic.pgm', V12_LOGISTIC_HTML, 'LOGISTIC CHD = AGE CHL SMK');
+  assert.deepEqual(evans.results['logistic.coef.AGE'], { value: 0.0511, decimals: 4 });
+  assert.deepEqual(evans.results['logistic.or.SMK=TRUE'], { value: 2.3424, decimals: 4 });
+});

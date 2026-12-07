@@ -1,0 +1,96 @@
+{
+  "case": "logistic_complete_separation",
+  "data": "fixtures/data/model_logistic_separation.dataset.json",
+  "spec": {
+    "kind": "logistic",
+    "dependent": "y_complete",
+    "terms": [
+      "x"
+    ],
+    "weight": null,
+    "intercept": true,
+    "conf": 0.94999999999999996
+  },
+  "results": {
+    "logistic.coef.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.coef.x": {
+      "undefined": "separation"
+    },
+    "logistic.iterations": 5,
+    "logistic.lr.df": 1,
+    "logistic.lr.p": 5.157184864227816e-07,
+    "logistic.lr.stat": 25.20412224606569,
+    "logistic.n_used": 22,
+    "logistic.neg2ll": 0.57779295929054897,
+    "logistic.or_ci_lower.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.or_ci_lower.x": {
+      "undefined": "separation"
+    },
+    "logistic.or_ci_upper.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.or_ci_upper.x": {
+      "undefined": "separation"
+    },
+    "logistic.or.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.or.x": {
+      "undefined": "separation"
+    },
+    "logistic.p.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.p.x": {
+      "undefined": "separation"
+    },
+    "logistic.score.df": 1,
+    "logistic.score.p": 9.7572842162370582e-05,
+    "logistic.score.stat": 15.183098591549305,
+    "logistic.se.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.se.x": {
+      "undefined": "separation"
+    },
+    "logistic.z.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.z.x": {
+      "undefined": "separation"
+    }
+  },
+  "class": {
+    "logistic.coef.(intercept)": "iterative",
+    "logistic.coef.x": "iterative",
+    "logistic.iterations": "iterative",
+    "logistic.lr.df": "iterative",
+    "logistic.lr.p": "iterative",
+    "logistic.lr.stat": "iterative",
+    "logistic.n_used": "iterative",
+    "logistic.neg2ll": "iterative",
+    "logistic.or_ci_lower.(intercept)": "iterative",
+    "logistic.or_ci_lower.x": "iterative",
+    "logistic.or_ci_upper.(intercept)": "iterative",
+    "logistic.or_ci_upper.x": "iterative",
+    "logistic.or.(intercept)": "iterative",
+    "logistic.or.x": "iterative",
+    "logistic.p.(intercept)": "iterative",
+    "logistic.p.x": "iterative",
+    "logistic.score.df": "iterative",
+    "logistic.score.p": "iterative",
+    "logistic.score.stat": "iterative",
+    "logistic.se.(intercept)": "iterative",
+    "logistic.se.x": "iterative",
+    "logistic.z.(intercept)": "iterative",
+    "logistic.z.x": "iterative"
+  },
+  "r": {
+    "version": "R version 4.6.2 (2026-10-29)",
+    "call": "glm(y_complete ~  x, data = df, family = binomial(link = \"logit\"), na.action = na.omit); outcome recode per docs/methods/regression.md"
+  }
+}

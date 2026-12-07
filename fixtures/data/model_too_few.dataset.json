@@ -1,0 +1,26 @@
+{
+  "id": "model_too_few",
+  "version": 1,
+  "columns": [
+    {
+      "name": "y",
+      "type": "real",
+      "values": [1, 2.2000000000000002, 2.8999999999999999]
+    },
+    {
+      "name": "ybin",
+      "type": "integer",
+      "values": [0, 1, 0]
+    },
+    {
+      "name": "x1",
+      "type": "real",
+      "values": [1, 2, 3]
+    },
+    {
+      "name": "x2",
+      "type": "real",
+      "values": [2, 1, 2]
+    }
+  ]
+}

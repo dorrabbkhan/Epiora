@@ -23,9 +23,11 @@ import {
   sectionValues,
   stripTags,
   tableBlocks,
+  regressionValueKey,
 } from './parse.mjs';
 
-const normCommand = s => s.replace(/\s+/g, ' ').trim().toUpperCase();
+const normCommand = s => s.replace(/\s+/g, ' ').trim().toUpperCase()
+  .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
 
 // The non-comment, non-blank lines of a .pgm program (the commands Epi Info
 // executes; `***` lines are comments).
@@ -112,7 +114,7 @@ function stepFor(cmd, block, labels) {
     if (isFreqTable(step.rows)) freqResults(block.seg, step.results);
     else if (!/^(LIST|DISPLAY)\b/i.test(cmd.command)) {
       for (const v of sectionValues(block.seg)) {
-        const key = labels[v.label];
+        const key = labels[v.label] ?? regressionValueKey(cmd.command, v.label);
         if (key != null) step.results[key] = { value: v.value, decimals: v.decimals };
       }
     }
