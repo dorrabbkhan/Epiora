@@ -66,7 +66,7 @@ REGRESS  Identifier '=' <TermList> <LogisticOpts>
 | interaction `a*b` | yes | yes | Grammar line 750; expansion in `EIDummyVariables.vb` lines 562–630. |
 | `NOINTERCEPT` | yes | yes | Grammar line 747; rule classes set `Intercept=false`. |
 | `WEIGHTVAR=x` | yes | **no** | In scope only for REGRESS by v1.2 spec §5.1. A LOGISTIC use is `model_unsupported_option` in v1.2 even though the shared grammar and Epi statistic accept it. |
-| `PVALUE=p` | yes | yes | Confidence level for Wald confidence limits; see “PVALUE”. |
+| `PVALUE=p` | yes | yes | Confidence level for coefficient confidence limits; see “PVALUE”. |
 | `MATCHVAR=x` | no | **no — v1.5** | Conditional logistic regression is explicitly outside v1.2 (spec §1 non-goals). Report `model_unsupported_option`. |
 | `OUTTABLE=t [KEYVARS=…]` | **no** | **no** | Parsed by the grammar, but at this commit the regression rule classes do not pass it into the statistic and the residual-writing code is commented out or disconnected (`EILogisticOutput.vb` lines 274–390). Not a v1.2 numeric output; report `model_unsupported_option`. |
 | `LINKFUNCTION=LOG` | no | **no** | Selects Epi's log-binomial risk-ratio model (`Rule_LogisticRegression.cs` lines 378–381; `Epi.Analysis.Statistics/LogisticRegression.cs` lines 40–47), not the unconditional logistic contract of v1.2. Report `model_unsupported_option`. |
@@ -139,17 +139,24 @@ the recursion moves left-to-right, so the first factor varies slowest and the la
 6. **Weights.** The measured pinned REGRESS behaviour is frequency-style weighting: the outcome and every
    design value in a row are multiplied by `sqrt(weight)`, missing weights exclude the row and non-positive
    weights are rejected (`EILinearRegression.vb` lines 115–162 and 1239–1248). Separately, `lintrowCount`
-   accumulates the sum of the row weights (lines 121–128) and drives the residual degrees of freedom at line
-   235. R's `lm(..., weights = w)` uses the same row transformation and therefore the same weighted
+   is declared as an `Integer` (`EILinearRegression.vb` line 113). The weighted branch adds each row weight
+   into that integer accumulator (lines 121–128), and the resulting integer drives the residual degrees of
+   freedom at line 235. The df driver is therefore an integer-coerced weight count, not the real-valued sum
+   of weights: fractional positive weights cannot contribute a fractional value to the df because each
+   addition is coerced back into the integer accumulator, and a plain `sum(w_used)` reproduces the pinned df
+   only for integer-valued frequency weights.
+   R's `lm(..., weights = w)` uses the same row transformation and therefore the same weighted
    coefficient/residual sum-of-squares problem, but its residual degrees of freedom come from the number of
-   nonzero-weight rows, not the sum of weights. Consequently the coefficient estimates and residual SS share
-   the same weighted problem, while residual MS, coefficient standard errors, t statistics and p-values, Wald
-   confidence limits through their standard errors, F and its p-value, residual/total ANOVA degrees of
-   freedom and total MS differ when weights are not all 1. **Epiora divergence — owner decision** — the v1.2 proposal is R WLS,
-   matching Task 4's `weights_match_r_wls`: keep positive-weight validation, but use R's nonzero-row residual
-   df for inference. The Epi-style alternative, if the owner chooses it, is expressed from the same fitted R
-   object as (`fit`, `w_used`, `s` and `conf_level` are the variables defined in the REGRESS output
-   expressions below):
+   nonzero-weight rows, not the integer-coerced weight count. Consequently the coefficient estimates and
+   residual SS share the same weighted problem, while residual MS, coefficient standard errors, t statistics
+   and p-values, confidence limits through their standard errors and residual df, F and its p-value,
+   residual/total ANOVA degrees of freedom and total MS differ when weights are not all 1.
+   **Epiora divergence — owner decision** — the v1.2 rule is R WLS, matching Task 4's
+   `weights_match_r_wls`: keep positive-weight validation, but use R's nonzero-row residual df for
+   inference. For comparison, the Epi-style df alternative is expressed from the same fitted R object as
+   (`fit`, `w_used`, `s` and `conf_level` are the variables defined in the REGRESS output expressions
+   below). Its `sum(w_used)` form is exact only for integer-valued frequency weights; fractional weights
+   would first need the pinned row-by-row `Integer` coercion described above:
 
    ```r
    r_df <- df.residual(fit)
@@ -162,8 +169,8 @@ the recursion moves left-to-right, so the first factor varies slowest and the la
    f_epi <- s$fstatistic[["value"]] * df_scale
    f_p_epi <- pf(f_epi, s$fstatistic[["numdf"]], epi_resid_df, lower.tail = FALSE)
    epi_total_df <- sum(w_used) - as.integer("(Intercept)" %in% names(coef(fit)))
-   zcrit <- qnorm((1 + conf_level) / 2)
-   ci_epi <- cbind(coef(fit) - zcrit * se_epi, coef(fit) + zcrit * se_epi)
+   tcrit <- qt((1 + conf_level) / 2, epi_resid_df)
+   ci_epi <- cbind(coef(fit) - tcrit * se_epi, coef(fit) + tcrit * se_epi)
    ```
 
    LOGISTIC weights are outside v1.2 scope.
@@ -216,9 +223,10 @@ the intercept column when present. `residual_df` means rows available for fittin
 
 - **REGRESS:** under the proposed R-WLS weight rule, rows available for fitting are the `n_used` complete
   rows because accepted weights are positive. If `n_used <= estimable_rank` — equivalently
-  `residual_df <= 0` — return the typed error `model_too_few_cases` before fitting. If the owner instead
-  chooses the Epi-style weight-df rule above, the same test uses `sum(w_used) <= estimable_rank` for a
-  weighted fit.
+  `residual_df <= 0` — return the typed error `model_too_few_cases` before fitting. The Epi-style
+  weight-df rule above would instead compare its integer-coerced weight count with `estimable_rank`;
+  `sum(w_used) <= estimable_rank` is the equivalent R expression only for integer-valued frequency
+  weights.
 - **LOGISTIC:** after outcome recoding, let `events = sum(y)` and `non_events = n_used - events`. Return
   `model_too_few_cases` before IRLS when `events = 0`, when `non_events = 0`, or when
   `n_used <= estimable_rank` — equivalently `residual_df <= 0`. The first two conditions are the typed form
@@ -249,10 +257,14 @@ pinned commands do not implement a clean common confidence-level option:
 
 **Epiora divergence — owner decision** — `PVALUE` is the **confidence level**, not a significance threshold,
 for v1.2. Normalise `95%` and `0.95` both to confidence level 0.95; validate the range `(0, 1)`. The default
-is 0.95. Wald coefficient limits use `confint.default` in R for both models:
+is 0.95. REGRESS coefficient confidence limits use the t distribution with the residual degrees of freedom;
+the R oracle is `confint(lm_fit, level = conf)` (`confint.lm`). This matches Epi Info 7's t interval form
+and R, while still honouring the normalised `PVALUE` instead of pinned Epi's hard-coded 95% critical value.
+LOGISTIC coefficient confidence limits remain z/Wald; the R oracle is `confint.default` for the `glm` fit:
 
 ```r
-ci <- confint.default(fit, level = conf_level)
+ci <- confint(fit, level = conf_level)          # REGRESS / lm: t, residual df
+ci <- confint.default(fit, level = conf_level)  # LOGISTIC / glm: z/Wald
 ```
 
 Epi's LOGISTIC output forms Wald odds-ratio limits as `exp(beta ± z * se)` and clips an upper exponent over 30
@@ -320,8 +332,9 @@ record, not a tolerance change.
   `Undefined { reason: "aliased" }` because aliasing is structural and is classified before fitting; thus no
   coefficient-family output is reported as a number in a separated fit. `logistic.iterations`,
   `logistic.neg2ll`, `logistic.lr.{stat,df,p}`, `logistic.score.{stat,df,p}` and `logistic.n_used` remain
-  reported when finite: the first two describe the finite stopped fit, the LR/score rows are global tests
-  computed with the rank-aware formulas below, and `n_used` is the post-listwise-deletion row count.
+  reported when finite: the first two describe the finite stopped fit — exactly the triggering `beta_new`
+  and `ll_new` returned at that update by the `epiora_irls` reference below — the LR/score rows are global
+  tests computed with the rank-aware formulas below, and `n_used` is the post-listwise-deletion row count.
   Separation alone does not make those outputs undefined. The run carries the typed `model_separation` note.
   Epi has no such separation attribution and instead surfaces matrix-tolerance/non-convergence paths
   (`EIMatrix.vb` lines 664–693).
@@ -329,11 +342,11 @@ record, not a tolerance change.
 ## Output contract and R expressions
 
 In these expressions `fit` is the fitted R model, `co <- coef(summary(fit))`, `conf_level` is the
-normalised `PVALUE`, `fit0` is the intercept-only logistic fit, and all data are after the same listwise
-deletion. `<terms>` means the R formula assembled to produce the same design columns and reference levels
-specified above (`factor()`/interaction terms as needed). In the tables, `term` means the R coefficient-label
-corresponding to Epiora's canonical registry term; fixture generation must record that explicit mapping in
-`r.call` because R's native labels (`factor(x)a` and similar) differ from `<var>=<level>`.
+normalised `PVALUE`, and all data are after the same listwise deletion. `<terms>` means the R formula
+assembled to produce the same design columns and reference levels specified above (`factor()`/interaction
+terms as needed). In the tables, `term` means the R coefficient-label corresponding to Epiora's canonical
+registry term; fixture generation must record that explicit mapping in `r.call` because R's native labels
+(`factor(x)a` and similar) differ from `<var>=<level>`.
 
 ### REGRESS
 
@@ -341,7 +354,7 @@ corresponding to Epiora's canonical registry term; fixture generation must recor
 fit <- lm(y ~ <terms>, data = df, na.action = na.omit)               # or y ~ 0 + <terms>
 fit <- lm(y ~ <terms>, data = df, weights = w, na.action = na.omit)  # with WEIGHTVAR
 co <- coef(summary(fit))
-ci <- confint.default(fit, level = conf_level)
+ci <- confint(fit, level = conf_level)
 s <- summary(fit)
 y_used <- model.response(model.frame(fit))
 w_used <- weights(fit)
@@ -361,8 +374,8 @@ reg_ss <- total_ss - resid_ss
 | `regress.se.<term>` | coefficient standard error | `co[term, "Std. Error"]` |
 | `regress.t.<term>` | coefficient / SE | `co[term, "t value"]` |
 | `regress.p.<term>` | two-sided t-test p-value | `co[term, "Pr(>|t|)"]` |
-| `regress.ci_lower.<term>` | Wald lower confidence limit | `ci[term, 1]` |
-| `regress.ci_upper.<term>` | Wald upper confidence limit | `ci[term, 2]` |
+| `regress.ci_lower.<term>` | t-based lower confidence limit | `ci[term, 1]` |
+| `regress.ci_upper.<term>` | t-based upper confidence limit | `ci[term, 2]` |
 | `regress.r_squared` | unadjusted R² | `s$r.squared` |
 | `regress.anova.regression.df` | regression degrees of freedom | `reg_df` |
 | `regress.anova.regression.ss` | regression sum of squares | `reg_ss` |
@@ -389,7 +402,6 @@ co <- coef(summary(fit))
 beta <- coef(fit)
 ci <- confint.default(fit, level = conf_level)
 has_intercept <- "(Intercept)" %in% names(coef(fit))
-fit0 <- glm(y ~ 1, family = binomial(link = "logit"), data = df, na.action = na.omit)
 
 # R keeps NA coefficients for pivot-dropped aliased terms.
 estimable_coef <- !is.na(coef(fit))                       # sum(estimable_coef) == fit$rank
@@ -397,25 +409,27 @@ xmat_full <- model.matrix(fit)
 estimable_cols <- sort(fit$qr$pivot[seq_len(fit$rank)])   # pivot-selected estimable columns
 xmat <- xmat_full[, estimable_cols, drop = FALSE]         # aliased columns dropped
 
-# NOINTERCEPT null: zero coefficients, hence fixed p = 0.5 on every row.
-null_deviance <- if (has_intercept) deviance(fit0) else 2 * nobs(fit) * log(2)
-lr_stat <- null_deviance - deviance(fit)
-lr_df <- fit$rank - as.integer(has_intercept)
+# Outcome vector and null probabilities. For an intercept model the intercept-only MLE is the
+# observed event proportion; for NOINTERCEPT the null is zero coefficients, hence fixed p = 0.5.
+yv <- model.response(model.frame(fit))
+n_used <- nobs(fit)
+events <- sum(yv == 1)
+p0 <- if (has_intercept) {
+  rep(events / n_used, n_used)
+} else {
+  rep(0.5, n_used)
+}
+null_loglik <- sum(dbinom(yv, size = 1, prob = p0, log = TRUE))
+null_neg2ll <- -2 * null_loglik
 
 # Rao score statistic against the same null, using only estimable columns.
-yv <- model.response(model.frame(fit))
-p0 <- if (has_intercept) {
-  rep(plogis(coef(fit0)[["(Intercept)"]]), nobs(fit))
-} else {
-  rep(0.5, nobs(fit))
-}
 u <- colSums(xmat * (yv - p0))
 info <- crossprod(xmat, xmat * p0 * (1 - p0))
 score_stat <- drop(crossprod(u, solve(info, u)))
 score_df <- fit$rank - as.integer(has_intercept)
 
-# Reference implementation for logistic.iterations: Epiora's IRLS rule,
-# not R glm's different epsilon/maxit iteration count in fit$iter.
+# Reference implementation for logistic.iterations and for the fitted likelihood used by
+# logistic.neg2ll and logistic.lr.stat: Epiora's IRLS rule, not R glm's different epsilon/maxit path.
 epiora_irls <- function(xmat, yv) {
   beta <- numeric(ncol(xmat))
   intercept_col <- match("(Intercept)", colnames(xmat))
@@ -449,6 +463,9 @@ epiora_irls <- function(xmat, yv) {
   list(status = "not_converged", iterations = 15, beta = beta, loglik = ll_old)
 }
 irls <- epiora_irls(xmat, yv)
+neg2ll <- -2 * irls$loglik
+lr_stat <- null_neg2ll - neg2ll
+lr_df <- fit$rank - as.integer(has_intercept)
 ```
 
 `fit$rank` is the estimable rank of the fitted design. In a rank-deficient fit R retains `NA` coefficients
@@ -458,9 +475,9 @@ the estimable columns and its remaining entries are the pivot-selected aliased c
 above drops those aliased columns before forming the score vector and information matrix, so the matrix is
 invertible for the positive null probabilities used here. Both LR and score df are the estimable rank minus
 one intercept dimension for an intercept model, or the estimable rank for a `NOINTERCEPT` model. For a
-full-rank intercept model this manual Rao expression is the same test as `anova(fit0, fit, test = "Rao")`;
-the manual expression is the contract because it remains defined for pivot-selected rank deficiency and for
-the fixed-zero null.
+full-rank intercept model this manual Rao expression is the same test as `anova(fit0, fit, test = "Rao")`
+when `fit0` is the intercept-only `glm`; the manual expression is the contract because it remains defined
+for pivot-selected rank deficiency and for the fixed-zero null.
 
 For a `NOINTERCEPT` logistic fit, the intercept-only comparison in the Task 5 interface is not nested. The
 v1.2 proposal therefore uses the zero-coefficient fixed-`p=0.5` null for `logistic.lr.*` and
@@ -477,7 +494,7 @@ explicit owner-review scope decision.
 | `logistic.z.<term>` | Wald z | `co[term, "z value"]` |
 | `logistic.p.<term>` | two-sided normal p-value | `co[term, "Pr(>|z|)"]` |
 | `logistic.iterations` | Epiora-rule IRLS iteration count | `irls$iterations` |
-| `logistic.neg2ll` | final −2 log-likelihood | `-2 * as.numeric(logLik(fit))` |
+| `logistic.neg2ll` | final −2 log-likelihood | `neg2ll` |
 | `logistic.lr.stat` | likelihood-ratio statistic vs null | `lr_stat` |
 | `logistic.lr.df` | likelihood-ratio df | `lr_df` |
 | `logistic.lr.p` | chi-square p-value | `pchisq(lr_stat, lr_df, lower.tail = FALSE)` |
@@ -488,8 +505,17 @@ explicit owner-review scope decision.
 
 `fit$iter` is deliberately not the iteration oracle: R `glm` uses its own convergence criterion and defaults,
 while `epiora_irls` applies the v1.2 start, update, separation and convergence rules above. The fixture stores
-the integer `irls$iterations`; coefficient and likelihood statistics still use the R expressions in the table
-for converged corpus cases.
+the integer `irls$iterations`. `irls$loglik` is the log-likelihood evaluated at the coefficient vector produced
+by exactly the iteration that integer reports: the triggering separation update, the update satisfying the
+convergence criterion, or the 15th update for `not_converged`. `logistic.neg2ll` is exactly
+`-2 * irls$loglik`; `logistic.lr.stat` subtracts that value from `null_neg2ll`, the −2 log-likelihood of the
+same Bernoulli null model. For binary 0/1 outcomes the saturated log-likelihood is zero, so this −2
+log-likelihood is the binomial deviance. Thus separated corpus cases have one deterministic R reference —
+`epiora_irls` plus the analytic null likelihood — for iterations, `neg2ll` and the LR test, rather than a
+mixture with `glm`'s `logLik`/`deviance`. These likelihood-family statistics and their p-values are logistic
+outputs compared at the spec §5.3 `iterative` tolerance class (1e-6). Coefficient-family statistics use the
+`glm` expressions above only for converged corpus cases; in separated fits they are undefined as described
+above.
 
 Epi's displayed LOGISTIC table contains term, odds ratio, confidence limits, coefficient, standard error,
 Z, p-value; then convergence, iterations, final −2 log-likelihood, cases included, and score/likelihood-ratio
