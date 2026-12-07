@@ -8562,6 +8562,90 @@ Files outside the Task 0b Files block: none.
 
 Supersedes: —
 
+### v1.2 Task 2 — regression scope
+
+Decision: the v1.2 REGRESS/LOGISTIC method contract is `docs/methods/regression.md`. REGRESS scope is the
+term list, `WEIGHTVAR`, `NOINTERCEPT`, `PVALUE` and note-only `TITLETEXT`; LOGISTIC scope is the term list,
+`NOINTERCEPT`, `PVALUE` and note-only `TITLETEXT`. `MATCHVAR` is excluded as conditional logistic regression
+(v1.5); LOGISTIC `WEIGHTVAR`, `LINKFUNCTION=LOG` and `OUTTABLE`/`KEYVARS` are excluded for v1.2 because the
+plan does not place them in the minimum regression scope and Epi Info 7's regression residual-table path is
+not connected at the pinned source commit. Both register rows remain `status: "planned"`; Task 6 changes the
+status when the commands execute.
+
+The measured pinned-source behaviour is recorded in `docs/methods/regression.md`, including LOGISTIC's
+type-dependent missing-data path (explicit categorical missing values become all-zero dummy rows while
+continuous terms reject missing), REGRESS's non-null independent-row selection, Epi's ridge-retry/small-decrease
+convergence path, REGRESS's hard-coded 95% t limits, LOGISTIC's asymmetric `PVALUE` parsing, REGRESS's
+`sqrt(weight)` row transformation together with an integer-coerced weight-count residual df, and LOGISTIC's
+pinned numeric 1/2 behaviour (every non-zero outcome enters the likelihood as an event while the
+intercept-start case count counts only values exactly equal to 1). The items labelled **Epiora divergence — owner decision** in that
+contract are:
+
+- numeric 1/2 LOGISTIC outcomes recode 1 → event and 2 → non-event before IRLS, despite the pinned
+  likelihood treating both 1 and 2 as events and the pinned start-count treating 2 as a non-case;
+- full listwise deletion for both commands, which matches pinned REGRESS for null independent values but
+  differs from pinned LOGISTIC for explicit categorical predictors;
+- type-only automatic categorical classification: parenthesized terms, Text and Boolean terms are
+  categorical, while numeric and temporal bare terms are continuous. Epiora does not copy pinned LOGISTIC's
+  at-most-two-distinct-value promotion, pinned REGRESS's `System.Byte` promotion, or numeric-looking-text
+  continuous fallback;
+- locale-independent reference ordering by type — numeric ascending, chronological ascending, Boolean
+  `FALSE` before `TRUE`, and byte-wise UTF-8 lexicographic text — rather than pinned .NET `DataTable`
+  ascending ordering;
+- REGRESS weight inference uses R WLS: positive weights are accepted, the weighted point fit is the same
+  row-`sqrt(weight)` problem, but residual df comes from the number of nonzero-weight rows rather than
+  pinned Epi's integer-coerced weight count (`lintrowCount` is declared `Integer`). Fractional weights
+  therefore do not have an exact unqualified `sum(w_used)` df interpretation in pinned Epi. This changes
+  residual MS, coefficient SE/t/p, confidence limits, F/F-p and residual/total ANOVA df relative to pinned
+  Epi; the note carries the R expression for the Epi-style alternative for integer-valued frequency weights;
+- `PVALUE` normalisation (`95%` ≡ `0.95` ≡ confidence level 0.95), range validation, REGRESS t
+  confidence limits at the residual df (R `confint(lm)`, matching Epi Info 7 and R) and LOGISTIC z/Wald
+  limits (R `confint.default`), without copying pinned REGRESS's hard-coded 95% critical value, LOGISTIC
+  percent/real asymmetry or upper-limit display clip;
+- R-style exact-collinearity handling (`tol = 1e-7`, pivot-dropped aliased terms are
+  `Undefined { reason: "aliased" }` and estimable coefficients are reported) rather than pinned Epi's
+  matrix-tolerance failure;
+- no second zero-start IRLS retry after a failed first start;
+- the stricter convergence/cap rule: one iteration is one Newton–Raphson update and evaluation, at most 15
+  such updates, convergence requires `0 <= ll_new - ll_old < 1e-5`, there are no ridge retries, and failure
+  after the 15th update is typed `model_not_converged`; pinned Epi instead ridge-retries decreases beyond
+  tolerance without consuming counted iterations and also exits as converged after small decreases while
+  restoring old coefficients;
+- separation detection/attribution: detection at fitted probability `<= 1e-8` or `>= 1 - 1e-8`, or largest absolute
+  coefficient update above 100, stops IRLS at the triggering `beta_new`; every non-aliased coefficient-family
+  output is `Undefined { reason: "separation" }`, pivot-dropped aliased terms keep reason `aliased`, and
+  `iterations`, `neg2ll`, LR/score rows and `n_used` remain reported when finite;
+- term-uniform `logistic.or.(intercept) = exp(beta0)` even though pinned Epi displays `*` for the intercept
+  odds ratio;
+- estimable-rank LR/score degrees of freedom (`fit$rank`, with pivot-selected aliased columns dropped from the
+  score statistic) rather than pinned Epi's coefficient-count/intercept bookkeeping.
+
+Owner decision (2026-12-07, PR #143 option A): all 12 divergences above are approved as proposed in the
+PR body, with one change to item 6: REGRESS uses t confidence limits (`confint(lm)`, residual df), while
+LOGISTIC keeps z/Wald limits (`confint.default`).
+
+`model_too_few_cases` is a hard typed error before fitting. REGRESS uses `n_used <= estimable_rank`
+(the Epi-style weight-df alternative would use the integer-coerced weight count; `sum(w_used)` is equivalent
+only for integer-valued frequency weights); LOGISTIC uses zero events, zero non-events or
+`n_used <= estimable_rank`. No model registry outputs are reported on that path. LOGISTIC global tests use the intercept-only null for intercept models and the nested
+zero-coefficient fixed-`p=0.5` null for `NOINTERCEPT` models; that fixed-null choice remains an explicit
+owner-review scope decision. `logistic.iterations` is generated by the documented R `epiora_irls` reference
+loop implementing Epiora's start/update/separation/convergence rule, not by R `fit$iter`.
+`logistic.neg2ll` and the LR statistic use that loop's log-likelihood at exactly the reported iteration plus
+the analytic Bernoulli null likelihood (for binary outcomes this −2 log-likelihood is the deviance); they are
+compared at the `iterative` tolerance class. Coefficient statistics use the documented `glm` expressions for
+converged corpus cases. REGRESS confidence limits use t (`confint(lm)`); LOGISTIC confidence limits use
+z/Wald (`confint.default`). Any remaining Epi/R difference is for Task 7 to record, not for fixtures or
+tolerances to absorb silently. No fixture, golden file, engine number, threshold, budget or spec changed.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `crates/epiora-lang/register.json`
+- `docs/decisions.md`
+- `docs/methods/regression.md`
+- `docs/v1.1-command-register.md`
+
+Files outside the Task 2 Files block: none.
+
 ### v1.2 Task 1 — names (D1)
 
 Decision (owner, 2026-12-07, PR #141 option A): keep the name Epiora with these primary handles:
