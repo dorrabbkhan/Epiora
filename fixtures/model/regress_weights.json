@@ -27,16 +27,16 @@
     "regress.ci_lower.x2": -0.61702480673069959,
     "regress.ci_upper.(intercept)": 3.4353333433958366,
     "regress.ci_upper.x1": 0.9445933975209645,
-    "regress.ci_upper.x2": -0.26024682148125866,
+    "regress.ci_upper.x2": -0.26024682148125877,
     "regress.coef.(intercept)": 2.9972698997991887,
     "regress.coef.x1": 0.81752059000314214,
-    "regress.coef.x2": -0.43863581410597913,
-    "regress.f": 89.678421068684059,
-    "regress.f_p": 2.4873694004255194e-18,
+    "regress.coef.x2": -0.43863581410597918,
+    "regress.f": 89.678421068684031,
+    "regress.f_p": 2.4873694004255371e-18,
     "regress.p.(intercept)": 1.1037849273126077e-19,
     "regress.p.x1": 1.5895720637719635e-18,
     "regress.p.x2": 7.6242730706242979e-06,
-    "regress.r_squared": 0.75883922172698426,
+    "regress.r_squared": 0.75883922172698437,
     "regress.se.(intercept)": 0.21876204733726023,
     "regress.se.x1": 0.063458176982894743,
     "regress.se.x2": 0.089084678987612034,
@@ -78,6 +78,6 @@
   },
   "r": {
     "version": "R version 4.6.2 (2026-10-29)",
-    "call": "lm(y ~  x1 + x2, data = df, weights = w, na.action = na.omit)"
+    "call": "lm(y ~  x1 + x2, data = df, weights = w, na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x1 -> x1, x2 -> x2"
   }
 }

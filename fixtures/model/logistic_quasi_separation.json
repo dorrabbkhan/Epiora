@@ -24,6 +24,12 @@
     "logistic.lr.stat": 23.285792126082896,
     "logistic.n_used": 22,
     "logistic.neg2ll": 5.5554059255783832,
+    "logistic.or.(intercept)": {
+      "undefined": "separation"
+    },
+    "logistic.or.x": {
+      "undefined": "separation"
+    },
     "logistic.or_ci_lower.(intercept)": {
       "undefined": "separation"
     },
@@ -34,12 +40,6 @@
       "undefined": "separation"
     },
     "logistic.or_ci_upper.x": {
-      "undefined": "separation"
-    },
-    "logistic.or.(intercept)": {
-      "undefined": "separation"
-    },
-    "logistic.or.x": {
       "undefined": "separation"
     },
     "logistic.p.(intercept)": {
@@ -73,12 +73,12 @@
     "logistic.lr.stat": "iterative",
     "logistic.n_used": "iterative",
     "logistic.neg2ll": "iterative",
+    "logistic.or.(intercept)": "iterative",
+    "logistic.or.x": "iterative",
     "logistic.or_ci_lower.(intercept)": "iterative",
     "logistic.or_ci_lower.x": "iterative",
     "logistic.or_ci_upper.(intercept)": "iterative",
     "logistic.or_ci_upper.x": "iterative",
-    "logistic.or.(intercept)": "iterative",
-    "logistic.or.x": "iterative",
     "logistic.p.(intercept)": "iterative",
     "logistic.p.x": "iterative",
     "logistic.score.df": "iterative",
@@ -91,6 +91,6 @@
   },
   "r": {
     "version": "R version 4.6.2 (2026-10-29)",
-    "call": "glm(y_quasi ~  x, data = df, family = binomial(link = \"logit\"), na.action = na.omit); outcome recode per docs/methods/regression.md"
+    "call": "glm(y_quasi ~  x, data = df, family = binomial(link = \"logit\"), na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x -> x; outcome recode per docs/methods/regression.md"
   }
 }

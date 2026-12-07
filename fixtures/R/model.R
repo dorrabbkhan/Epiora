@@ -74,6 +74,14 @@ write_dataset("model_logistic_outcomes", list(
   one_two = list(type = "integer", values = ifelse(oy == 1L, 1L, 2L))
 ))
 
+ncx <- c(seq(-0.036721, -0.034473, length.out = 24),
+         seq(1.032852, 1.032896, length.out = 33))
+ncy <- c(rep(0L, 24), rep(1L, 13), 0L, rep(1L, 19))
+write_dataset("model_logistic_nonconvergence", list(
+  x = list(type = "real", values = ncx),
+  y = list(type = "integer", values = ncy)
+))
+
 write_dataset("model_too_few", list(
   y = list(type = "real", values = c(1, 2.2, 2.9)),
   ybin = list(type = "integer", values = c(0L, 1L, 0L)),
@@ -133,14 +141,25 @@ base_columns <- function(info, x, type) {
   lev <- if (type == "text") sort(unique(vals), method = "radix") else sort(unique(vals))
   paste0(info$var, "=", vapply(lev[-1], level_string, "", type))
 }
-canonical_term <- function(term, df, types) {
-  pieces <- lapply(term$infos, function(info) base_columns(info, df[[info$var]], types[[info$var]]))
+cartesian_term_product <- function(pieces) {
   out <- pieces[[1]]
-  if (length(pieces) > 1) {
-    for (piece in pieces[-1]) out <- as.vector(outer(out, piece, paste, sep = "*"))
+  for (piece in pieces[-1]) {
+    base <- out
+    out <- paste(rep(base, each = length(piece)), rep(piece, times = length(base)), sep = "*")
   }
   out
 }
+assert_cartesian_term_order <- function() {
+  got <- cartesian_term_product(list(c("a=b", "a=c"), c("z=1", "z=2"), "x"))
+  expected <- c("a=b*z=1*x", "a=b*z=2*x", "a=c*z=1*x", "a=c*z=2*x")
+  stop_if(!identical(got, expected), "interaction Cartesian order is not first-factor-slowest")
+  invisible(TRUE)
+}
+canonical_term <- function(term, df, types) {
+  pieces <- lapply(term$infos, function(info) base_columns(info, df[[info$var]], types[[info$var]]))
+  cartesian_term_product(pieces)
+}
+assert_cartesian_term_order()
 prepare_model <- function(data, spec) {
   terms <- parse_spec_terms(spec$terms, data$types)
   vars <- unique(c(spec$dependent, unlist(lapply(terms, function(t) t$vars)), weight_var(spec)))
@@ -162,7 +181,7 @@ prepare_model <- function(data, spec) {
   stop_if(length(canon) != ncol(xmat) - as.integer(isTRUE(spec$intercept)),
           paste("canonical expansion mismatch:", spec$dependent))
   list(df = d, terms = canon, formula = form, xmat = xmat, rank = q$rank,
-       pivot = q$pivot, n_used = nrow(d))
+       pivot = q$pivot, n_used = nrow(d), intercept = isTRUE(spec$intercept))
 }
 term_names <- function(prep) {
   c(if (prep$intercept) "(intercept)" else character(), prep$terms)
@@ -183,43 +202,88 @@ write_model_fixture <- function(case, data_path, spec, results, classes, call) {
                               digits = I(17), na = "null"), out)
   message("wrote ", out)
 }
-coef_positions <- function(fit, count) {
-  cf <- coef(fit)
-  list(aliased = is.na(cf)[seq_len(count)], estimable = which(!is.na(cf))[seq_len(sum(!is.na(cf)))])
+term_map <- function(prep) {
+  labels <- colnames(prep$xmat)
+  has_int <- isTRUE(prep$intercept)
+  if (has_int) {
+    stop_if(length(labels) == 0 || labels[1] != "(Intercept)",
+            "model matrix does not start with the intercept column")
+    labels <- labels[-1]
+  }
+  stop_if(length(labels) != length(prep$terms),
+          "canonical term count does not match the model-matrix columns")
+  out <- vector("list", length(prep$terms) + as.integer(has_int))
+  pos <- 1L
+  if (has_int) {
+    out[[1]] <- list(canonical = "(intercept)", r = "(Intercept)")
+    pos <- 2L
+  }
+  for (j in seq_along(prep$terms)) {
+    out[[pos + j - 1L]] <- list(canonical = prep$terms[[j]], r = labels[[j]])
+  }
+  canonical <- vapply(out, function(m) m$canonical, "")
+  stop_if(!identical(canonical, term_names(prep)),
+          "canonical term order does not match the registry order")
+  out
 }
-coef_extract <- function(fit, count, conf, wald = FALSE) {
+format_term_map <- function(map) {
+  paste(vapply(map, function(m) paste0(m$canonical, " -> ", m$r), ""), collapse = ", ")
+}
+assert_term_map <- function(map, fit) {
+  r_names <- vapply(map, function(m) m$r, "")
+  stop_if(!identical(r_names, names(coef(fit))),
+          "canonical-term/R-coefficient map does not match coef(fit) labels")
+  stop_if(!identical(r_names, colnames(model.matrix(fit))),
+          "canonical-term/R-coefficient map does not match model.matrix labels")
+  invisible(TRUE)
+}
+coef_extract <- function(fit, map, conf, wald = FALSE) {
+  assert_term_map(map, fit)
   cf <- coef(fit); co <- coef(summary(fit))
   ci <- if (wald) confint.default(fit, level = conf) else confint(fit, level = conf)
-  est <- which(!is.na(cf))
-  lapply(seq_len(count), function(pos) {
+  lapply(map, function(m) {
+    pos <- match(m$r, names(cf))
+    stop_if(is.na(pos), paste("coefficient label missing from fit:", m$r))
     if (is.na(cf[pos])) return(list(aliased = TRUE))
-    k <- match(pos, est)
+    k <- match(m$r, rownames(co))
+    stop_if(is.na(k), paste("coefficient label missing from summary:", m$r))
     list(estimate = co[k, "Estimate"], se = co[k, ncol(co) - 2],
          stat = co[k, ncol(co) - 1], p = co[k, ncol(co)],
-         lower = ci[pos, 1], upper = ci[pos, 2])
+         lower = ci[m$r, 1], upper = ci[m$r, 2])
   })
 }
-model_call <- function(fitfun, form, weight = NULL, extra = "") {
-  paste0(fitfun, "(", form, ", data = df",
-         if (!is.null(weight)) paste0(", weights = ", weight) else "", extra,
-         ", na.action = na.omit)")
+lm_oracle <- function(form, df, weight_values = NULL) {
+  args <- list(formula = as.formula(form), data = df, na.action = na.omit)
+  if (!is.null(weight_values)) args$weights <- weight_values
+  do.call(lm, args)
+}
+model_call <- function(fitfun, form, weight = NULL, extra = "", map = NULL) {
+  call <- paste0(fitfun, "(", form, ", data = df",
+                 if (!is.null(weight)) paste0(", weights = ", weight) else "", extra,
+                 ", na.action = na.omit)")
+  if (!is.null(map)) call <- paste0(call, "; canonical->R coefficient map: ", format_term_map(map))
+  call
 }
 
 # --- REGRESS --------------------------------------------------------------
 
 model_regress <- function(case, data_path, spec, class = "closed_form") {
   data <- read_model_dataset(data_path)
-  prep <- prepare_model(data, spec); prep$intercept <- isTRUE(spec$intercept)
+  prep <- prepare_model(data, spec)
+  map <- term_map(prep)
   results <- list(); classes <- list()
   if (prep$n_used <= prep$rank) {
-    call <- paste0(model_call("lm", prep$formula, weight_var(spec)), "; typed error: model_too_few_cases")
+    call <- paste0(model_call("lm", prep$formula, weight_var(spec), map = map),
+                   "; typed error: model_too_few_cases")
     return(write_model_fixture(case, data_path, spec, results, classes, call))
   }
   weight <- weight_var(spec)
   w <- if (is.null(weight)) NULL else prep$df[[weight]]
-  fit <- lm(as.formula(prep$formula), data = prep$df, weights = w)
+  fit <- lm_oracle(prep$formula, prep$df, w)
+  stop_if(is.null(weight) && !is.null(fit$weights),
+          paste("unweighted lm spec picked up weights through data lookup:", case))
   names <- term_names(prep)
-  extracted <- coef_extract(fit, length(names), spec$conf)
+  extracted <- coef_extract(fit, map, spec$conf)
   for (j in seq_along(names)) {
     term <- names[j]; ex <- extracted[[j]]
     paths <- paste0("regress.", c("coef", "se", "t", "p", "ci_lower", "ci_upper"), ".", term)
@@ -251,7 +315,7 @@ model_regress <- function(case, data_path, spec, class = "closed_form") {
   }
   results <- results[order(names(results))]; classes <- classes[order(names(classes))]
   write_model_fixture(case, data_path, spec, results, classes,
-                      model_call("lm", prep$formula, weight_var(spec)))
+                      model_call("lm", prep$formula, weight_var(spec), map = map))
 }
 
 # --- LOGISTIC -------------------------------------------------------------
@@ -289,30 +353,36 @@ recode_logistic_outcome <- function(y, type) {
 }
 model_logistic <- function(case, data_path, spec) {
   data <- read_model_dataset(data_path)
-  prep <- prepare_model(data, spec); prep$intercept <- isTRUE(spec$intercept)
+  prep <- prepare_model(data, spec)
   prep$df[[spec$dependent]] <- recode_logistic_outcome(prep$df[[spec$dependent]], data$types[[spec$dependent]])
+  map <- term_map(prep)
   results <- list(); classes <- list()
   events <- sum(prep$df[[spec$dependent]] == 1); non_events <- prep$n_used - events
   too_few <- events == 0 || non_events == 0 || prep$n_used <= prep$rank
   call0 <- paste0(model_call("glm", prep$formula,
-                             extra = ", family = binomial(link = \"logit\")"),
+                             extra = ", family = binomial(link = \"logit\")", map = map),
                   "; outcome recode per docs/methods/regression.md")
   if (too_few) {
     return(write_model_fixture(case, data_path, spec, results, classes,
                                paste0(call0, "; typed error: model_too_few_cases")))
   }
-  fit <- glm(as.formula(prep$formula), data = prep$df, family = binomial(link = "logit"))
-  estimable_cols <- sort(prep$pivot[seq_len(prep$rank)])
-  xmat <- prep$xmat[, estimable_cols, drop = FALSE]
-  yv <- prep$df[[spec$dependent]]
+  fit <- glm(as.formula(prep$formula), data = prep$df, family = binomial(link = "logit"),
+             na.action = na.omit)
+  assert_term_map(map, fit)
+  estimable_cols <- sort(fit$qr$pivot[seq_len(fit$rank)])
+  xmat_full <- model.matrix(fit)
+  xmat <- xmat_full[, estimable_cols, drop = FALSE]
+  yv <- model.response(model.frame(fit))
   irls <- epiora_irls(xmat, yv)
+  stop_if(case == "logistic_nonconvergence" && irls$status != "not_converged",
+          paste("logistic_nonconvergence no longer reaches model_not_converged:", irls$status))
   if (irls$status == "not_converged") {
     return(write_model_fixture(case, data_path, spec, results, classes,
                                paste0(call0, "; typed error: model_not_converged")))
   }
   names <- term_names(prep)
   aliased_pos <- setdiff(seq_along(names), estimable_cols)
-  extracted <- if (irls$status == "converged") coef_extract(fit, length(names), spec$conf, wald = TRUE) else NULL
+  extracted <- if (irls$status == "converged") coef_extract(fit, map, spec$conf, wald = TRUE) else NULL
   for (j in seq_along(names)) {
     term <- names[j]
     reason <- if (j %in% aliased_pos) "aliased" else if (irls$status == "separation") "separation" else NULL
@@ -326,13 +396,13 @@ model_logistic <- function(case, data_path, spec) {
       classes[[paths[k]]] <- "iterative"
     }
   }
-  has_int <- "(Intercept)" %in% colnames(prep$xmat)
-  n_used <- length(yv); p0 <- rep(if (has_int) events / n_used else 0.5, n_used)
+  has_int <- "(Intercept)" %in% names(coef(fit))
+  n_used <- nobs(fit); p0 <- rep(if (has_int) events / n_used else 0.5, n_used)
   null_neg2ll <- -2 * sum(dbinom(yv, size = 1, prob = p0, log = TRUE))
   neg2ll <- -2 * irls$loglik
   u <- colSums(xmat * (yv - p0)); info <- crossprod(xmat, xmat * p0 * (1 - p0))
   score_stat <- drop(crossprod(u, solve(info, u)))
-  test_df <- prep$rank - as.integer(has_int)
+  test_df <- fit$rank - as.integer(has_int)
   gv <- c(logistic.iterations = irls$iterations, logistic.neg2ll = neg2ll,
           logistic.lr.stat = null_neg2ll - neg2ll, logistic.lr.df = test_df,
           logistic.lr.p = pchisq(null_neg2ll - neg2ll, test_df, lower.tail = FALSE),
@@ -370,6 +440,7 @@ model_logistic("logistic_no_intercept", D("model_logistic_main"), sp("logistic",
 model_logistic("logistic_exact_collinearity", D("model_logistic_main"), sp("logistic", "y01", c("x1", "x_copy")))
 model_logistic("logistic_complete_separation", D("model_logistic_separation"), sp("logistic", "y_complete", "x"))
 model_logistic("logistic_quasi_separation", D("model_logistic_separation"), sp("logistic", "y_quasi", "x"))
+model_logistic("logistic_nonconvergence", D("model_logistic_nonconvergence"), sp("logistic", "y", "x"))
 model_logistic("logistic_missing", D("model_missing"), sp("logistic", "ybin", c("x1", "(grp)")))
 model_logistic("logistic_yes_no", D("model_logistic_outcomes"), sp("logistic", "yes_no", "x"))
 model_logistic("logistic_one_two", D("model_logistic_outcomes"), sp("logistic", "one_two", "x"))
@@ -380,7 +451,8 @@ model_logistic("logistic_too_few", D("model_too_few"), sp("logistic", "ybin", c(
 mc_data <- read_model_dataset(D("model_regress_edge"))
 mc_spec <- sp("regress", "y", c("x", "x_ill", "z"))
 mc <- prepare_model(mc_data, mc_spec); mc$intercept <- TRUE
-mc_fit <- lm(as.formula(mc$formula), data = mc$df)
+mc_fit <- lm_oracle(mc$formula, mc$df)
+stop_if(!is.null(mc_fit$weights), "unweighted ill-conditioned lm picked up weights")
 coef_qr <- coef(mc_fit)
 coef_ne <- drop(solve(crossprod(mc$xmat), crossprod(mc$xmat, mc$df$y)))
 diff <- abs(coef_qr - coef_ne)

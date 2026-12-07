@@ -262,11 +262,13 @@ export function regressionValueKey(command, label) {
     if (fixed[label]) return fixed[label];
     const m = /^(.+) (Coefficient|95% LCL|95% UCL|Std Error|F-test|P-Value)$/.exec(label);
     if (!m) return null;
+    const term = regressionTerm(m[1]);
+    if (parseNumber(term)) return null;
     const stat = {
       Coefficient: 'coef', '95% LCL': 'ci_lower', '95% UCL': 'ci_upper',
       'Std Error': 'se', 'F-test': 'f_test', 'P-Value': 'p',
     }[m[2]];
-    return `regress.${stat}.${regressionTerm(m[1])}`;
+    return `regress.${stat}.${term}`;
   }
   if (!/^LOGISTIC\b/i.test(command)) return null;
   const fixed = {

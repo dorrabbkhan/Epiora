@@ -295,6 +295,24 @@ test('parses_regress_block', () => {
   assert.deepEqual(categorical.results['regress.coef.SEX=Male'], { value: -0.254, decimals: 3 });
 });
 
+test('correlation_rows_are_not_terms', () => {
+  const pearsonStart = V12_REGRESS_HTML.indexOf('<br clear="all"><table align="left" cellspacing="8"><tr><td class="stats"><b><tlt>Pearson');
+  assert.ok(pearsonStart >= 0, 'no Pearson correlation table in the saved REGRESS html');
+  const correlationEnd = V12_REGRESS_HTML.indexOf('<a name="#Results1"', pearsonStart);
+  assert.ok(correlationEnd > pearsonStart, 'no end anchor after the saved correlation tables');
+  const excerpt = V12_REGRESS_HTML.slice(pearsonStart, correlationEnd);
+  assert.ok(V12_REGRESS_HTML.includes(excerpt), 'correlation excerpt is not byte-verbatim saved output');
+  const html = `<h3>REGRESS AGE = VANILLA </h3><hr/>${excerpt}`;
+  const { steps, warnings } = parseSteps(html, 'REGRESS AGE = VANILLA\n', labels);
+  assert.deepEqual(warnings, []);
+  assert.equal(steps.length, 1);
+  for (const key of Object.keys(steps[0].results)) {
+    assert.ok(!/^regress\.[a-z_]+\.\d/.test(key), `correlation row emitted as term key ${key}`);
+  }
+  assert.equal(steps[0].results['regress.p.0.1673'], undefined);
+  assert.equal(steps[0].results['regress.p.0.1757'], undefined);
+});
+
 test('parses_logistic_block', () => {
   const step = v12Step('logistic.pgm', V12_LOGISTIC_HTML, 'LOGISTIC ILL = VANILLA');
   const r = step.results;

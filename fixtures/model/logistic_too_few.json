@@ -16,6 +16,6 @@
   "class": {},
   "r": {
     "version": "R version 4.6.2 (2026-10-29)",
-    "call": "glm(ybin ~  x1 + x2, data = df, family = binomial(link = \"logit\"), na.action = na.omit); outcome recode per docs/methods/regression.md; typed error: model_too_few_cases"
+    "call": "glm(ybin ~  x1 + x2, data = df, family = binomial(link = \"logit\"), na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x1 -> x1, x2 -> x2; outcome recode per docs/methods/regression.md; typed error: model_too_few_cases"
   }
 }

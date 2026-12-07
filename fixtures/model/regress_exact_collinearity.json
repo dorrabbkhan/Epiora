@@ -18,50 +18,50 @@
     "regress.anova.regression.ms": 35.813243268390927,
     "regress.anova.regression.ss": 71.626486536781854,
     "regress.anova.residual.df": 47,
-    "regress.anova.residual.ms": 0.006305222621662704,
-    "regress.anova.residual.ss": 0.29634546321814709,
+    "regress.anova.residual.ms": 0.006305222621662698,
+    "regress.anova.residual.ss": 0.29634546321814681,
     "regress.anova.total.df": 49,
     "regress.anova.total.ms": 1.4678128979591836,
     "regress.anova.total.ss": 71.922832,
-    "regress.ci_lower.(intercept)": 0.96245613209411707,
-    "regress.ci_lower.x": 0.78247065178568531,
+    "regress.ci_lower.(intercept)": 0.96245613209411685,
+    "regress.ci_lower.x": 0.78247065178568542,
     "regress.ci_lower.x_copy": {
       "undefined": "aliased"
     },
-    "regress.ci_lower.z": -0.42897750799115897,
-    "regress.ci_upper.(intercept)": 1.0515447159024918,
-    "regress.ci_upper.x": 0.81378158865989791,
+    "regress.ci_lower.z": -0.42897750799115913,
+    "regress.ci_upper.(intercept)": 1.0515447159024915,
+    "regress.ci_upper.x": 0.81378158865989803,
     "regress.ci_upper.x_copy": {
       "undefined": "aliased"
     },
-    "regress.ci_upper.z": -0.3714410939707965,
-    "regress.coef.(intercept)": 1.0070004239983044,
-    "regress.coef.x": 0.79812612022279161,
+    "regress.ci_upper.z": -0.37144109397079667,
+    "regress.coef.(intercept)": 1.0070004239983041,
+    "regress.coef.x": 0.79812612022279172,
     "regress.coef.x_copy": {
       "undefined": "aliased"
     },
-    "regress.coef.z": -0.40020930098097773,
-    "regress.f": 5679.9331946422017,
-    "regress.f_p": 8.9307992707291194e-57,
+    "regress.coef.z": -0.4002093009809779,
+    "regress.f": 5679.9331946422071,
+    "regress.f_p": 8.930799270728867e-57,
     "regress.p.(intercept)": 1.6450888968974046e-40,
-    "regress.p.x": 6.2714664365448773e-57,
+    "regress.p.x": 6.2714664365447879e-57,
     "regress.p.x_copy": {
       "undefined": "aliased"
     },
-    "regress.p.z": 5.8717463535519218e-31,
+    "regress.p.z": 5.8717463535516704e-31,
     "regress.r_squared": 0.99587967471555983,
-    "regress.se.(intercept)": 0.022142165751587041,
-    "regress.se.x": 0.0077820515768612158,
+    "regress.se.(intercept)": 0.022142165751587031,
+    "regress.se.x": 0.0077820515768612115,
     "regress.se.x_copy": {
       "undefined": "aliased"
     },
-    "regress.se.z": 0.01430015790498,
-    "regress.t.(intercept)": 45.478858540571061,
-    "regress.t.x": 102.55985999834569,
+    "regress.se.z": 0.014300157904979993,
+    "regress.t.(intercept)": 45.478858540571075,
+    "regress.t.x": 102.55985999834576,
     "regress.t.x_copy": {
       "undefined": "aliased"
     },
-    "regress.t.z": -27.986355370356133
+    "regress.t.z": -27.986355370356158
   },
   "class": {
     "regress.anova.regression.df": "closed_form",
@@ -103,6 +103,6 @@
   },
   "r": {
     "version": "R version 4.6.2 (2026-10-29)",
-    "call": "lm(y ~  x + x_copy + z, data = df, na.action = na.omit)"
+    "call": "lm(y ~  x + x_copy + z, data = df, na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x -> x, x_copy -> x_copy, z -> z"
   }
 }

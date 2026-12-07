@@ -13,29 +13,29 @@
     "conf": 0.94999999999999996
   },
   "results": {
-    "logistic.coef.x1": 0.92590502059639845,
-    "logistic.coef.x2": 0.57093077046062368,
+    "logistic.coef.x1": 0.92590502059639879,
+    "logistic.coef.x2": 0.57093077046062357,
     "logistic.iterations": 4,
     "logistic.lr.df": 2,
     "logistic.lr.p": 3.1287319865361073e-05,
     "logistic.lr.stat": 20.744595317245043,
     "logistic.n_used": 80,
     "logistic.neg2ll": 90.158953572346206,
-    "logistic.or_ci_lower.x1": 1.5516952461349047,
-    "logistic.or_ci_lower.x2": 1.0169103283061962,
-    "logistic.or_ci_upper.x1": 4.106052073209578,
-    "logistic.or_ci_upper.x2": 3.080502091742515,
-    "logistic.or.x1": 2.5241516361703931,
+    "logistic.or.x1": 2.524151636170394,
     "logistic.or.x2": 1.7699136683640264,
-    "logistic.p.x1": 0.00019166266341788871,
-    "logistic.p.x2": 0.043458903790663563,
+    "logistic.or_ci_lower.x1": 1.5516952461349052,
+    "logistic.or_ci_lower.x2": 1.0169103283061962,
+    "logistic.or_ci_upper.x1": 4.1060520732095798,
+    "logistic.or_ci_upper.x2": 3.080502091742515,
+    "logistic.p.x1": 0.00019166266341788808,
+    "logistic.p.x2": 0.043458903790663625,
     "logistic.score.df": 2,
     "logistic.score.p": 8.1524783097881897e-05,
     "logistic.score.stat": 18.829206993703981,
-    "logistic.se.x1": 0.24824791882978295,
+    "logistic.se.x1": 0.248247918829783,
     "logistic.se.x2": 0.28274082299967784,
-    "logistic.z.x1": 3.7297594475757401,
-    "logistic.z.x2": 2.0192725068967992
+    "logistic.z.x1": 3.729759447575741,
+    "logistic.z.x2": 2.0192725068967987
   },
   "class": {
     "logistic.coef.x1": "iterative",
@@ -46,12 +46,12 @@
     "logistic.lr.stat": "iterative",
     "logistic.n_used": "iterative",
     "logistic.neg2ll": "iterative",
+    "logistic.or.x1": "iterative",
+    "logistic.or.x2": "iterative",
     "logistic.or_ci_lower.x1": "iterative",
     "logistic.or_ci_lower.x2": "iterative",
     "logistic.or_ci_upper.x1": "iterative",
     "logistic.or_ci_upper.x2": "iterative",
-    "logistic.or.x1": "iterative",
-    "logistic.or.x2": "iterative",
     "logistic.p.x1": "iterative",
     "logistic.p.x2": "iterative",
     "logistic.score.df": "iterative",
@@ -64,6 +64,6 @@
   },
   "r": {
     "version": "R version 4.6.2 (2026-10-29)",
-    "call": "glm(y01 ~ 0 +  x1 + x2, data = df, family = binomial(link = \"logit\"), na.action = na.omit); outcome recode per docs/methods/regression.md"
+    "call": "glm(y01 ~ 0 +  x1 + x2, data = df, family = binomial(link = \"logit\"), na.action = na.omit); canonical->R coefficient map: x1 -> x1, x2 -> x2; outcome recode per docs/methods/regression.md"
   }
 }
