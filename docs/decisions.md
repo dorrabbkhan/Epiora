@@ -8537,6 +8537,31 @@ Files outside the Task 0a Files block modified by full path:
 
 Supersedes: —
 
+### v1.2 Task 0b — Devin sandbox grants in worktrees
+
+Decision: `scripts/conductor/devin.sh` writes one generated per-session Devin config and passes it with
+`--config` in worktree, `REPO=` and shared-checkout modes, foreground or detached. In a linked worktree the
+sandbox did not read the main checkout's `.devin/config.local.json` even when that file was copied into the
+worktree, so the worktree's git common dir stayed read-only and `git fetch`, branch creation and commits
+failed. The 2026-12-06 conductor probes in `.worktrees/v1.2-task0b` showed `touch /home/dorrabb/Epiora/.git/x`
+and `touch /home/dorrabb/.cargo/registry/x` failing with `Read-only file system` despite the local grants,
+while the same sandboxed command succeeded with a merged top-level `--config`. The generated file starts from
+the user config (`DEVIN_USER_CONFIG`, default `$HOME/.config/devin/config.json`, or `{}` when missing), keeps
+its other keys, and replaces `permissions.allow` with the ordered duplicate-free union of the user's grants,
+the main checkout's `.devin/config.local.json` grants, `Write(<git common dir>/**)` and
+`Write(<session checkout>/**)`. Invalid JSON in either input exits 2 before a session starts. The generated
+file is never committed, and neither user nor repo configs are edited.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-06-epiora-v1.2-worktree-devin-config.md`
+- `scripts/conductor/devin.sh`
+- `scripts/tests/worktree.bats`
+
+Files outside the Task 0b Files block: none.
+
+Supersedes: —
+
 ### v1.2 Task 2 — regression scope
 
 Decision: the v1.2 REGRESS/LOGISTIC method contract is `docs/methods/regression.md`. REGRESS scope is the
