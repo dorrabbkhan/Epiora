@@ -94,6 +94,19 @@ pub fn concretize(tree: &Value, pattern: &str) -> Result<Vec<String>, EngineErro
         };
         let mut next = Vec::new();
         for (node, path) in frontier {
+            if key.starts_with('<') && key.ends_with('>') && !is_arr {
+                if let Some(object) = node.as_object() {
+                    for (child_key, child) in object {
+                        let prefix = if path.is_empty() {
+                            child_key.clone()
+                        } else {
+                            format!("{path}.{child_key}")
+                        };
+                        next.push((child, prefix));
+                    }
+                }
+                continue;
+            }
             let child = &node[key];
             if child.is_null() {
                 continue;
@@ -177,6 +190,13 @@ pub fn explain_line(
     datasets: &BTreeMap<String, Dataset>,
     statistic: &str,
 ) -> Result<String, EngineError> {
+    let owned;
+    let fixture = if super::model::is_model_fixture(fixture) {
+        owned = super::model::standard_fixture(fixture)?;
+        &owned
+    } else {
+        fixture
+    };
     let procedure = fixture["procedure"]
         .as_str()
         .ok_or_else(|| corpus("procedure is not a string"))?;
@@ -193,6 +213,10 @@ pub fn explain_line(
         })?;
     let stat = format!("{}.{concrete}", registry_prefix(statistic));
     let explanation = match procedure {
+        "regress" => {
+            let ds = synth::fixture_dataset(fixture, datasets)?;
+            explain_procedure(ds, "regress", &fixture["inputs"]["spec"], &stat)?
+        }
         "freq" | "means" => {
             let ds = synth::fixture_dataset(fixture, datasets)?;
             let opts = if procedure == "freq" {

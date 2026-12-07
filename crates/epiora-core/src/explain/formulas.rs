@@ -239,4 +239,5 @@ pub const FORMULAS: &[&str] = &[
     "method.matched_fisher_1t",
     "method.matched_fisher_2t",
     "method.random_numbers",
+    "method.qr_linear_regression",
 ];

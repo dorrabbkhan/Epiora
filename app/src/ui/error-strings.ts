@@ -26,6 +26,8 @@ export const errorStrings = {
     invalid_time: 'A time value is not a valid time of day.',
     label_set_missing: 'A column refers to a value-label set that does not exist.',
     invalid_options: 'The analysis options are not valid.',
+    model_too_few_cases: 'The model does not have enough complete observations to fit.',
+    model_unsupported_option: 'That regression option is not supported.',
     corpus_format: 'The corpus file is not valid.',
     snapshot_decode: 'The stored dataset snapshot cannot be read.',
     not_numeric_variable: 'That variable is not numeric.',

@@ -178,6 +178,13 @@ pub fn run_case(
     fixture: &Value,
     datasets: &BTreeMap<String, Dataset>,
 ) -> Result<CaseOutput, EngineError> {
+    let owned;
+    let fixture = if super::model::is_model_fixture(fixture) {
+        owned = super::model::standard_fixture(fixture)?;
+        &owned
+    } else {
+        fixture
+    };
     let id = fixture["id"]
         .as_str()
         .ok_or_else(|| corpus("fixture has no string id"))?
@@ -264,6 +271,18 @@ pub fn run_case(
             out(
                 serde_json::to_value(rxc(&table)).map_err(|e| corpus(e.to_string()))?,
                 None,
+            )
+        }
+        "regress" => {
+            let ds = dataset(fixture, datasets)?
+                .ok_or_else(|| corpus(format!("{id}: regress fixture needs inputs.dataset")))?;
+            let spec: crate::model::ModelSpec =
+                serde_json::from_value(fixture["inputs"]["spec"].clone())
+                    .map_err(|e| corpus(format!("{id}: inputs.spec is not a ModelSpec: {e}")))?;
+            let output = crate::procedures::regress::run(ds, &spec, &ctx())?;
+            out(
+                serde_json::to_value(&output.result).map_err(|e| corpus(e.to_string()))?,
+                Some(receipt_of(&output)?),
             )
         }
         "means" => {

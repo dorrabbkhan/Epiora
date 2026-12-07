@@ -9011,3 +9011,102 @@ Files outside the Task 3 Files block, supplementing the earlier entry:
 Supersedes: the “No non-convergence case is invented” sentence in the immediately preceding v1.2 Task 3 entry;
 that sentence described the original corpus search, while fix round 1 found and committed the honest
 deterministic case above.
+
+## 2026-12-07 — v1.2 Task 4 design matrix and linear regression
+
+Context: v1.2 Task 4 implements REGRESS linear regression on top of Task 3's committed regression corpus,
+using `docs/methods/regression.md` as the method contract. The owner directed that the task stack on
+`v1.2/task-3-regression-corpus`, use the corpus exactly as committed, and open the PR against that branch.
+
+Plan-file accounting note: `crates/epiora-core/src/model/linear.rs`,
+`crates/epiora-core/src/model/qr.rs`, `crates/epiora-core/src/validation/registry/mod.rs` and
+`crates/epiora-core/src/validation/registry/regress.rs` are inside the Task 4 Files block (the block names
+the first two by their `model/…` shorthand and the registry directory as a whole); they are listed here only
+so mechanical file accounting can resolve those shorthand forms.
+
+Interface deviation directed by the owner: the plan's `DatasetView` type does not exist. Its meaning is the
+existing materialised `Dataset`; the implemented constructor is therefore
+`design(view: &Dataset, spec: &ModelSpec)`, not a new view abstraction. No fixture, tolerance class or corpus
+file was changed.
+
+Registry and corpus integration decisions:
+
+- REGRESS coefficient-family registry rows use the explicit one-segment wildcard `<term>` because model term
+  names are user data rather than a finite static set. `validation::coverage_for_statistic` first preserves
+  exact-match lookup and then matches a `<...>` pattern segment to one concrete path segment; receipt entries
+  keep the concrete emitted statistic id while inheriting the wildcard row's fixture coverage and class.
+- Every populated REGRESS corpus case covers each REGRESS registry row. `regress_too_few` is not a covering
+  fixture because its empty `results` object represents the hard `model_too_few_cases` path, not a reported
+  statistic.
+- Because the owner-reviewed corpus class decision makes every `regress_ill_conditioned` output `iterative`
+  while ordinary cases are `closed_form`, and `validation::Coverage` has exactly one class per statistic row,
+  the REGRESS registry rows conservatively use `iterative`. This does not weaken comparison: the fixture
+  adapter preserves every leaf's own committed class and corpus comparison still applies that leaf class.
+- Model fixtures intentionally use the compact v1.2 schema (`results` plus a parallel `class` map), unlike the
+  older corpus `{value, class}` tree. `corpus::model` is the single structural adapter used by `run_case`, the
+  validation report, registry tests and explain support. It copies every expected number, undefined leaf and
+  class unchanged; it never edits or reinterprets fixture values.
+- `validation::method` now maps `regress` to `fixtures/R/model.R`, matching the procedure-statistic reference
+  convention already used by FREQ/MEANS/R×C.
+- Minimal one-step `method.qr_linear_regression` traces were added only to satisfy the existing engine-wide
+  registry invariant `every_registry_statistic_explains`. They carry the scalar run inputs `n_used` and
+  confidence level plus the leaf result. The full regression-specific explain decomposition and user-facing
+  narrative remain Task 8 scope.
+
+Files outside the Task 4 Files block, by full path:
+
+- `crates/epiora-core/src/model/coding.rs` — split out of `design.rs` to keep both modules single-purpose and
+  under the repository's roughly-400-line file-size rule.
+- `crates/epiora-core/src/corpus/model.rs` — the compact model-fixture adapter described above.
+- `crates/epiora-core/src/corpus/mod.rs` — exports the adapter module.
+- `crates/epiora-core/src/corpus/run_case.rs` — runs a normalized REGRESS corpus case and emits its receipt.
+- `crates/epiora-core/src/corpus/explain_lines.rs` — normalizes model fixtures and expands `<term>` wildcard
+  registry patterns for explain parity.
+- `crates/epiora-core/src/corpus/report/mod.rs` — normalizes model fixtures and measures worst error across
+  every concrete `<term>` match.
+- `crates/epiora-core/src/explain/model.rs` — the minimal REGRESS method trace described above.
+- `crates/epiora-core/src/explain/mod.rs` — dispatches `explainProcedure("regress", ...)` to that trace.
+- `crates/epiora-core/src/explain/formulas.rs` — declares `method.qr_linear_regression`.
+- `app/src/explain/templates/methods.ts` — matching method-template text required by the existing formula
+  coverage invariant; it is intentionally minimal and does not implement Task 8's regression explain UI.
+- `crates/epiora-core/src/stats/estimate.rs` — adds the `aliased` undefined reason required by the task's
+  collinearity contract.
+- `app/src/ui/strings.ts` — adds the screen-reader text for that new generic undefined reason because the
+  existing statistics-table lookup is exhaustive over the generated `Estimate` union. This is display metadata
+  only, not the Task 6/8 regression user interface.
+- `app/src/explain/guard.test.ts` — applies the registry's one-segment wildcard lookup when the existing
+  formula guard maps concrete corpus statistic ids to tolerance classes.
+- `app/src/explain/notes.ts` — adds the required plain-language text for the new `model_rank_deficient` note.
+- `app/src/worker/errors.ts` and `app/src/ui/error-strings.ts` — add the two new engine error codes to the
+  existing RPC contract inventory and user-message table. These are contract-surface updates only; no worker
+  RPC, command language or regression dialog was added.
+- `crates/epiora-wasm/bindings/Estimate.ts` — regenerated binding shape for the new undefined reason.
+- `crates/epiora-wasm/bindings/LinearAnova.ts`
+- `crates/epiora-wasm/bindings/LinearAnovaRow.ts`
+- `crates/epiora-wasm/bindings/LinearResult.ts`
+- `crates/epiora-wasm/bindings/ModelSpec.ts`
+- `crates/epiora-wasm/bindings/Term.ts`
+
+The five new binding files are generated by the existing `ts-rs` export tests from the task-required public
+`ModelSpec`/`Term`/`LinearResult` shapes. They are type surfaces only; Task 6 still owns the wasm procedure
+parity/planner integration.
+
+- `crates/epiora-core/src/notes/mod.rs` — declares `model_rank_deficient` for the pivot-drop note required by
+  the task test.
+- `crates/epiora-core/src/validation.rs` — adds exact-then-wildcard coverage lookup and the `model.R` method
+  mapping.
+- `crates/epiora-core/tests/explain_support/mod.rs` — normalizes model fixtures and routes REGRESS through
+  the public explain/run APIs in the shared explain sweep.
+- `crates/epiora-core/tests/explain_support/tree.rs` — recognises the `aliased` undefined leaf.
+- `crates/epiora-core/tests/notes.rs` — extends the existing every-note-code battery with the required
+  rank-deficient REGRESS case; it adds coverage only, reuses the committed edge dataset and shared calculator
+  helper so the already-long test file does not grow, and does not weaken any note assertion.
+- `crates/epiora-core/tests/registry.rs` — normalizes model fixtures and expands `<term>` when checking
+  registry coverage.
+- `crates/epiora-core/tests/validation_report.rs` — reads the same normalized model-fixture source
+  metadata when checking whether a registry row should carry an R reference.
+
+No calculator, wasm parity, planner, fuzz, logistic, command-language or app-dialog surface was added; those
+remain their planned later tasks.
+
+Supersedes: —

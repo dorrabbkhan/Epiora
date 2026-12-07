@@ -47,6 +47,8 @@ export const ENGINE_ERROR_CODES = [
   'invalid_column',
   'type_mismatch',
   'invalid_options',
+  'model_too_few_cases',
+  'model_unsupported_option',
   'corpus_format',
   'snapshot_decode',
   'not_numeric_variable',

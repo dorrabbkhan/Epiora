@@ -53,4 +53,5 @@ const UNDEFINED_CODES: &[(UndefinedReason, &str)] = &[
     (UndefinedReason::TooLarge, "too_large"),
     (UndefinedReason::InfiniteSampleSize, "infinite_sample_size"),
     (UndefinedReason::ZeroExpected, "zero_expected"),
+    (UndefinedReason::Aliased, "aliased"),
 ];

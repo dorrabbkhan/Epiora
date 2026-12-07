@@ -22,6 +22,7 @@ mod calc_two_by_two_adjusted;
 mod calc_two_by_two_strata;
 mod freq;
 mod means;
+mod regress;
 mod rxc;
 mod stratified_two_by_two;
 mod two_by_two;
@@ -48,6 +49,7 @@ const LEN: usize = calc_binomial::ENTRIES.len()
     + calc_two_by_two_strata::ENTRIES.len()
     + freq::ENTRIES.len()
     + means::ENTRIES.len()
+    + regress::ENTRIES.len()
     + rxc::ENTRIES.len()
     + stratified_two_by_two::ENTRIES.len()
     + two_by_two::ENTRIES.len();
@@ -95,6 +97,7 @@ pub(super) static ALL: [Coverage; LEN] = flatten(&[
     calc_two_by_two_strata::ENTRIES,
     freq::ENTRIES,
     means::ENTRIES,
+    regress::ENTRIES,
     rxc::ENTRIES,
     stratified_two_by_two::ENTRIES,
     two_by_two::ENTRIES,

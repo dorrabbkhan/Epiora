@@ -8,9 +8,11 @@
 use epiora_core::calc;
 use epiora_core::corpus::{corpus_lines, load_dataset_dir};
 use epiora_core::dataset::{Column, ColumnData, Dataset};
+use epiora_core::model::{ModelSpec, Term};
 use epiora_core::notes::{Note, NOTE_CODES};
 use epiora_core::procedures::{
-    means, tables, MeansOptions, ProcOutput, RunContext, TablesOptions, TablesResult, VarSpec,
+    means, regress, tables, MeansOptions, ProcOutput, RunContext, TablesOptions, TablesResult,
+    VarSpec,
 };
 use epiora_core::receipt::{canonical_json, EngineStamp};
 use proptest::prelude::*;
@@ -36,6 +38,10 @@ fn spec(name: &str) -> VarSpec {
         name: name.into(),
         levels: None,
     }
+}
+
+fn calc_notes(name: &str, inputs: &Value) -> Vec<Note> {
+    calc::run(name, inputs, &ctx()).expect(name).notes
 }
 
 fn col(name: &str, data: ColumnData) -> Column {
@@ -93,11 +99,7 @@ fn tables_run(strata: &[(&str, [u64; 4])]) -> ProcOutput<TablesResult> {
     for (label, cells) in strata {
         stratum(*cells, &mut e, &mut i, &mut s, label);
     }
-    let stratify_by: Vec<String> = if strata.len() > 1 {
-        vec!["S".into()]
-    } else {
-        vec![]
-    };
+    let stratify_by: Vec<String> = (strata.len() > 1).then(|| "S".into()).into_iter().collect();
     let mut columns = vec![col("E", bools(&e)), col("I", bools(&i))];
     if !stratify_by.is_empty() {
         columns.push(col(
@@ -417,7 +419,7 @@ fn receipts_unchanged() {
 }
 
 /// Every code any rule emits is declared in `NOTE_CODES` — and this
-/// battery reaches all five so a declared-but-dead rule shows too.
+/// battery reaches every declared code so a declared-but-dead rule shows too.
 #[test]
 fn codes_are_declared() {
     let mut seen: BTreeSet<String> = BTreeSet::new();
@@ -433,38 +435,36 @@ fn codes_are_declared() {
     };
     collect(&tables_run(&[("", [5, 1, 1, 8])]).notes);
     collect(&tables_run(&[("", [0, 5, 3, 7])]).notes);
+    collect(&calc_notes(
+        "two_by_two",
+        &json!({ "strata": [[[10, 1], [1, 10]], [[1, 10], [10, 1]]] }),
+    ));
+    collect(&calc_notes("r_by_c", &json!({ "table": [[5, 1], [1, 8]] })));
+    collect(&calc_notes(
+        "anova_summary",
+        &json!({ "table": [[15, 10.0, 0.1], [15, 0.0, 10.0], [15, 5.0, 0.2]] }),
+    ));
+    let datasets = load_dataset_dir(&fixtures_root().join("data")).expect("corpus datasets");
+    let ds = &datasets["model_regress_edge"];
     collect(
-        &calc::run(
-            "two_by_two",
-            &json!({ "strata": [[[10, 1], [1, 10]], [[1, 10], [10, 1]]] }),
+        &regress::run(
+            ds,
+            &ModelSpec {
+                dependent: "y".into(),
+                terms: vec![Term::Var("x".into()), Term::Var("x_copy".into())],
+                weight: None,
+                intercept: true,
+                conf: 0.95,
+            },
             &ctx(),
         )
-        .expect("two_by_two")
+        .expect("rank-deficient regress")
         .notes,
     );
-    collect(
-        &calc::run("r_by_c", &json!({ "table": [[5, 1], [1, 8]] }), &ctx())
-            .expect("r_by_c")
-            .notes,
-    );
-    collect(
-        &calc::run(
-            "anova_summary",
-            &json!({ "table": [[15, 10.0, 0.1], [15, 0.0, 10.0], [15, 5.0, 0.2]] }),
-            &ctx(),
-        )
-        .expect("anova_summary")
-        .notes,
-    );
-    collect(
-        &calc::run(
-            "proportion",
-            &json!({ "numerator": 2, "denominator": 30 }),
-            &ctx(),
-        )
-        .expect("proportion")
-        .notes,
-    );
+    collect(&calc_notes(
+        "proportion",
+        &json!({ "numerator": 2, "denominator": 30 }),
+    ));
     let declared: BTreeSet<String> = NOTE_CODES.iter().map(|s| (*s).to_string()).collect();
     assert_eq!(seen, declared, "the battery must reach every code");
 }

@@ -188,6 +188,14 @@ const INFO: Record<string, MethodInfo> = {
       'Poisson tail below it.',
     source: EXACT,
   },
+  'method.qr_linear_regression': {
+    words:
+      'The linear regression coefficients are estimated by ' +
+      'least squares using a column-pivoted Householder QR ' +
+      'decomposition; coefficient tests and intervals use the ' +
+      'residual degrees of freedom.',
+    source: 'R lm / LINPACK QR; docs/methods/regression.md.',
+  },
   'method.random_numbers': {
     words:
       'The random numbers come from a seeded pseudo-random ' +
