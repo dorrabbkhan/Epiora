@@ -3,7 +3,8 @@
 //! carry their parent record key under the canonical key column.
 
 use crate::records::{
-    all_rows, build_dataset, is_system_header, present_cells, system_field, ColumnBuild,
+    all_rows, build_dataset, column_report_name, is_system_header, present_cells, system_field,
+    ColumnBuild,
 };
 use crate::report::ReportKind;
 use crate::tabular::{self, Table};
@@ -141,15 +142,13 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
             &table.name,
             "sheet or csv member has no matching form dataset",
         );
-        for header in &table.headers {
-            if !header.trim().is_empty() {
-                report.push(
-                    ReportKind::UnmappedColumn,
-                    &table.name,
-                    header,
-                    "column is in an unmapped sheet",
-                );
-            }
+        for (index, header) in table.headers.iter().enumerate() {
+            report.push(
+                ReportKind::UnmappedColumn,
+                &table.name,
+                column_report_name(index, header),
+                "column is in an unmapped sheet",
+            );
         }
     }
 
@@ -288,11 +287,11 @@ fn map_xls_table(
     }
 
     for (index, header) in table.headers.iter().enumerate() {
-        if !used.contains(&index) && !header.trim().is_empty() {
+        if !used.contains(&index) {
             report.push(
                 ReportKind::UnmappedColumn,
                 &spec.name,
-                header,
+                column_report_name(index, header),
                 "export column has no form field or system-field mapping",
             );
         }

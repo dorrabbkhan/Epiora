@@ -20,13 +20,12 @@ pub(crate) struct Table {
 }
 
 impl Table {
-    /// The trimmed text at `(row, column)`, empty when absent.
+    /// The text at `(row, column)`, empty when absent.
     pub(crate) fn cell(&self, row: usize, column: usize) -> &str {
         self.rows
             .get(row)
             .and_then(|r| r.get(column))
             .map_or("", String::as_str)
-            .trim()
     }
 
     /// Finds a source column. Matching is exact first, then
@@ -209,9 +208,7 @@ pub(crate) fn csv_table(name: &str, bytes: &[u8]) -> Result<Table, String> {
             || std::str::from_utf8(bytes).unwrap_or("").to_string(),
             str::to_string,
         );
-    let mut reader = csv::ReaderBuilder::new()
-        .trim(csv::Trim::All)
-        .from_reader(text.as_bytes());
+    let mut reader = csv::ReaderBuilder::new().from_reader(text.as_bytes());
     let headers = reader
         .headers()
         .map_err(|e| e.to_string())?
@@ -221,7 +218,7 @@ pub(crate) fn csv_table(name: &str, bytes: &[u8]) -> Result<Table, String> {
     let mut rows = Vec::new();
     for record in reader.records() {
         let record = record.map_err(|e| e.to_string())?;
-        rows.push(record.iter().map(|c| c.trim().to_string()).collect());
+        rows.push(record.iter().map(|c| c.to_string()).collect());
     }
     Ok(Table {
         name: name.to_string(),

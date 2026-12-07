@@ -199,3 +199,11 @@ pub(crate) fn entries<'a>(
 pub(crate) fn present_cells(values: Vec<String>) -> Vec<Option<String>> {
     values.into_iter().map(Some).collect()
 }
+
+pub(crate) fn column_report_name(index: usize, header: &str) -> String {
+    if header.trim().is_empty() {
+        format!("column_{}", index + 1)
+    } else {
+        header.to_string()
+    }
+}

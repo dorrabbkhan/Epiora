@@ -78,7 +78,8 @@ enum Parsed {
 }
 
 fn parse_cell(cell: Option<&str>, field: &FieldSpec) -> Parsed {
-    let s = cell.unwrap_or("").trim();
+    let raw = cell.unwrap_or("");
+    let s = raw.trim();
     if s.is_empty() {
         return Parsed::Missing;
     }
@@ -89,7 +90,7 @@ fn parse_cell(cell: Option<&str>, field: &FieldSpec) -> Parsed {
             .ok()
             .filter(|v| v.is_finite())
             .map(Value::Real),
-        epiora_core::dataset::ValueType::Text => Some(Value::Text(s.to_string())),
+        epiora_core::dataset::ValueType::Text => Some(Value::Text(raw.to_string())),
         epiora_core::dataset::ValueType::Boolean => parse_bool(s).map(Value::Boolean),
         epiora_core::dataset::ValueType::Date => {
             parse_date(s, field.validation.as_deref()).map(Value::Date)
