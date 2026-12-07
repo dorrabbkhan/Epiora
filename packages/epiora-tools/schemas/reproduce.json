@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "reproduce",
   "description": "Re-import the files named by a v5 receipt, replay it and compare the re-run result with the original envelope result by exact equality. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\",\"receipt_mismatch\"],\"engine\":[\"invalid_options\"]}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\",\"file_not_found\",\"file_unreadable\",\"receipt_mismatch\"],\"engine\":[\"invalid_options\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
@@ -29,7 +29,10 @@
           }
         },
         "suggests": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -37,6 +40,14 @@
         "statistics",
         "values"
       ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
     },
     "source_file": {
       "type": "object",
@@ -143,8 +154,7 @@
           "$ref": "#/definitions/receipt_v5"
         },
         "validation": {
-          "type": "string",
-          "format": "uri"
+          "$ref": "#/definitions/validation_links"
         },
         "r_script": {
           "type": "string"

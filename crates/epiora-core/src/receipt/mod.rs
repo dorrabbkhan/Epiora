@@ -110,7 +110,8 @@ impl EngineStamp {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ValidationEntry {
     /// Family-prefixed statistic id, e.g.
-    /// `two_by_two.odds_ratio.ci_95_fisher_exact.lower`.
+    /// `two_by_two.odds_ratio.ci_95_fisher_exact.lower`. The v1.2
+    /// tool envelope's validation-link map is keyed by this string.
     pub statistic: String,
     /// Corpus fixture ids covering it.
     pub fixtures: Vec<String>,

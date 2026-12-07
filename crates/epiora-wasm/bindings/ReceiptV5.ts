@@ -54,7 +54,8 @@ exclusions: { [key in string]: number },
  */
 timestamp: string, 
 /**
- * Source files imported by the tool layer.
+ * Ordered file–dataset edges for every imported source dataset
+ * used to materialize this receipt's input.
  */
 source: Array<SourceFile>, 
 /**

@@ -29,7 +29,10 @@
           }
         },
         "suggests": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -37,6 +40,14 @@
         "statistics",
         "values"
       ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
     },
     "field": {
       "type": "object",
@@ -57,44 +68,37 @@
           ]
         },
         "prompt": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "legacy_type": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "legacy_name": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "value_labels": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+            "type": "array",
+            "items": [
+              {
+                "$ref": "#/definitions/value"
               },
-              "label": {
+              {
                 "type": "string"
               }
-            },
-            "required": [
-              "value",
-              "label"
-            ]
+            ],
+            "minItems": 2,
+            "maxItems": 2
           }
         }
       },
@@ -187,7 +191,8 @@
         "dataset_id",
         "row_count",
         "content_hash",
-        "fields"
+        "fields",
+        "links"
       ]
     },
     "output": {
@@ -201,16 +206,10 @@
           "type": "string"
         },
         "receipt": {
-          "type": [
-            "object",
-            "null"
-          ]
+          "type": "null"
         },
         "validation": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "null"
         },
         "r_script": {
           "type": "string"
@@ -228,6 +227,122 @@
         "receipt",
         "validation",
         "notes"
+      ]
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "real"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "date"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "time"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "date_time"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        }
       ]
     }
   }

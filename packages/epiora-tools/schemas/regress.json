@@ -29,7 +29,10 @@
           }
         },
         "suggests": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -37,6 +40,14 @@
         "statistics",
         "values"
       ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
     },
     "term": {
       "oneOf": [
@@ -165,8 +176,7 @@
           "$ref": "#/definitions/receipt_v5"
         },
         "validation": {
-          "type": "string",
-          "format": "uri"
+          "$ref": "#/definitions/validation_links"
         },
         "r_script": {
           "type": "string"

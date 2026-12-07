@@ -13,7 +13,11 @@ use std::collections::BTreeMap;
 /// Receipt schema version for tool-layer results from file sources.
 pub const RECEIPT_VERSION_FILE_SOURCE: u64 = 5;
 
-/// One source file behind a file-source receipt.
+/// One file–dataset edge behind a file-source receipt: these file
+/// bytes contributed to the imported dataset named by `dataset_hash`.
+/// A file contributing to several datasets appears once per dataset;
+/// a metadata-only companion carries the hash of each dataset it
+/// shaped, never a synthetic or null hash.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SourceFile {
@@ -23,7 +27,7 @@ pub struct SourceFile {
     pub size: u64,
     /// SHA-256 of the file's bytes, lowercase hex.
     pub sha256: String,
-    /// Content hash of the dataset imported from this file.
+    /// Content hash of the imported dataset this edge contributed to.
     pub dataset_hash: String,
 }
 
@@ -55,7 +59,8 @@ pub struct ReceiptV5 {
     pub exclusions: BTreeMap<String, u64>,
     /// The caller's `RunContext.timestamp`.
     pub timestamp: String,
-    /// Source files imported by the tool layer.
+    /// Ordered file–dataset edges for every imported source dataset
+    /// used to materialize this receipt's input.
     pub source: Vec<SourceFile>,
     /// SHA-256 hex of the canonical JSON with this key omitted.
     pub receipt_sha256: String,

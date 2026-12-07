@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "open_file",
   "description": "Open a CSV, Excel, Epi Info, Kobo/ODK or REDCap export file read-only, create an in-memory session and return dataset handles and source hashes — never row data. When answering, quote numbers only from the envelope's `result` field.",
-  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\"],\"engine\":[\"empty_file\",\"no_columns\",\"encoding_invalid\",\"ragged_row\",\"too_many_columns\",\"too_many_rows\",\"unknown_column\",\"sheet_not_found\",\"spreadsheet\",\"invalid_settings\",\"duplicate_key\",\"missing_key\",\"invalid_key_type\",\"legacy_batch_invalid\",\"legacy_layout_unknown\",\"legacy_view_broken\",\"xlsform_invalid\",\"redcap_dictionary_invalid\"]}}",
+  "$comment": "{\"expose\":[\"local\",\"cli\"],\"output\":\"#/definitions/output\",\"errors\":{\"tool\":[\"tool_not_hosted\",\"path_not_allowed\",\"file_not_found\",\"file_unreadable\"],\"engine\":[\"empty_file\",\"no_columns\",\"encoding_invalid\",\"ragged_row\",\"too_many_columns\",\"too_many_rows\",\"unknown_column\",\"sheet_not_found\",\"spreadsheet\",\"invalid_settings\",\"empty_dataset\",\"invalid_column\",\"invalid_time\",\"invalid_options\",\"label_set_missing\",\"legacy_batch_invalid\",\"legacy_layout_unknown\",\"legacy_view_broken\",\"legacy_no_table\",\"mdb_corrupt\",\"mdb_truncated\",\"mdb_password_protected\",\"mdb_unsupported_version\",\"mdb_no_table\",\"mdb_code_page_unsupported\",\"mdb_encode\",\"mdb_tables_json\",\"xlsform_invalid\",\"redcap_dictionary_invalid\"]}}",
   "allOf": [
     {
       "$ref": "#/definitions/input"
@@ -29,7 +29,10 @@
           }
         },
         "suggests": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -37,6 +40,14 @@
         "statistics",
         "values"
       ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
     },
     "import_settings": {
       "type": "object",
@@ -246,16 +257,10 @@
           "type": "string"
         },
         "receipt": {
-          "type": [
-            "object",
-            "null"
-          ]
+          "type": "null"
         },
         "validation": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "null"
         },
         "r_script": {
           "type": "string"

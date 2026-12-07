@@ -8547,12 +8547,15 @@ accepts draft-07 but neither draft 2020-12 nor extension keywords without extra 
 added.
 
 The envelope keeps `result`, `explain`, `receipt`, `validation`, `r_script?` and `notes` as uniform keys.
-For non-computational or composite responses (`open_file`, dataset metadata, `write_dataset`, `export_r` and
-the outer `run_commands` response), `receipt` and `validation` are present but `null` rather than fabricated;
-`run_commands` nests each analysis command's own full envelope so multi-command programs keep per-result
-receipts. `open_file` creates an opaque in-memory `session_id` and one or more `dataset_id` handles; sessions
-are never persisted. Regression tool terms are structured recursive objects (`variable`, `level`,
-`interaction`); a level term carries the engine's adjacently tagged `Value` shape, and `conf` is the
+Owner-confirmed on 2026-12-07: for non-computational or composite responses (the calculator metadata/guide
+tools, `open_file`, dataset metadata, `write_dataset`, `export_r` and the outer `run_commands` response),
+`receipt` and `validation` are present but JSON `null` rather than fabricated. For computational responses
+`validation` is a map from each emitted validation-registry statistic id (the receipt `ValidationEntry.statistic`
+string) to that row's validation URL; an empty map means a receipt-backed computational response emitted no
+registry statistics. `run_commands` nests each analysis command's own full envelope so multi-command programs
+keep per-result receipts. `open_file` creates an opaque in-memory `session_id` and one or more `dataset_id`
+handles; sessions are never persisted. Regression tool terms are structured recursive objects (`variable`,
+`level`, `interaction`); a level term carries the engine's adjacently tagged `Value` shape, and `conf` is the
 fraction `0.95`, matching the v1.2 fixture contract.
 
 Receipt v5 is represented as the dataset-backed v1/v2/v4 receipt fields flattened into `ReceiptV5` plus a
@@ -8563,17 +8566,28 @@ writer is unchanged and `receipt_sha256` covers `source`; receipts v1–v4 remai
 Optional receipt stamps use `serde(default, skip_serializing_if = "Option::is_none")` so the ts-rs bindings
 show the same omitted-or-null shape the serialized receipts and tool schemas use; serialization is unchanged.
 `reproduce` uses the closed top-level input shape `{ result, receipt, files }`, where required `result` is the
-original envelope's result object and the re-run result must equal it exactly with no tolerance.
+original envelope's result object and the re-run result must equal it exactly with no tolerance. Receipt v5's
+`source` array is a deterministic file–dataset edge list: a file contributing to several datasets repeats its
+file identity once per dataset hash, and a metadata-only form or dictionary carries the hash of each dataset
+whose import it shaped. `reproduce` pairs supplied files to edges by exact name, size and SHA-256, then matches
+each distinct `dataset_hash` to a re-imported dataset before replaying the working-view recipe. The v5 golden
+was updated only so its two source edges consistently name the one imported source dataset they shape, and was
+resealed by the same canonical-JSON SHA-256 rule (`0ad8e756976b1ebdb1b5b73ae51cbe9188199f5c7dda7fb6557bd14b1c5d20a3`);
+v1–v4 goldens remain unchanged.
 
-Row-level output proposal for owner review: `LIST` is always row-level; `write_dataset` is a file write, not
-row-level output; a FREQ or TABLES table is row-level when it has at least 10 non-empty categories/cells and
-more than 80% of those non-empty categories/cells have count exactly 1. The same classification applies to a
-`FREQ` or `TABLES` command sent through `run_commands`: that command's item is `rows_not_allowed` (like
-`LIST`) and the rest of the program's results are still returned. These numbers are a recommendation only,
-with stricter (5, 50%) and looser (20, 90%) alternatives documented; no default is implemented in this task.
-Open owner question, with no default and no recommendation: MEANS with a grouping variable (structured
-`means` or MEANS in `run_commands`) where most groups have n = 1 exposes per-record values (min/max/mean of
-one record); should the same share rule apply to its groups?
+Owner row-level decision (2026-12-07, option A): `LIST` is always row-level; `write_dataset` is a file write,
+not row-level output; a FREQ or TABLES table is row-level when it has at least 10 non-empty cells and more
+than 80% of those non-empty cells are singletons (count exactly 1). For FREQ a cell is one category count;
+for TABLES it is one cross-tabulation count, excluding marginal totals. Non-empty means count greater than zero. The same classification
+applies to a `FREQ` or `TABLES` command sent through `run_commands`: that command's item is `rows_not_allowed`
+(like `LIST`) and the rest of the program's results are still returned. MEANS, REGRESS and LOGISTIC remain
+summary outputs under this rule.
+
+The filesystem error contract uses tool-layer `file_not_found` and `file_unreadable` for allowed but missing
+or unreadable `open_file`/`reproduce` inputs, and `file_unwritable` for an unwritable `write_dataset` output.
+`open_file` also passes through the stable `mdb_*` codes and the dataset-construction engine codes its readers
+can surface; re-import-only key errors and live-bridge network errors are documented as not emitted by the v1.2
+tool surface.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `crates/epiora-core/src/receipt/mod.rs`
@@ -8582,6 +8596,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-wasm/bindings/Receipt.ts`
 - `crates/epiora-wasm/bindings/ReceiptV5.ts`
 - `crates/epiora-wasm/bindings/SourceFile.ts`
+- `crates/epiora-wasm/bindings/ValidationEntry.ts`
 - `docs/decisions.md`
 - `docs/mcp/tools.md`
 - `packages/epiora-tools/schemas/describe_calculator.json`
@@ -8607,6 +8622,9 @@ Files outside the Task 10 Files block modified by full path:
 - `crates/epiora-wasm/bindings/ReceiptV5.ts` — generated by the existing `ts-rs` export tests when `ReceiptV5`
   is exported, matching the repository's checked-in binding pattern, and regenerated for the same optional-stamp
   metadata alignment.
-- `crates/epiora-wasm/bindings/SourceFile.ts` — generated by the same `ts-rs` export tests for `SourceFile`.
+- `crates/epiora-wasm/bindings/SourceFile.ts` — generated by the same `ts-rs` export tests for `SourceFile`,
+  and regenerated after its documentation was aligned with the file–dataset edge semantics.
+- `crates/epiora-wasm/bindings/ValidationEntry.ts` — regenerated by the same `ts-rs` export tests after the
+  statistic-id documentation was aligned with the validation-link map.
 
 Supersedes: —

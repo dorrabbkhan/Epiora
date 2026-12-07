@@ -13,7 +13,7 @@ use sha2::Digest;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const EXPECTED_V5: &str = r#"{"dataset":{"id":"working-view","sha256":"3333333333333333333333333333333333333333333333333333333333333333","version":2},"engine":{"git_sha":"0000000","name":"epiora-core","version":"1.0.0"},"exclusions":{"E":0},"options":{"include_missing":false,"variables":["E"]},"procedure":"freq","receipt_sha256":"26bf7977df716f05b3f87ac03b84f5eadfc536782dee5de06381acaf55092a60","receipt_version":5,"source":[{"dataset_hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","name":"oswego.csv","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1234},{"dataset_hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","name":"lookup.xlsx","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","size":5678}],"timestamp":"2026-12-05T00:00:00Z","validation":[],"working_view":{"recipe_sha256":"1111111111111111111111111111111111111111111111111111111111111111","recipe_text":"SELECT E = (+)","source":{"id":"source-dataset","sha256":"4444444444444444444444444444444444444444444444444444444444444444","version":1},"view_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}}"#;
+const EXPECTED_V5: &str = r#"{"dataset":{"id":"working-view","sha256":"3333333333333333333333333333333333333333333333333333333333333333","version":2},"engine":{"git_sha":"0000000","name":"epiora-core","version":"1.0.0"},"exclusions":{"E":0},"options":{"include_missing":false,"variables":["E"]},"procedure":"freq","receipt_sha256":"0ad8e756976b1ebdb1b5b73ae51cbe9188199f5c7dda7fb6557bd14b1c5d20a3","receipt_version":5,"source":[{"dataset_hash":"4444444444444444444444444444444444444444444444444444444444444444","name":"oswego.csv","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1234},{"dataset_hash":"4444444444444444444444444444444444444444444444444444444444444444","name":"lookup.xlsx","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","size":5678}],"timestamp":"2026-12-05T00:00:00Z","validation":[],"working_view":{"recipe_sha256":"1111111111111111111111111111111111111111111111111111111111111111","recipe_text":"SELECT E = (+)","source":{"id":"source-dataset","sha256":"4444444444444444444444444444444444444444444444444444444444444444","version":1},"view_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}}"#;
 
 fn spec(name: &str) -> VarSpec {
     VarSpec {
@@ -153,13 +153,13 @@ fn source_files() -> Vec<SourceFile> {
             name: "oswego.csv".into(),
             size: 1234,
             sha256: "aa".repeat(32),
-            dataset_hash: "bb".repeat(32),
+            dataset_hash: "44".repeat(32),
         },
         SourceFile {
             name: "lookup.xlsx".into(),
             size: 5678,
             sha256: "cc".repeat(32),
-            dataset_hash: "dd".repeat(32),
+            dataset_hash: "44".repeat(32),
         },
     ]
 }

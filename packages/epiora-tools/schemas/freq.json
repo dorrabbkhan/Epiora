@@ -29,7 +29,10 @@
           }
         },
         "suggests": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -37,6 +40,14 @@
         "statistics",
         "values"
       ]
+    },
+    "validation_links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Map from validation-registry statistic id to the absolute validation-page URL of that statistic row. Empty when a receipt-backed computational response emits no registry statistics."
     },
     "estimate": {
       "anyOf": [
@@ -48,7 +59,20 @@
           "additionalProperties": false,
           "properties": {
             "undefined": {
-              "type": "string"
+              "enum": [
+                "zero_cell",
+                "zero_margin",
+                "empty_table",
+                "not_bracketed",
+                "no_convergence",
+                "unbounded",
+                "too_few",
+                "zero_variance",
+                "out_of_range",
+                "too_large",
+                "infinite_sample_size",
+                "zero_expected"
+              ]
             }
           },
           "required": [
@@ -131,7 +155,10 @@
                 "type": "string"
               },
               "stratum": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "labels": {
                 "type": "array",
@@ -229,8 +256,7 @@
           "$ref": "#/definitions/receipt_v5"
         },
         "validation": {
-          "type": "string",
-          "format": "uri"
+          "$ref": "#/definitions/validation_links"
         },
         "r_script": {
           "type": "string"
