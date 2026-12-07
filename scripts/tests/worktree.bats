@@ -29,6 +29,14 @@ setup() {
 
   cat > "$STUBS/devin" <<'EOF'
 #!/usr/bin/env bash
+printf '%s\n' "$@" > "$HOME/devin.argv"
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [ "${args[$i]}" = "--config" ] && [ $((i + 1)) -lt ${#args[@]} ]; then
+    printf '%s\n' "${args[$((i + 1))]}" > "$HOME/devin.config-path"
+    cp "${args[$((i + 1))]}" "$HOME/devin-config-copy.json"
+  fi
+done
 if [ "${STUB_CHECKOUT_BRANCH:-}" = "1" ]; then
   git checkout -q -b session-branch
 fi
@@ -48,6 +56,10 @@ run_devin() { # task-id [extra env...]
 
 worktree_path() { # task-id
   printf '%s/.worktrees/v9-task%s' "$REPO" "$1"
+}
+
+recorded_config_arg() {
+  awk 'prev == "--config" { print; exit } { prev = $0 }' "$HOME_DIR/devin.argv"
 }
 
 @test "creates_detached_at_origin_main" {
@@ -192,4 +204,135 @@ worktree_path() { # task-id
     esac
   done
   [ "$count" -le 1 ]
+}
+
+@test "devin_sh_passes_merged_config_in_worktree" {
+  mkdir -p "$HOME_DIR/.config/devin" "$REPO/.devin"
+  cat > "$HOME_DIR/.config/devin/config.json" <<'JSON'
+{
+  "version": 1,
+  "theme_mode": "dark",
+  "agent": {
+    "model": "test-model"
+  },
+  "permissions": {
+    "allow": [
+      "Write(/user-alpha/**)",
+      "Read(/user-beta/**)"
+    ],
+    "deny": [
+      "Write(/user-secret/**)"
+    ]
+  }
+}
+JSON
+  cat > "$REPO/.devin/config.local.json" <<'JSON'
+{
+  "permissions": {
+    "allow": [
+      "Write(/local-alpha/**)",
+      "Read(/local-beta/**)"
+    ]
+  }
+}
+JSON
+
+  run_devin 20
+  [ "$status" -eq 0 ]
+  wt="$(worktree_path 20)"
+  common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
+  config_arg="$(recorded_config_arg)"
+  copy="$HOME_DIR/devin-config-copy.json"
+  [ -n "$config_arg" ]
+  [[ "$config_arg" == "$HOME_DIR/epiora-conductor/v9-task20/task-"*.devin-config.json ]]
+  [ -f "$config_arg" ]
+  cmp -s "$config_arg" "$copy"
+  [ "$(jq -c '.version' "$copy")" = "1" ]
+  [ "$(jq -r '.theme_mode' "$copy")" = "dark" ]
+  [ "$(jq -r '.agent.model' "$copy")" = "test-model" ]
+  [ "$(jq -r '.permissions.deny[0]' "$copy")" = "Write(/user-secret/**)" ]
+  expected="$(jq -cn \
+    --arg user_alpha 'Write(/user-alpha/**)' \
+    --arg user_beta 'Read(/user-beta/**)' \
+    --arg local_alpha 'Write(/local-alpha/**)' \
+    --arg local_beta 'Read(/local-beta/**)' \
+    --arg git_common "Write($common/**)" \
+    --arg repo "Write($wt/**)" \
+    '[ $user_alpha, $user_beta, $local_alpha, $local_beta, $git_common, $repo ]')"
+  [ "$(jq -c '.permissions.allow' "$copy")" = "$expected" ]
+}
+
+@test "devin_sh_merged_config_without_user_or_local_config" {
+  run_devin 21
+  [ "$status" -eq 0 ]
+  wt="$(worktree_path 21)"
+  common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
+  copy="$HOME_DIR/devin-config-copy.json"
+  expected="$(jq -cn \
+    --arg git_common "Write($common/**)" \
+    --arg repo "Write($wt/**)" \
+    '[ $git_common, $repo ]')"
+  [ "$(jq -c 'keys' "$copy")" = '["permissions"]' ]
+  [ "$(jq -c '.permissions.allow' "$copy")" = "$expected" ]
+}
+
+@test "devin_sh_merged_config_dedupes_grants" {
+  wt="$("$REPO/scripts/conductor/worktree.sh" v9 22)"
+  common="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)"
+  mkdir -p "$HOME_DIR/.config/devin" "$REPO/.devin"
+  jq -n \
+    --arg user 'Write(/user-dup/**)' \
+    --arg git_common "Write($common/**)" \
+    '{ version: 1, permissions: { allow: [ $user, $git_common, $user ] } }' \
+    > "$HOME_DIR/.config/devin/config.json"
+  jq -n \
+    --arg local 'Write(/local-dup/**)' \
+    --arg repo "Write($wt/**)" \
+    '{ permissions: { allow: [ $local, $repo, $local ] } }' \
+    > "$REPO/.devin/config.local.json"
+
+  run_devin 22
+  [ "$status" -eq 0 ]
+  copy="$HOME_DIR/devin-config-copy.json"
+  expected="$(jq -cn \
+    --arg user 'Write(/user-dup/**)' \
+    --arg git_common "Write($common/**)" \
+    --arg local 'Write(/local-dup/**)' \
+    --arg repo "Write($wt/**)" \
+    '[ $user, $git_common, $local, $repo ]')"
+  [ "$(jq -c '.permissions.allow' "$copy")" = "$expected" ]
+}
+
+@test "devin_sh_detached_session_gets_config" {
+  mkdir -p "$HOME_DIR/.config/devin"
+  jq -n '{ version: 1, permissions: { allow: [ "Write(/detach-user/**)" ] } }' \
+    > "$HOME_DIR/.config/devin/config.json"
+
+  run_devin 23 DEVIN_DETACH=1
+  [ "$status" -eq 0 ]
+  last_index=$((${#lines[@]} - 1))
+  out="${lines[$last_index]}"
+  for _ in $(seq 1 100); do
+    [ -f "$out.rc" ] && break
+    sleep 0.05
+  done
+  [ -f "$out.rc" ]
+  [ "$(cat "$out.rc")" = "0" ]
+  config_arg="$(recorded_config_arg)"
+  copy="$HOME_DIR/devin-config-copy.json"
+  [ -n "$config_arg" ]
+  [[ "$config_arg" == "$HOME_DIR/epiora-conductor/v9-task23/task-"*.devin-config.json ]]
+  [ -f "$config_arg" ]
+  cmp -s "$config_arg" "$copy"
+  [ "$(jq -r '.permissions.allow[0]' "$copy")" = "Write(/detach-user/**)" ]
+}
+
+@test "devin_sh_invalid_user_config_exits_2" {
+  mkdir -p "$HOME_DIR/.config/devin"
+  printf '{not json\n' > "$HOME_DIR/.config/devin/config.json"
+
+  run_devin 24
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"$HOME_DIR/.config/devin/config.json"* ]]
+  [ ! -e "$HOME_DIR/devin.argv" ]
 }

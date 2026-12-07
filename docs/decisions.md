@@ -8537,6 +8537,31 @@ Files outside the Task 0a Files block modified by full path:
 
 Supersedes: —
 
+### v1.2 Task 0b — Devin sandbox grants in worktrees
+
+Decision: `scripts/conductor/devin.sh` writes one generated per-session Devin config and passes it with
+`--config` in worktree, `REPO=` and shared-checkout modes, foreground or detached. In a linked worktree the
+sandbox did not read the main checkout's `.devin/config.local.json` even when that file was copied into the
+worktree, so the worktree's git common dir stayed read-only and `git fetch`, branch creation and commits
+failed. The 2026-12-06 conductor probes in `.worktrees/v1.2-task0b` showed `touch /home/dorrabb/Epiora/.git/x`
+and `touch /home/dorrabb/.cargo/registry/x` failing with `Read-only file system` despite the local grants,
+while the same sandboxed command succeeded with a merged top-level `--config`. The generated file starts from
+the user config (`DEVIN_USER_CONFIG`, default `$HOME/.config/devin/config.json`, or `{}` when missing), keeps
+its other keys, and replaces `permissions.allow` with the ordered duplicate-free union of the user's grants,
+the main checkout's `.devin/config.local.json` grants, `Write(<git common dir>/**)` and
+`Write(<session checkout>/**)`. Invalid JSON in either input exits 2 before a session starts. The generated
+file is never committed, and neither user nor repo configs are edited.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `docs/decisions.md`
+- `docs/superpowers/plans/2026-12-06-epiora-v1.2-worktree-devin-config.md`
+- `scripts/conductor/devin.sh`
+- `scripts/tests/worktree.bats`
+
+Files outside the Task 0b Files block: none.
+
+Supersedes: —
+
 ### v1.2 Task 15 — collection-bridge mapping and export readers
 
 Decision: `epiora-bridge` maps XLSForm and REDCap data dictionaries into typed dataset metadata and maps
@@ -8586,6 +8611,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-bridge/tests/bridge_testkit.rs`
 - `crates/epiora-bridge/tests/data/kobo_export.xlsx`
 - `crates/epiora-bridge/tests/data/kobo_metadata_export.csv`
+- `crates/epiora-bridge/tests/data/kobo_whitespace_empty_header.csv`
 - `crates/epiora-bridge/tests/data/odk_export.zip`
 - `crates/epiora-bridge/tests/data/redcap_classic.csv`
 - `crates/epiora-bridge/tests/data/redcap_dictionary.csv`
@@ -8595,12 +8621,14 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `crates/epiora-bridge/tests/data/redcap_repeating.csv`
 - `crates/epiora-bridge/tests/data/redcap_time.csv`
 - `crates/epiora-bridge/tests/data/redcap_time_dictionary.csv`
+- `crates/epiora-bridge/tests/data/redcap_whitespace_empty_header.csv`
 - `crates/epiora-bridge/tests/data/xlsform.xlsx`
 - `crates/epiora-bridge/tests/data/xlsform_metadata.xlsx`
 - `crates/epiora-bridge/tests/fuzz_regressions.rs`
 - `crates/epiora-bridge/tests/mapping.rs`
 - `crates/epiora-bridge/tests/mapping_fixes.rs`
 - `crates/epiora-bridge/tests/mapping_round2.rs`
+- `crates/epiora-bridge/tests/mapping_round3.rs`
 - `crates/epiora-core/src/error.rs`
 - `docs/decisions.md`
 - `scripts/wasm-build.sh`
