@@ -1,0 +1,14 @@
+{
+  "name": "@epiora-placeholder/tools",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@epiora-placeholder/explain": "1.2.0",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1"
+  },
+  "license": "AGPL-3.0-only"
+}

@@ -6,7 +6,7 @@ use super::{
     canonical_sha256_hex, DatasetStamp, EngineStamp, ProjectStamp, Receipt, ValidationEntry,
     WorkingViewStamp,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -18,7 +18,7 @@ pub const RECEIPT_VERSION_FILE_SOURCE: u64 = 5;
 /// A file contributing to several datasets appears once per dataset;
 /// a metadata-only companion carries the hash of each dataset it
 /// shaped, never a synthetic or null hash.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct SourceFile {
     /// File name as the user or client named it, without directories.
@@ -34,7 +34,7 @@ pub struct SourceFile {
 /// Receipt v5: every dataset-backed field of receipt v4, plus the
 /// source files the tool layer imported. Calculator receipts stay v3;
 /// they have no file source.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ReceiptV5 {
     /// Always 5.

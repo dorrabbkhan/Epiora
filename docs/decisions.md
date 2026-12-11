@@ -8873,3 +8873,210 @@ Files outside the Task 15 Files block modified by full path:
   the MCR tags list shows CU27 as the latest plain SQL Server 2022 `ubuntu-22.04` CU tag.
 
 Supersedes: —
+
+### v1.2 Task 11 — tool layer and local MCP server
+
+Decision: implement the Task 10 tool surface as a shared TypeScript tool layer and a local stdio MCP server.
+The tool layer calls the Node release wasm builds and passes engine `result` objects through unchanged;
+receipt-backed dataset results are sealed as receipt v5 inside the engine/wasm boundary with the file–dataset edges, while
+metadata and composite responses keep `receipt` and `validation` present but null as Task 10 decided. `open_file` uses
+`epiora-import-wasm` for CSV/Excel and the app's exact sqlite-wasm/EPTB/mdb decoding path plus
+`epiora-legacy-wasm` for `.prj`/`.mdb`/`.db` files; plain unknown-layout tables fall back to the same
+plain-table import path as the app. `run_commands` uses `epiora-lang-wasm` planning, canonicalises cleaning
+commands, replays working-view recipes, reports unsupported commands/options, keeps per-command envelopes,
+and applies the owner-approved row-level rule to LIST and FREQ/TABLES. File access is limited to startup
+`--allow` directories and client MCP roots after realpath resolution; `write_dataset` is the only file write.
+
+The explain templates move verbatim in behaviour to `packages/epiora-explain`; their internal imports carry
+explicit `.ts` extensions because Node's strip-only TypeScript execution requires exact file specifiers. The
+app remains a re-export consumer and its `tsconfig` enables `allowImportingTsExtensions` (valid because the
+app config is `noEmit`) rather than duplicating or rewriting the templates. Explain text in envelopes is
+rendered from engine explanation traces and the shared templates; numeric values are copied from the trace
+and are not recomputed or rounded.
+
+Dependency and licence accounting: `@modelcontextprotocol/sdk` 1.32.2 (MIT) implements the MCP protocol and
+official-client conformance test; `zod` 4.6.7 (MIT) is required by that SDK; `@sqlite.org/sqlite-wasm`
+3.54.1-build1 (Apache-2.0) is the already-used project dependency needed to decode Epi Info 7 `.db` files in
+the Node tool layer. No other runtime dependency is added. The root workspace dev/test dependency entries are
+`@types/node` 26.6.6 (MIT), `ajv` 8.20.0 (MIT) and `typescript` 7.0.2 (Apache-2.0). The wasm tool binaries
+downloaded by `.github/workflows/tools.yml` are the repository-pinned wasm-bindgen 0.2.129, wasm-pack 0.15.1
+and binaryen version_133 artifacts, each verified against the per-OS SHA-256 already used by the desktop
+workflow.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/tools.yml`
+- `app/package-lock.json`
+- `app/package.json`
+- `app/src/explain/index.ts`
+- `app/src/explain/templates/binomial.ts`
+- `app/src/explain/templates/chiSquare.ts`
+- `app/src/explain/templates/chiSquarePooled.ts`
+- `app/src/explain/templates/continuous.ts`
+- `app/src/explain/templates/etiologic.ts`
+- `app/src/explain/templates/methods.ts`
+- `app/src/explain/templates/ml.ts`
+- `app/src/explain/templates/personTime.ts`
+- `app/src/explain/templates/personTimeAdjusted.ts`
+- `app/src/explain/templates/poisson.ts`
+- `app/src/explain/templates/proportions.ts`
+- `app/src/explain/templates/sampleSize.ts`
+- `app/src/explain/templates/screening.ts`
+- `app/src/explain/templates/shared.ts`
+- `app/src/explain/templates/special.ts`
+- `app/src/explain/templates/tails.ts`
+- `app/src/explain/templates/twoByTwo.ts`
+- `app/src/explain/templates/wald.ts`
+- `app/tsconfig.json`
+- `docs/decisions.md`
+- `packages/package-lock.json`
+- `packages/package.json`
+- `packages/tsconfig.json`
+- `packages/epiora-explain/package.json`
+- `packages/epiora-explain/src/index.ts`
+- `packages/epiora-explain/src/templates/binomial.ts`
+- `packages/epiora-explain/src/templates/chiSquare.ts`
+- `packages/epiora-explain/src/templates/chiSquarePooled.ts`
+- `packages/epiora-explain/src/templates/continuous.ts`
+- `packages/epiora-explain/src/templates/etiologic.ts`
+- `packages/epiora-explain/src/templates/methods.ts`
+- `packages/epiora-explain/src/templates/ml.ts`
+- `packages/epiora-explain/src/templates/personTime.ts`
+- `packages/epiora-explain/src/templates/personTimeAdjusted.ts`
+- `packages/epiora-explain/src/templates/poisson.ts`
+- `packages/epiora-explain/src/templates/proportions.ts`
+- `packages/epiora-explain/src/templates/sampleSize.ts`
+- `packages/epiora-explain/src/templates/screening.ts`
+- `packages/epiora-explain/src/templates/shared.ts`
+- `packages/epiora-explain/src/templates/special.ts`
+- `packages/epiora-explain/src/templates/tails.ts`
+- `packages/epiora-explain/src/templates/twoByTwo.ts`
+- `packages/epiora-explain/src/templates/wald.ts`
+- `packages/epiora-mcp/package.json`
+- `packages/epiora-mcp/src/args.ts`
+- `packages/epiora-mcp/src/server.ts`
+- `packages/epiora-mcp/test/server.test.ts`
+- `packages/epiora-mcp/test/corpus.test.ts`
+- `packages/epiora-mcp/test/task11-fixes.test.ts`
+- `packages/epiora-mcp/test/corpus-lib.ts`
+- `packages/epiora-mcp/test/network-block.mjs`
+- `packages/epiora-mcp/test/network-corpus.ts`
+- `packages/epiora-mcp/test/explain-templates.snapshot.json`
+- `packages/epiora-tools/src/access.ts`
+- `packages/epiora-tools/src/analysis.ts`
+- `packages/epiora-tools/src/canonical.ts`
+- `packages/epiora-tools/src/define.ts`
+- `packages/epiora-tools/src/engines.ts`
+- `packages/epiora-tools/src/envelope.ts`
+- `packages/epiora-tools/src/errors.ts`
+- `packages/epiora-tools/src/explain-render.ts`
+- `packages/epiora-tools/src/fileio.ts`
+- `packages/epiora-tools/src/guide.ts`
+- `packages/epiora-tools/src/index.ts`
+- `packages/epiora-tools/src/legacy-eptb.ts`
+- `packages/epiora-tools/src/legacy-open.ts`
+- `packages/epiora-tools/src/mdb.ts`
+- `packages/epiora-tools/src/rows.ts`
+- `packages/epiora-tools/src/schema.ts`
+- `packages/epiora-tools/src/session.ts`
+- `packages/epiora-tools/src/snapshot.ts`
+- `packages/epiora-tools/src/tools/analysis.ts`
+- `packages/epiora-tools/src/tools/calculators.ts`
+- `packages/epiora-tools/src/tools/commands.ts`
+- `packages/epiora-tools/src/tools/datasets.ts`
+- `packages/epiora-tools/src/tools/export.ts`
+- `packages/epiora-tools/src/tools/reproduce.ts`
+- `packages/epiora-tools/test/contract.test.ts`
+- `packages/epiora-tools/package.json`
+- `scripts/wasm-build.sh`
+
+Files outside the Task 11 Files block modified or created by full path:
+- `app/package-lock.json` — regenerated by npm for the required `file:../packages/epiora-explain` dependency.
+- `app/tsconfig.json` — enables `allowImportingTsExtensions` so the app can typecheck the shared TypeScript
+  template package whose Node-executable imports use explicit `.ts` extensions.
+- `crates/epiora-core/src/receipt/mod.rs` — derives deserialization for receipt component types so the
+  engine-side v5 sealing exports can round-trip a typed receipt.
+- `crates/epiora-core/src/receipt/v5.rs` — derives deserialization for v5/source rows for the same typed
+  engine-side seal verification; receipt v1–v4 goldens are unchanged.
+- `crates/epiora-wasm/src/lib.rs` — exports file-source FREQ/TABLES/MEANS and v5 canonical/seal functions
+  so conversion and sealing happen with the Rust canonical writer before receipt numbers cross wasm.
+- `docs/decisions.md` — this required decision and file-accounting entry.
+- `packages/package-lock.json` — npm's required reproducible lockfile for the new workspace dependencies.
+- `packages/tsconfig.json` — workspace typecheck configuration for the new packages; the Files block names
+  the package sources but not this supporting config.
+- `packages/epiora-mcp/test/corpus-lib.ts`, `network-block.mjs`, `network-corpus.ts` and
+  `explain-templates.snapshot.json` — corpus/access-test support files; the Files block names only
+  `test/*.test.ts`.
+- `scripts/check-app.sh` — excludes the first-party private workspace package by exact name in the app's
+  third-party licence check; the third-party licence allow list is unchanged.
+
+Fix round 2 (review of PR #147): `run_commands` procedure items expose the planner's boolean `may_differ`,
+true after an unsupported data-changing command as v1.1 requires; the owner-reviewed tool contract is
+therefore extended explicitly rather than dropping the marker. Legacy opening keeps the project program
+texts on the in-memory session and RUNPGM plans through `planProgramWithSource`. Multi-database projects use
+the app's `resolveDataFile` layout-probe rule ported 1:1 into the Node legacy opener, so an unresolved first
+database is never chosen silently. Calculator explain concretises wildcard array statistic paths to index 0
+(the same `[0]` concretisation the app uses for wildcard note links) and an absent trace is an `explain_unknown` error
+instead of silent empty text. `.github/workflows/tools.yml` builds the test-only `store-stdio` binary before
+the app tests, matching `app.yml`. The Windows package-test failures in the same CI run were root-caused to
+mixing JavaScript and native realpath forms for allowed roots and candidates (Windows 8.3 short names expand
+only in the native form); the access policy now uses one native realpath implementation for both.
+
+Additional files outside the Task 11 Files block modified in fix round 2:
+- `packages/epiora-tools/schemas/run_commands.json` — optional per-procedure `may_differ` boolean in the
+  strict result-item schema.
+- `docs/mcp/tools.md` — the public tool-contract wording for that marker.
+
+Fix round 3 (owner option A, 2026-12-11): as a plan deviation from Task 11 Step 4 ("tools.yml runs both on
+Linux, macOS and Windows"), the Windows leg of `tools.yml` runs the app tests in Chromium + Firefox only,
+selected through Vitest project/browser CLI flags. WebKit remains covered on Linux (`app.yml`) and macOS
+(`tools.yml`), no app test is skipped or weakened on those legs, and package tests stay on all three OSes.
+Reason: Windows desktop = WebView2 (Chromium); WebKit OPFS is unsupported on Windows WebKit. The same Windows
+run's generated-tokens mismatch was not WebKit-only: the Windows checkout supplied `tokens.css` with CRLF line
+endings while the generator writes LF, and `tokens.test.ts` correctly compares raw bytes. `.gitattributes` now
+pins that generated file to LF checkout.
+
+Ambiguous multi-database legacy projects no longer fall back to the first recognised database: after the
+ported `resolveDataFile` rule leaves several recognised candidates, `openLegacyFiles` throws the typed tool
+error `legacy_database_ambiguous` and names every candidate. The app's existing `reimport_source_ambiguous`
+detail is re-import-specific and `epiora-legacy` exposes no general ambiguity code, so this is a new Task 10
+tool-contract error. It is listed for `open_file` and `reproduce` (the two tools that reach the shared legacy
+opener) and documented in `docs/mcp/tools.md`; `ambiguous_multi_database_project_is_typed_error` covers two
+recognised databases.
+
+Additional files outside the Task 11 Files block modified in fix round 3:
+- `.gitattributes` — pins `app/src/design/tokens.css` to LF so Windows checkouts do not change the raw bytes
+  the regeneration test compares.
+- `Cargo.lock`, `app/src-tauri/Cargo.lock`, `crates/epiora-bridge/fuzz/Cargo.lock`,
+  `crates/epiora-core/fuzz/Cargo.lock`, `crates/epiora-import/fuzz/Cargo.lock`,
+  `crates/epiora-lang/fuzz/Cargo.lock`, `crates/epiora-legacy/fuzz/Cargo.lock` and
+  `crates/epiora-mdb/fuzz/Cargo.lock` — lockfile-only serde/serde_core/serde_derive 1.0.229 → 1.0.230
+  update after crates.io yanked 1.0.229; no manifest, dependency or licence set changes. This unblocks the
+  unchanged `cargo deny` gate.
+- `packages/epiora-tools/schemas/open_file.json` and `packages/epiora-tools/schemas/reproduce.json` — the
+  public `errors.tool` inventories for the new typed legacy-ambiguity error.
+- `docs/mcp/tools.md` — the public error-table and tool-reference entries for that error.
+
+Fix round 4 (owner option A, 2026-12-11, PR #147 comment 7623232271): the app browser test
+`column_kind_is_classified_once_over_all_rows` gets an explicit per-test timeout of 60,000 ms
+(`it(name, fn, 60_000)`). The test checks correctness, not speed: it verifies whole-column type
+classification once over all rows. The measured failures were macOS Chromium 15,408 ms, Windows Firefox
+16,019 ms and Windows Chromium 15,476 ms against Vitest's 15,000 ms browser default; the same test passes
+within the default on Linux (`app.yml`). Only this test's timeout changes; no other test, timeout, workflow
+or global config changes.
+
+Additional files outside the Task 11 Files block modified in fix round 4:
+- `app/src/worker/legacy.browser.test.ts` — owner-approved per-test timeout for the correctness test above.
+
+Fix round 5 (owner option A, 2026-12-11, PR #147 comment 7624609533): on the Windows leg of `tools.yml`
+only, the two store-opfs browser runs (`chromium` and `firefox`) use `--testTimeout=60000` (60,000 ms).
+The measured Windows Firefox timeouts at `3899335` were
+`legacy_import_writes_records_changes_imports_and_a_rebuildable_snapshot` 15.7 s,
+`legacy_reimport_persists_schema_and_missing_view_report_entries` 15.2 s,
+`legacy_reimport_writes_insert_update_delete_entries_and_a_rebuildable_v2` 16.4 s and
+`write_session_commits_canonical_records_and_recipe` 15.3 s against Vitest's 15,000 ms default. Linux and
+macOS keep the 15,000 ms default; the unit run, the non-Windows step, `app.yml`, `vitest.config.ts` and
+every test file are unchanged. Reason: slow Windows runners.
+
+Additional files outside the Task 11 Files block modified in fix round 5: none.
+
+Supersedes: —
