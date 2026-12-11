@@ -9067,4 +9067,16 @@ or global config changes.
 Additional files outside the Task 11 Files block modified in fix round 4:
 - `app/src/worker/legacy.browser.test.ts` — owner-approved per-test timeout for the correctness test above.
 
+Fix round 5 (owner option A, 2026-12-11, PR #147 comment 7624609533): on the Windows leg of `tools.yml`
+only, the two store-opfs browser runs (`chromium` and `firefox`) use `--testTimeout=60000` (60,000 ms).
+The measured Windows Firefox timeouts at `3899335` were
+`legacy_import_writes_records_changes_imports_and_a_rebuildable_snapshot` 15.7 s,
+`legacy_reimport_persists_schema_and_missing_view_report_entries` 15.2 s,
+`legacy_reimport_writes_insert_update_delete_entries_and_a_rebuildable_v2` 16.4 s and
+`write_session_commits_canonical_records_and_recipe` 15.3 s against Vitest's 15,000 ms default. Linux and
+macOS keep the 15,000 ms default; the unit run, the non-Windows step, `app.yml`, `vitest.config.ts` and
+every test file are unchanged. Reason: slow Windows runners.
+
+Additional files outside the Task 11 Files block modified in fix round 5: none.
+
 Supersedes: —

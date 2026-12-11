@@ -166,6 +166,6 @@ jobs:
         if: ${{ runner.os == 'Windows' }}
         run: |
           npx vitest run --project unit
-          npx vitest run --project store-opfs --browser.name=chromium
-          npx vitest run --project store-opfs --browser.name=firefox
+          npx vitest run --project store-opfs --browser.name=chromium --testTimeout=60000
+          npx vitest run --project store-opfs --browser.name=firefox --testTimeout=60000
         working-directory: app
