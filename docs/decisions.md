@@ -8897,9 +8897,11 @@ and are not recomputed or rounded.
 Dependency and licence accounting: `@modelcontextprotocol/sdk` 1.32.2 (MIT) implements the MCP protocol and
 official-client conformance test; `zod` 4.6.7 (MIT) is required by that SDK; `@sqlite.org/sqlite-wasm`
 3.54.1-build1 (Apache-2.0) is the already-used project dependency needed to decode Epi Info 7 `.db` files in
-the Node tool layer. No other runtime dependency is added. The wasm tool binaries downloaded by
-`.github/workflows/tools.yml` are the repository-pinned wasm-bindgen 0.2.129, wasm-pack 0.15.1 and binaryen
-version_133 artifacts, each verified against the per-OS SHA-256 already used by the desktop workflow.
+the Node tool layer. No other runtime dependency is added. The root workspace dev/test dependency entries are
+`@types/node` 26.6.6 (MIT), `ajv` 8.20.0 (MIT) and `typescript` 7.0.2 (Apache-2.0). The wasm tool binaries
+downloaded by `.github/workflows/tools.yml` are the repository-pinned wasm-bindgen 0.2.129, wasm-pack 0.15.1
+and binaryen version_133 artifacts, each verified against the per-OS SHA-256 already used by the desktop
+workflow.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/tools.yml`
@@ -8954,6 +8956,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `packages/epiora-mcp/src/server.ts`
 - `packages/epiora-mcp/test/server.test.ts`
 - `packages/epiora-mcp/test/corpus.test.ts`
+- `packages/epiora-mcp/test/task11-fixes.test.ts`
 - `packages/epiora-mcp/test/corpus-lib.ts`
 - `packages/epiora-mcp/test/network-block.mjs`
 - `packages/epiora-mcp/test/network-corpus.ts`
@@ -9022,5 +9025,29 @@ Additional files outside the Task 11 Files block modified in fix round 2:
 - `packages/epiora-tools/schemas/run_commands.json` — optional per-procedure `may_differ` boolean in the
   strict result-item schema.
 - `docs/mcp/tools.md` — the public tool-contract wording for that marker.
+
+Fix round 3 (owner option A, 2026-12-11): as a plan deviation from Task 11 Step 4 ("tools.yml runs both on
+Linux, macOS and Windows"), the Windows leg of `tools.yml` runs the app tests in Chromium + Firefox only,
+selected through Vitest project/browser CLI flags. WebKit remains covered on Linux (`app.yml`) and macOS
+(`tools.yml`), no app test is skipped or weakened on those legs, and package tests stay on all three OSes.
+Reason: Windows desktop = WebView2 (Chromium); WebKit OPFS is unsupported on Windows WebKit. The same Windows
+run's generated-tokens mismatch was not WebKit-only: the Windows checkout supplied `tokens.css` with CRLF line
+endings while the generator writes LF, and `tokens.test.ts` correctly compares raw bytes. `.gitattributes` now
+pins that generated file to LF checkout.
+
+Ambiguous multi-database legacy projects no longer fall back to the first recognised database: after the
+ported `resolveDataFile` rule leaves several recognised candidates, `openLegacyFiles` throws the typed tool
+error `legacy_database_ambiguous` and names every candidate. The app's existing `reimport_source_ambiguous`
+detail is re-import-specific and `epiora-legacy` exposes no general ambiguity code, so this is a new Task 10
+tool-contract error. It is listed for `open_file` and `reproduce` (the two tools that reach the shared legacy
+opener) and documented in `docs/mcp/tools.md`; `ambiguous_multi_database_project_is_typed_error` covers two
+recognised databases.
+
+Additional files outside the Task 11 Files block modified in fix round 3:
+- `.gitattributes` — pins `app/src/design/tokens.css` to LF so Windows checkouts do not change the raw bytes
+  the regeneration test compares.
+- `packages/epiora-tools/schemas/open_file.json` and `packages/epiora-tools/schemas/reproduce.json` — the
+  public `errors.tool` inventories for the new typed legacy-ambiguity error.
+- `docs/mcp/tools.md` — the public error-table and tool-reference entries for that error.
 
 Supersedes: —

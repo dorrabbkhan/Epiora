@@ -158,5 +158,14 @@ jobs:
         working-directory: app/src-tauri
 
       - name: App tests
+        if: ${{ runner.os != 'Windows' }}
         run: npm test
+        working-directory: app
+
+      - name: App tests (Windows, Chromium and Firefox)
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          npx vitest run --project unit
+          npx vitest run --project store-opfs --browser.name=chromium
+          npx vitest run --project store-opfs --browser.name=firefox
         working-directory: app

@@ -11,6 +11,7 @@ import type { ToolContext } from './define.ts';
 import type { DatasetEntry, Session, SourceEdge } from './session.ts';
 import { sha256Hex } from './canonical.ts';
 import { snapshotColumns } from './snapshot.ts';
+import { ToolError } from './errors.ts';
 
 interface LegacyView { name: string; records: number; hash: string; key_column?: string }
 interface LegacyDataset { name: string; records: number; hash: string }
@@ -148,7 +149,11 @@ export async function openLegacyFiles(
 ): Promise<{ datasets: DatasetEntry[]; source: SourceEdge[]; importReport: Record<string, unknown> }> {
   const leg = ctx.engines.legacy;
   const resolution = await resolveDataFile(leg, files);
-  const chosen = resolution.kind === 'choices' ? resolution.files[0]! : resolution.file;
+  if (resolution.kind === 'choices') {
+    const names = resolution.files.map((file) => file.name).join(', ');
+    throw new ToolError('legacy_database_ambiguous', `several recognised Epi Info project databases remain after layout resolution: ${names}`);
+  }
+  const chosen = resolution.file;
   const data = files.find((f)=>f.name===chosen.name && f.bytes===chosen.bytes) ?? files[0]!;
   const input = files.find((f)=>/\.prj$/i.test(f.name)) ?? files[0]!;
   const h = leg.legacyNew();

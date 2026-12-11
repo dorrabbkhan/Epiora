@@ -54,6 +54,21 @@ test('multi_database_project_picks_same_file_as_app', async () => {
   await client.close();
 });
 
+test('ambiguous_multi_database_project_is_typed_error', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'epiora-multidb-ambiguous-'));
+  writeFileSync(path.join(dir, 'unmatched.prj'), '<Project name="NoMatchingDatabase"><CollectedData><Database connectionString="encrypted" /></CollectedData></Project>');
+  copyFileSync(fx('fixtures/legacy/samples/ei3/Asthma Final.mdb'), path.join(dir, 'alpha.mdb'));
+  copyFileSync(fx('fixtures/legacy/samples/ei7/Sample/Sample.mdb'), path.join(dir, 'zeta.mdb'));
+  const { client } = await clientFor({ allow: [dir], allowRows: true });
+  const out = await client.callTool({ name: 'open_file', arguments: { path: path.join(dir, 'unmatched.prj') } });
+  assert.equal(out.isError, true);
+  const text = String((out.content as any[])[0]?.text);
+  assert.match(text, /^legacy_database_ambiguous: /);
+  assert.ok(text.includes('alpha.mdb'), text);
+  assert.ok(text.includes('zeta.mdb'), text);
+  await client.close();
+});
+
 function caseInputs(id: string): Array<{ file: string; inputs: Record<string, unknown> }> {
   if (id === 'random_numbers') {
     return [{ file: 'golden/random_numbers.json', inputs: { lower: 1, upper: 20, count: 5, seed: 7 } }];

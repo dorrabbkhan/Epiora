@@ -1,6 +1,7 @@
 export type ToolErrorCode =
   | 'path_not_allowed' | 'session_unknown' | 'receipt_mismatch' | 'tool_not_hosted'
-  | 'rows_not_allowed' | 'file_not_found' | 'file_unreadable' | 'file_unwritable';
+  | 'rows_not_allowed' | 'file_not_found' | 'file_unreadable' | 'file_unwritable'
+  | 'legacy_database_ambiguous';
 
 export class ToolError extends Error {
   readonly code: ToolErrorCode;
