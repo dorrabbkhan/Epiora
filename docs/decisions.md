@@ -9046,8 +9046,12 @@ recognised databases.
 Additional files outside the Task 11 Files block modified in fix round 3:
 - `.gitattributes` — pins `app/src/design/tokens.css` to LF so Windows checkouts do not change the raw bytes
   the regeneration test compares.
-- `Cargo.lock` — lockfile-only serde/serde_core/serde_derive 1.0.229 → 1.0.230 update after crates.io yanked
-  1.0.229; no dependency or licence set changes. This unblocks the unchanged `cargo deny` gate.
+- `Cargo.lock`, `app/src-tauri/Cargo.lock`, `crates/epiora-bridge/fuzz/Cargo.lock`,
+  `crates/epiora-core/fuzz/Cargo.lock`, `crates/epiora-import/fuzz/Cargo.lock`,
+  `crates/epiora-lang/fuzz/Cargo.lock`, `crates/epiora-legacy/fuzz/Cargo.lock` and
+  `crates/epiora-mdb/fuzz/Cargo.lock` — lockfile-only serde/serde_core/serde_derive 1.0.229 → 1.0.230
+  update after crates.io yanked 1.0.229; no manifest, dependency or licence set changes. This unblocks the
+  unchanged `cargo deny` gate.
 - `packages/epiora-tools/schemas/open_file.json` and `packages/epiora-tools/schemas/reproduce.json` — the
   public `errors.tool` inventories for the new typed legacy-ambiguity error.
 - `docs/mcp/tools.md` — the public error-table and tool-reference entries for that error.
