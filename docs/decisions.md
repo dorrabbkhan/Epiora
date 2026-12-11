@@ -9056,4 +9056,15 @@ Additional files outside the Task 11 Files block modified in fix round 3:
   public `errors.tool` inventories for the new typed legacy-ambiguity error.
 - `docs/mcp/tools.md` — the public error-table and tool-reference entries for that error.
 
+Fix round 4 (owner option A, 2026-12-11, PR #147 comment 7623232271): the app browser test
+`column_kind_is_classified_once_over_all_rows` gets an explicit per-test timeout of 60,000 ms
+(`it(name, fn, 60_000)`). The test checks correctness, not speed: it verifies whole-column type
+classification once over all rows. The measured failures were macOS Chromium 15,408 ms, Windows Firefox
+16,019 ms and Windows Chromium 15,476 ms against Vitest's 15,000 ms browser default; the same test passes
+within the default on Linux (`app.yml`). Only this test's timeout changes; no other test, timeout, workflow
+or global config changes.
+
+Additional files outside the Task 11 Files block modified in fix round 4:
+- `app/src/worker/legacy.browser.test.ts` — owner-approved per-test timeout for the correctness test above.
+
 Supersedes: —
