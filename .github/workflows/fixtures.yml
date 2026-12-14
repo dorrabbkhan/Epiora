@@ -25,17 +25,16 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - { name: openblas-PRESCOTT, coretype: PRESCOTT, blas: openblas }
-          - { name: openblas-NEHALEM, coretype: NEHALEM, blas: openblas }
-          - { name: openblas-SANDYBRIDGE, coretype: SANDYBRIDGE, blas: openblas }
-          - { name: openblas-HASWELL, coretype: HASWELL, blas: openblas }
-          - { name: openblas-SKYLAKEX, coretype: SKYLAKEX, blas: openblas }
-          - { name: openblas-COOPERLAKE, coretype: COOPERLAKE, blas: openblas }
-          - { name: reference-blas, coretype: PRESCOTT, blas: reference }
+          - { name: sapphire-upper-t1, coretype: SAPPHIRERAPIDS, threads: '1', blas: openblas }
+          - { name: sapphire-mixed-t1, coretype: SapphireRapids, threads: '1', blas: openblas }
+          - { name: zen-t1, coretype: ZEN, threads: '1', blas: openblas }
+          - { name: skylakex-t4, coretype: SKYLAKEX, threads: '4', blas: openblas }
+          - { name: skylakex-defaultthreads, coretype: SKYLAKEX, threads: '', blas: openblas }
+          - { name: cooperlake-t4, coretype: COOPERLAKE, threads: '4', blas: openblas }
     env:
       OPENBLAS_CORETYPE: ${{ matrix.config.coretype }}
-      OPENBLAS_NUM_THREADS: '1'
-      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: ${{ matrix.config.threads }}
+      OMP_NUM_THREADS: ${{ matrix.config.threads }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -110,6 +109,8 @@ jobs:
                 ;;
             esac
           done
+          core_probe="$(OPENBLAS_VERBOSE=2 Rscript -e 'invisible(1)' 2>&1 | tr '\n' ' ')"
+          echo "OpenBLAS core probe:$core_probe"
           update-alternatives --display libblas.so.3-x86_64-linux-gnu
 
       # Start from nothing so every import file is regenerated and the
