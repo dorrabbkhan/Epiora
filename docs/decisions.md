@@ -9566,6 +9566,18 @@ Cause and evidence:
   `AMD EPYC 9V45 96-Core Processor` runner. The chosen SKYLAKEX pin reproduces the committed digits because
   it fixes both inputs that varied the rounding in these probes: the OpenBLAS kernel is no longer selected by
   the host CPU, and the thread count is fixed at the value whose regeneration matched the oracle exactly.
+- Post-pin plan-R4 dispatch evidence at head `6a7ad4b`: all five runs succeeded across three distinct CPU
+  models.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393340105` —
+    `Intel(R) Xeon(R) 6975P-C` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393347936` —
+    `Intel(R) Xeon(R) 6975P-C` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393356077` —
+    `AMD EPYC 9V74 80-Core Processor` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393363465` —
+    `AMD EPYC 9V74 80-Core Processor` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393369777` —
+    `AMD EPYC 9V45 96-Core Processor` — success.
 
 Local regeneration must use the same arithmetic environment before running `Rscript fixtures/generate.R`:
 
