@@ -9272,9 +9272,8 @@ Ambiguity recorded for owner review: the live Kobo project contains 9 root submi
 3 version-2), not the 4+3 split in the initial task note, and its household identifiers are numeric strings
 rather than illustrative `H001…` values. No submissions were deleted or edited. The Kobo repeat link uses the
 platform-native `_index` → `_parent_index` export columns; each child row still carries the canonical root
-`_uuid`. The workflow also runs on pushes to `v1.2/**` bridge paths because `workflow_dispatch` is not
-selectable for a workflow that has not yet reached the default branch; the producing run and artifact are
-therefore verifiable in this PR, and manual dispatch regenerates the same artifact after merge.
+`_uuid`. The workflow is dispatch-only, matching the task: its producing run is a `workflow_dispatch`
+on this fixture branch before merge, and the same dispatch regenerates the artifact after merge.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/bridge-golden.yml`

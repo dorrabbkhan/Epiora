@@ -1,18 +1,11 @@
 name: bridge-golden
 
 # Generates the independent bridge import goldens and proves that generation
-# is deterministic. The v1.2 push trigger exists because workflow_dispatch is
-# not selectable for a workflow that has not yet reached the default branch.
+# is deterministic. Task 16's producing run is a workflow_dispatch on the
+# fixture branch; after merge the same dispatch regenerates the artifact.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - 'v1.2/**'
-    paths:
-      - '.github/workflows/bridge-golden.yml'
-      - 'fixtures/bridge/**'
-      - 'scripts/bridge/**'
 
 permissions:
   contents: read
@@ -33,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          git fetch --no-tags origin main:refs/remotes/origin/main
           base="$(git merge-base HEAD origin/main)"
           changed="$(git diff --name-only "$base" HEAD)"
           printf '%s\n' "$changed"
