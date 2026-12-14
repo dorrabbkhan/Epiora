@@ -1,0 +1,15 @@
+*** regress.pgm — Epiora v1.2 Task 3 reference program.
+*** REGRESS on Oswego12 (a binary predictor and a categorical text term),
+*** the Sample.mdb EstriolAndBirthweight6 table, and Nutrition.mdb's
+*** PatientVisits2 table. The direct .mdb table route is the CI route from
+*** docs/spikes/ei7-windows.md; the Nutrition file is a scratch copy.
+READ '@WORK_DIR@/Sample.mdb':Oswego12
+ROUTEOUT "@OUTPUT_HTML@" REPLACE
+REGRESS AGE = VANILLA
+REGRESS AGE = (SEX) VANILLA
+READ '@WORK_DIR@/Sample.mdb':EstriolAndBirthweight6
+REGRESS Birthweight = Estriol
+READ '@WORK_DIR@/Nutrition.mdb':PatientVisits2
+REGRESS WeightPounds = HeightInches
+CLOSEOUT
+QUIT

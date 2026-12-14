@@ -1,0 +1,11 @@
+*** logistic.pgm — Epiora v1.2 Task 3 reference program.
+*** LOGISTIC on Oswego12 and on the Sample.mdb EvansCounty7 table.
+*** Nutrition.mdb has no suitable non-separated binary teaching outcome, so
+*** EvansCounty7 is this program's non-Oswego reference table.
+READ '@WORK_DIR@/Sample.mdb':Oswego12
+ROUTEOUT "@OUTPUT_HTML@" REPLACE
+LOGISTIC ILL = VANILLA
+READ '@WORK_DIR@/Sample.mdb':EvansCounty7
+LOGISTIC CHD = AGE CHL SMK
+CLOSEOUT
+QUIT

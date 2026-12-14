@@ -1,0 +1,365 @@
+{
+  "source": {
+    "build": "7.2.7.0",
+    "zip_sha256": "8440a628a28fd1c1993ebc8211fe0104fdb2572ae8bcb3427e07baceb08df609",
+    "run_url": "https://github.com/dorrabbkhan/Epiora/actions/runs/47833950327",
+    "program": "logistic.pgm",
+    "inputs": {
+      "Sample.mdb": "c3f70af4aef2de572aadeb127e74661667642b325d9f0f2792f1e60e00f9078e",
+      "Nutrition.mdb": "310a87c6bbe591ea1afcfa5a8a534c5e944f3e294f9b8833ce8b743ff9c41ad8"
+    }
+  },
+  "steps": [
+    {
+      "line": 5,
+      "command": "READ '@WORK_DIR@/Sample.mdb':Oswego12",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 6,
+      "command": "ROUTEOUT \"@OUTPUT_HTML@\" REPLACE",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 7,
+      "command": "LOGISTIC ILL = VANILLA",
+      "rows": [
+        [
+          "Term",
+          "Odds Ratio",
+          "95%",
+          "C.I.",
+          "Coefficient",
+          "S. E.",
+          "Z-Statistic",
+          "P-Value"
+        ],
+        [
+          "VANILLA (Yes/No)",
+          23.4501,
+          5.8405,
+          94.1541,
+          3.1549,
+          0.7092,
+          4.4483,
+          0
+        ],
+        [
+          "CONSTANT",
+          "*",
+          "*",
+          "*",
+          -1.7916,
+          0.6236,
+          -2.8731,
+          0.0041
+        ]
+      ],
+      "results": {
+        "logistic.or.VANILLA=TRUE": {
+          "value": 23.4501,
+          "decimals": 4
+        },
+        "logistic.or_ci_lower.VANILLA=TRUE": {
+          "value": 5.8405,
+          "decimals": 4
+        },
+        "logistic.or_ci_upper.VANILLA=TRUE": {
+          "value": 94.1541,
+          "decimals": 4
+        },
+        "logistic.coef.VANILLA=TRUE": {
+          "value": 3.1549,
+          "decimals": 4
+        },
+        "logistic.se.VANILLA=TRUE": {
+          "value": 0.7092,
+          "decimals": 4
+        },
+        "logistic.z.VANILLA=TRUE": {
+          "value": 4.4483,
+          "decimals": 4
+        },
+        "logistic.p.VANILLA=TRUE": {
+          "value": 0,
+          "decimals": 4
+        },
+        "logistic.coef.(intercept)": {
+          "value": -1.7916,
+          "decimals": 4
+        },
+        "logistic.se.(intercept)": {
+          "value": 0.6236,
+          "decimals": 4
+        },
+        "logistic.z.(intercept)": {
+          "value": -2.8731,
+          "decimals": 4
+        },
+        "logistic.p.(intercept)": {
+          "value": 0.0041,
+          "decimals": 4
+        },
+        "logistic.iterations": {
+          "value": 4,
+          "decimals": 0
+        },
+        "logistic.neg2ll": {
+          "value": 71.8183,
+          "decimals": 4
+        },
+        "logistic.n_used": {
+          "value": 75,
+          "decimals": 0
+        },
+        "logistic.score.stat": {
+          "value": 27.2225,
+          "decimals": 4
+        },
+        "logistic.score.df": {
+          "value": 1,
+          "decimals": 0
+        },
+        "logistic.score.p": {
+          "value": 0,
+          "decimals": 4
+        },
+        "logistic.lr.stat": {
+          "value": 28.2668,
+          "decimals": 4
+        },
+        "logistic.lr.df": {
+          "value": 1,
+          "decimals": 0
+        },
+        "logistic.lr.p": {
+          "value": 0,
+          "decimals": 4
+        }
+      }
+    },
+    {
+      "line": 8,
+      "command": "READ '@WORK_DIR@/Sample.mdb':EvansCounty7",
+      "rows": null,
+      "results": {
+        "selection.record_count": {
+          "value": 609,
+          "decimals": 0
+        },
+        "selection.deleted_records_included": {
+          "value": 1,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "line": 9,
+      "command": "LOGISTIC CHD = AGE CHL SMK",
+      "rows": [
+        [
+          "Term",
+          "Odds Ratio",
+          "95%",
+          "C.I.",
+          "Coefficient",
+          "S. E.",
+          "Z-Statistic",
+          "P-Value"
+        ],
+        [
+          "AGE",
+          1.0525,
+          1.025,
+          1.0807,
+          0.0511,
+          0.0135,
+          3.7863,
+          0.0002
+        ],
+        [
+          "CHL",
+          1.0074,
+          1.0012,
+          1.0136,
+          0.0074,
+          0.0031,
+          2.3557,
+          0.0185
+        ],
+        [
+          "SMK (Yes/No)",
+          2.3424,
+          1.2985,
+          4.2255,
+          0.8512,
+          0.301,
+          2.8278,
+          0.0047
+        ],
+        [
+          "CONSTANT",
+          "*",
+          "*",
+          "*",
+          -7.0277,
+          1.1067,
+          -6.3501,
+          0
+        ]
+      ],
+      "results": {
+        "logistic.or.AGE": {
+          "value": 1.0525,
+          "decimals": 4
+        },
+        "logistic.or_ci_lower.AGE": {
+          "value": 1.025,
+          "decimals": 4
+        },
+        "logistic.or_ci_upper.AGE": {
+          "value": 1.0807,
+          "decimals": 4
+        },
+        "logistic.coef.AGE": {
+          "value": 0.0511,
+          "decimals": 4
+        },
+        "logistic.se.AGE": {
+          "value": 0.0135,
+          "decimals": 4
+        },
+        "logistic.z.AGE": {
+          "value": 3.7863,
+          "decimals": 4
+        },
+        "logistic.p.AGE": {
+          "value": 0.0002,
+          "decimals": 4
+        },
+        "logistic.or.CHL": {
+          "value": 1.0074,
+          "decimals": 4
+        },
+        "logistic.or_ci_lower.CHL": {
+          "value": 1.0012,
+          "decimals": 4
+        },
+        "logistic.or_ci_upper.CHL": {
+          "value": 1.0136,
+          "decimals": 4
+        },
+        "logistic.coef.CHL": {
+          "value": 0.0074,
+          "decimals": 4
+        },
+        "logistic.se.CHL": {
+          "value": 0.0031,
+          "decimals": 4
+        },
+        "logistic.z.CHL": {
+          "value": 2.3557,
+          "decimals": 4
+        },
+        "logistic.p.CHL": {
+          "value": 0.0185,
+          "decimals": 4
+        },
+        "logistic.or.SMK=TRUE": {
+          "value": 2.3424,
+          "decimals": 4
+        },
+        "logistic.or_ci_lower.SMK=TRUE": {
+          "value": 1.2985,
+          "decimals": 4
+        },
+        "logistic.or_ci_upper.SMK=TRUE": {
+          "value": 4.2255,
+          "decimals": 4
+        },
+        "logistic.coef.SMK=TRUE": {
+          "value": 0.8512,
+          "decimals": 4
+        },
+        "logistic.se.SMK=TRUE": {
+          "value": 0.301,
+          "decimals": 4
+        },
+        "logistic.z.SMK=TRUE": {
+          "value": 2.8278,
+          "decimals": 4
+        },
+        "logistic.p.SMK=TRUE": {
+          "value": 0.0047,
+          "decimals": 4
+        },
+        "logistic.coef.(intercept)": {
+          "value": -7.0277,
+          "decimals": 4
+        },
+        "logistic.se.(intercept)": {
+          "value": 1.1067,
+          "decimals": 4
+        },
+        "logistic.z.(intercept)": {
+          "value": -6.3501,
+          "decimals": 4
+        },
+        "logistic.p.(intercept)": {
+          "value": 0,
+          "decimals": 4
+        },
+        "logistic.iterations": {
+          "value": 4,
+          "decimals": 0
+        },
+        "logistic.neg2ll": {
+          "value": 413.1729,
+          "decimals": 4
+        },
+        "logistic.n_used": {
+          "value": 609,
+          "decimals": 0
+        },
+        "logistic.score.stat": {
+          "value": 25.3949,
+          "decimals": 4
+        },
+        "logistic.score.df": {
+          "value": 3,
+          "decimals": 0
+        },
+        "logistic.score.p": {
+          "value": 0,
+          "decimals": 4
+        },
+        "logistic.lr.stat": {
+          "value": 25.3854,
+          "decimals": 4
+        },
+        "logistic.lr.df": {
+          "value": 3,
+          "decimals": 0
+        },
+        "logistic.lr.p": {
+          "value": 0,
+          "decimals": 4
+        }
+      }
+    },
+    {
+      "line": 10,
+      "command": "CLOSEOUT",
+      "rows": null,
+      "results": {}
+    },
+    {
+      "line": 11,
+      "command": "QUIT",
+      "rows": null,
+      "results": {}
+    }
+  ]
+}

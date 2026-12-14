@@ -1,0 +1,21 @@
+{
+  "case": "logistic_too_few",
+  "data": "fixtures/data/model_too_few.dataset.json",
+  "spec": {
+    "kind": "logistic",
+    "dependent": "ybin",
+    "terms": [
+      "x1",
+      "x2"
+    ],
+    "weight": null,
+    "intercept": true,
+    "conf": 0.94999999999999996
+  },
+  "results": {},
+  "class": {},
+  "r": {
+    "version": "R version 4.6.2 (2026-10-29)",
+    "call": "glm(ybin ~  x1 + x2, data = df, family = binomial(link = \"logit\"), na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x1 -> x1, x2 -> x2; outcome recode per docs/methods/regression.md; typed error: model_too_few_cases"
+  }
+}

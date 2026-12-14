@@ -68,7 +68,7 @@ jobs:
             Write-Output "::warning::Sample.mdb SHA256 $hash differs from the fixture's c3f70af4aef2de572aadeb127e74661667642b325d9f0f2792f1e60e00f9078e"
           }
 
-      - name: Run oswego.pgm and the v11 corpus through Analysis.exe
+      - name: Run oswego.pgm and the v11/v12 corpora through Analysis.exe
         shell: pwsh
         run: ./fixtures/ei7/run.ps1 -Ei7Dir ei7-rel -OutputDir ei7-out
 
@@ -131,15 +131,42 @@ jobs:
             node fixtures/ei7/parse.mjs --steps --pgm $_.FullName --html $html --labels fixtures/ei7/labels.json --out $json --build "7.2.7.0" --zip-sha256 "8440a628a28fd1c1993ebc8211fe0104fdb2572ae8bcb3427e07baceb08df609" --run-url "$u" --input "Sample.mdb=$sampleSha" --input "Nutrition.mdb=$nutritionSha"
           }
 
+          # v12 regression corpus: the same steps json shape, with the html
+          # committed verbatim beside it. Input hashes cover both .mdb files
+          # the two programs can read.
+          Copy-Item ei7-out/v12/*.html fixtures/ei7/v12/ -Force
+          Get-ChildItem fixtures/ei7/v12 -Filter "*.HTML" | ForEach-Object {
+            Rename-Item $_.FullName ($_.BaseName.ToLower() + ".html") -Force
+          }
+          Get-ChildItem fixtures/ei7/v12 -Filter "*.html" | ForEach-Object {
+            $t = [IO.File]::ReadAllText($_.FullName)
+            $t = [regex]::Replace($t,
+              '<i>Date:</i>&nbsp;&nbsp;<b>\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}:\d{2} [AP]M</b>',
+              '<i>Date:</i>&nbsp;&nbsp;<b>[run timestamp]</b>')
+            [IO.File]::WriteAllText($_.FullName, $t, $utf8NoBom)
+          }
+          Get-ChildItem fixtures/ei7/v12 -Filter "*.pgm" | Sort-Object Name | ForEach-Object {
+            $name = $_.BaseName
+            $html = "fixtures/ei7/v12/$name.html"
+            $json = "fixtures/ei7/v12/$name.json"
+            if (-not (Test-Path $html)) { Write-Error "FAIL: $html was not produced"; exit 1 }
+            $u = $runUrl
+            if (Test-Path $json) {
+              $prev = Get-Content $json -Raw | ConvertFrom-Json
+              if ($prev.source.run_url) { $u = $prev.source.run_url }
+            }
+            node fixtures/ei7/parse.mjs --steps --pgm $_.FullName --html $html --labels fixtures/ei7/labels.json --out $json --build "7.2.7.0" --zip-sha256 "8440a628a28fd1c1993ebc8211fe0104fdb2572ae8bcb3427e07baceb08df609" --run-url "$u" --input "Sample.mdb=$sampleSha" --input "Nutrition.mdb=$nutritionSha"
+          }
+
       - name: Install validator tooling (npm ci, lockfile-pinned)
         working-directory: fixtures/tools
         run: npm ci
 
-      - name: Validate oswego.json and v11 json against ei7.schema.json
+      - name: Validate oswego.json and v11/v12 json against ei7.schema.json
         shell: bash
         run: |
           fixtures/tools/node_modules/.bin/ajv validate -s fixtures/schema/ei7.schema.json -d fixtures/ei7/oswego.json
-          for f in fixtures/ei7/v11/*.json; do
+          for f in fixtures/ei7/v11/*.json fixtures/ei7/v12/*.json; do
             fixtures/tools/node_modules/.bin/ajv validate -s fixtures/schema/ei7.schema.json -d "$f" || exit 1
           done
 
@@ -158,7 +185,10 @@ jobs:
             fixtures/ei7/oswego.json
             fixtures/ei7/v11/*.html
             fixtures/ei7/v11/*.json
+            fixtures/ei7/v12/*.html
+            fixtures/ei7/v12/*.json
             ei7-out/v11/*.html
+            ei7-out/v12/*.html
 
       - name: No drift in fixtures/ei7
         shell: bash

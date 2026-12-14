@@ -1,0 +1,21 @@
+{
+  "case": "regress_too_few",
+  "data": "fixtures/data/model_too_few.dataset.json",
+  "spec": {
+    "kind": "regress",
+    "dependent": "y",
+    "terms": [
+      "x1",
+      "x2"
+    ],
+    "weight": null,
+    "intercept": true,
+    "conf": 0.94999999999999996
+  },
+  "results": {},
+  "class": {},
+  "r": {
+    "version": "R version 4.6.2 (2026-10-29)",
+    "call": "lm(y ~  x1 + x2, data = df, na.action = na.omit); canonical->R coefficient map: (intercept) -> (Intercept), x1 -> x1, x2 -> x2; typed error: model_too_few_cases"
+  }
+}

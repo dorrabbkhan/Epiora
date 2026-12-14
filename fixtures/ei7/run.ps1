@@ -80,6 +80,8 @@ $v11Data = Join-Path $workDir "v11-data"
 New-Item -ItemType Directory -Force -Path $v11Data | Out-Null
 $v11Out = Join-Path $outDir "v11"
 New-Item -ItemType Directory -Force -Path $v11Out | Out-Null
+$v12Out = Join-Path $outDir "v12"
+New-Item -ItemType Directory -Force -Path $v12Out | Out-Null
 
 foreach ($fixture in @(
         "fixtures\legacy\samples\ei7\Sample\Sample.mdb",
@@ -195,6 +197,16 @@ if (-not $ok) { $failures += "oswego" }
 Get-ChildItem (Join-Path $PSScriptRoot "v11") -Filter "*.pgm" | Sort-Object Name | ForEach-Object {
     $name = $_.BaseName
     $vHtml = Join-Path $v11Out "$name.html"
+    $ok = Invoke-AnalysisProgram -PgmPath $_.FullName -OutHtml $vHtml `
+        -Pgm7 (Join-Path $workDir "$name.pgm7") `
+        -Substitutions @{ '@WORK_DIR@' = $v11Data; '@OUTPUT_HTML@' = $vHtml }
+    if (-not $ok) { $failures += $name }
+}
+
+# --- 8. v12/*.pgm regression corpus -------------------------------------------
+Get-ChildItem (Join-Path $PSScriptRoot "v12") -Filter "*.pgm" | Sort-Object Name | ForEach-Object {
+    $name = $_.BaseName
+    $vHtml = Join-Path $v12Out "$name.html"
     $ok = Invoke-AnalysisProgram -PgmPath $_.FullName -OutHtml $vHtml `
         -Pgm7 (Join-Path $workDir "$name.pgm7") `
         -Substitutions @{ '@WORK_DIR@' = $v11Data; '@OUTPUT_HTML@' = $vHtml }
