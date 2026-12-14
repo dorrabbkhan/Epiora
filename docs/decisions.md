@@ -9292,7 +9292,7 @@ Files outside the Task 4 Files block, by full path:
 - `crates/epiora-core/src/explain/model.rs` — the minimal REGRESS method trace described above.
 - `crates/epiora-core/src/explain/mod.rs` — dispatches `explainProcedure("regress", ...)` to that trace.
 - `crates/epiora-core/src/explain/formulas.rs` — declares `method.qr_linear_regression`.
-- `app/src/explain/templates/methods.ts` — matching method-template text required by the existing formula
+- `packages/epiora-explain/src/templates/methods.ts` — matching method-template text required by the existing formula
   coverage invariant; it is intentionally minimal and does not implement Task 8's regression explain UI.
 - `crates/epiora-core/src/stats/estimate.rs` — adds the `aliased` undefined reason required by the task's
   collinearity contract.
