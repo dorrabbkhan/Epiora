@@ -2,10 +2,12 @@ name: bridge-golden
 
 # Generates the independent bridge import goldens and proves that generation
 # is deterministic. Task 16's producing run is a workflow_dispatch on the
-# fixture branch; after merge the same dispatch regenerates the artifact.
+# fixture branch; pull_request keeps the same check visible before merge.
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['fixtures/bridge/**', 'scripts/bridge/**', '.github/workflows/bridge-golden.yml']
 
 permissions:
   contents: read
@@ -45,7 +47,7 @@ jobs:
 
       - name: Bridge fixture unit checks
         shell: bash
-        run: node --test scripts/bridge/golden.test.mjs
+        run: node --test scripts/bridge/golden.test.mjs scripts/bridge/redaction.test.mjs
 
       - name: Generation is byte-for-byte deterministic
         shell: bash

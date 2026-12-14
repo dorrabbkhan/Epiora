@@ -7,7 +7,7 @@ import { cell, csvTable, findColumn, unzipEntries, xlsxTables, zipTables, zipWri
 import { parseRedcapDictionary, parseXlsForm } from './formspec.mjs';
 import { createRedactor } from './redact.mjs';
 import { validateRedcapLayout } from './redcap-layout.mjs';
-import { redactXlsxPayload, redactZipPayload } from './archive-redact.mjs';
+import { redactXlsxPayload } from './archive-redact.mjs';
 import { mapXlsExport } from './map-xls.mjs';
 import { buildDataset, emptyReport } from './dataset-build.mjs';
 
@@ -46,6 +46,29 @@ function workbookXml(sheets) {
   entries.push(['xl/_rels/workbook.xml.rels', Buffer.from(`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)]);
   entries.push(['xl/styles.xml', Buffer.from('<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>')]);
   return zipWrite(entries);
+}
+
+
+function recordedJsonFiles() {
+  const recordings = [];
+  for (const platform of ['kobo', 'odk']) {
+    const stack = [path.resolve('fixtures/bridge', platform)];
+    while (stack.length > 0) {
+      const dir = stack.pop();
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const file = path.join(dir, entry.name);
+        if (entry.isDirectory()) stack.push(file);
+        else if (entry.isFile() && path.basename(dir) === 'recorded' && entry.name.endsWith('.json')) recordings.push(file);
+      }
+    }
+  }
+  return recordings;
+}
+
+function walkJson(value, visit, key = '', trail = []) {
+  visit(value, key, trail);
+  if (Array.isArray(value)) value.forEach((item, index) => walkJson(item, visit, key, [...trail, index]));
+  else if (value && typeof value === 'object') Object.entries(value).forEach(([childKey, child]) => walkJson(child, visit, childKey, [...trail, childKey]));
 }
 
 test('csv parser preserves quoted whitespace, commas and empty cells', () => {
@@ -118,30 +141,6 @@ test('xlsx payload redaction collects person columns and rezips redacted XML mem
   assert.ok(sheet.includes('<redacted-secret>'));
   assert.ok(sheet.includes('<redacted-email>'));
   assert.equal(entries.get('xl/media/blob.bin'), 'binary');
-});
-
-test('zip payload redaction collects personal values from person-named csv columns', () => {
-  const redactor = createRedactor({ secrets: ['secret-token'] });
-  const input = zipWrite([
-    ['data.csv', Buffer.from('household_id,SubmitterName,_submitted_by\n1,Unique Submitter Person,kobo_user\n')],
-  ]);
-  const output = redactZipPayload(input, redactor);
-  const entries = new Map(unzipEntries(output).map((entry) => [entry.name, entry.data.toString('utf8')]));
-  assert.equal(entries.get('data.csv'), 'household_id,SubmitterName,_submitted_by\n1,<redacted-person>,<redacted-person>\n');
-});
-
-test('recorder redaction removes secrets, hosts and personal identifiers before writing', () => {
-  const redactor = createRedactor({ secrets: ['secret-token'], hostnames: ['odk.example.test'] });
-  const input = {
-    token: 'secret-token',
-    nested: { url: 'https://odk.example.test/v1', submitterName: 'person@example.org' },
-  };
-  redactor.collect(input);
-  const output = redactor.value(input);
-  assert.equal(output.token, '<redacted-secret>');
-  assert.equal(output.nested.url, 'https://<redacted-host>/v1');
-  assert.equal(output.nested.submitterName, '<redacted-person>');
-  assert.throws(() => redactor.assertClean(Buffer.from('secret-token')), /forbidden plaintext/);
 });
 
 test('Kobo form versions differ exactly by distance_km and the rash choice fields', () => {
@@ -322,20 +321,51 @@ test('bridge golden contract covers every required project shape', () => {
   }
 });
 
-test('recorded API responses contain no plaintext hostnames, emails or secret fields', () => {
-  const recordings = [];
-  for (const platform of ['kobo', 'odk']) {
-    const root = path.resolve('fixtures/bridge', platform);
-    const stack = [root];
-    while (stack.length > 0) {
-      const dir = stack.pop();
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const file = path.join(dir, entry.name);
-        if (entry.isDirectory()) stack.push(file);
-        else if (entry.isFile() && path.basename(dir) === 'recorded' && entry.name.endsWith('.json')) recordings.push(file);
-      }
+test('recorded fixtures contain no raw submitter ids', () => {
+  const offenders = [];
+  const check = (value, label) => {
+    if (typeof value === 'number' || (typeof value === 'string' && !/^<redacted-submitter-id-\d+>$/.test(value))) offenders.push(label);
+  };
+  for (const file of recordedJsonFiles()) {
+    walkJson(JSON.parse(fs.readFileSync(file, 'utf8')), (value, key, trail) => {
+      if (key.toLowerCase() === 'submitterid') check(value, `${file}:${trail.join('.')}`);
+    });
+  }
+  const zips = [fs.readFileSync(path.resolve('fixtures/bridge/odk/epiora_bridge_odk/submissions.csv.zip'))];
+  const recordedZip = JSON.parse(fs.readFileSync(path.resolve('fixtures/bridge/odk/epiora_bridge_odk/recorded/submissions-csv-zip.json'), 'utf8'));
+  zips.push(Buffer.from(recordedZip.body.data, 'base64'));
+  let columns = 0;
+  for (const [zipIndex, bytes] of zips.entries()) {
+    for (const table of zipTables(bytes)) {
+      const index = table.headers.findIndex((header) => header.toLowerCase() === 'submitterid');
+      if (index < 0) continue;
+      columns += 1;
+      table.rows.forEach((_, row) => check(cell(table, row, index), `zip${zipIndex}:${table.name} row ${row + 2}`));
     }
   }
+  assert.ok(columns >= 2, 'SubmitterID columns were not found in both zip copies');
+  assert.deepEqual(offenders, []);
+});
+
+test('recorded files contain no live webform capability identifiers', () => {
+  const offenders = [];
+  for (const file of recordedJsonFiles()) {
+    const text = fs.readFileSync(file, 'utf8');
+    walkJson(JSON.parse(text), (value, key, trail) => {
+      const normalized = key.toLowerCase().replaceAll('_', '');
+      const inDeploymentLinks = trail.some((part) => String(part).toLowerCase() === 'deployment__links');
+      if (['enketoid', 'enketoonceid'].includes(normalized) && value !== '<redacted-secret>') offenders.push(`${file}:${trail.join('.')}`);
+      if (inDeploymentLinks && typeof value === 'string' && value !== '<redacted-secret>') offenders.push(`${file}:${trail.join('.')}`);
+    });
+    for (const match of text.match(/https:\/\/<redacted-host>\/(?:single|x|preview)\/[^"\\\s]+/g) || []) {
+      offenders.push(`${file}:${match}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('recorded API responses contain no plaintext hostnames, emails or secret fields', () => {
+  const recordings = recordedJsonFiles();
   assert.ok(recordings.length > 0, 'no recorded responses found');
   for (const file of recordings) {
     const text = fs.readFileSync(file, 'utf8');

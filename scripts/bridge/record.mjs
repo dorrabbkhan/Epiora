@@ -331,8 +331,8 @@ function main() {
   const odk = recordOdk(config, redactor);
   const redcap = recordRedcap(config, redactor);
   console.log(JSON.stringify({
-    kobo,
-    odk,
+    kobo: { submissions: kobo.submissions },
+    odk: { submissions: odk.submissions, odataPages: odk.odataPages },
     redcap: Object.fromEntries(Object.entries(redcap).map(([project, files]) => [project, files.length])),
   }, null, 2));
 }

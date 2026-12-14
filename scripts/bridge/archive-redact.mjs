@@ -8,6 +8,37 @@ function collectTablePersonal(table, redactor) {
   }
 }
 
+function delimiterFor(text) {
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const commas = (first.match(/,/g) || []).length;
+  const semicolons = (first.match(/;/g) || []).length;
+  return semicolons > commas ? ';' : ',';
+}
+
+function csvCell(value) {
+  const text = String(value);
+  return /[",;\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function csvText(table, delimiter) {
+  const lines = [table.headers, ...table.rows].map((row) => row.map(csvCell).join(delimiter));
+  return `${lines.join('\n')}\n`;
+}
+
+function redactCsvPayload(bytes, redactor) {
+  const source = bytes.toString('utf8');
+  const table = csvTable('zip member', bytes);
+  const submitterColumns = new Set(table.headers
+    .map((header, index) => (header.toLowerCase() === 'submitterid' ? index : -1))
+    .filter((index) => index >= 0));
+  const rows = submitterColumns.size === 0
+    ? table.rows
+    : table.rows.map((row) => row.map((value, index) => (
+      submitterColumns.has(index) ? redactor.submitterId(value) : value
+    )));
+  return Buffer.from(redactor.text(csvText({ ...table, rows }, delimiterFor(source))), 'utf8');
+}
+
 export function redactZipPayload(bytes, redactor) {
   const zipEntries = unzipEntries(bytes);
   for (const entry of zipEntries) {
@@ -15,7 +46,7 @@ export function redactZipPayload(bytes, redactor) {
   }
   const entries = zipEntries.map((entry) => {
     const data = entry.name.toLowerCase().endsWith('.csv')
-      ? Buffer.from(redactor.text(entry.data.toString('utf8')), 'utf8')
+      ? redactCsvPayload(entry.data, redactor)
       : entry.data;
     redactor.assertClean(data, `zip member ${entry.name}`);
     return [entry.name, data];

@@ -23,7 +23,7 @@
         "__system": {
           "submissionDate": "2026-12-14T13:26:23.542Z",
           "updatedAt": null,
-          "submitterId": "6",
+          "submitterId": "<redacted-submitter-id-1>",
           "submitterName": "<redacted-person>",
           "attachmentsPresent": 0,
           "attachmentsExpected": 0,
@@ -49,7 +49,7 @@
         "__system": {
           "submissionDate": "2026-12-14T13:26:02.987Z",
           "updatedAt": null,
-          "submitterId": "6",
+          "submitterId": "<redacted-submitter-id-1>",
           "submitterName": "<redacted-person>",
           "attachmentsPresent": 0,
           "attachmentsExpected": 0,

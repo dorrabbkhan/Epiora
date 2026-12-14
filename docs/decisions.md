@@ -9423,8 +9423,23 @@ Ambiguity recorded for owner review: the live Kobo project contains 9 root submi
 3 version-2), not the 4+3 split in the initial task note, and its household identifiers are numeric strings
 rather than illustrative `H001…` values. No submissions were deleted or edited. The Kobo repeat link uses the
 platform-native `_index` → `_parent_index` export columns; each child row still carries the canonical root
-`_uuid`. The workflow is dispatch-only, matching the task: its producing run is a `workflow_dispatch`
-on this fixture branch before merge, and the same dispatch regenerates the artifact after merge.
+`_uuid`. The workflow's producing run is a `workflow_dispatch` on this fixture branch before merge,
+and the same dispatch regenerates the artifact after merge.
+
+Fix round 1 (review comment 7708733679): `origin/main` was merged with a merge commit and main's Task 4
+entries stay ahead of this entry. ODK `submitterId`/`SubmitterID` is redacted structurally at any JSON
+nesting and inside CSV ZIP members with one stable placeholder per distinct ID for the recording run;
+the single recorded submitter ID is `<redacted-submitter-id-1>` in the JSON, OData and CSV copies, and a
+cell-by-cell comparison of the before/after ZIP shows only the five `SubmitterID` cells changed. Kobo
+`deployment__links` strings and ODK `enketoId`/`enketoOnceId` are redacted as `<redacted-secret>`. The
+updated redactor was applied offline to the committed recordings; no re-recording or owner token use was
+needed. Golden regeneration changed only the Kobo `asset.json` source hash/byte count, the ODK
+`submissions.csv.zip` source hash/byte count and the ODK root dataset `content_hash`: all consequences of
+redacted fields. No schema, label, link, row count, report entry, REDCap golden or non-redacted export
+data value changed. `record.mjs` now projects count fields explicitly in its run summary rather than
+passing through the recorder result objects. `.github/workflows/bridge-golden.yml` keeps
+`workflow_dispatch` and additionally runs on `pull_request` when `fixtures/bridge/**`,
+`scripts/bridge/**` or the workflow itself changes, so validation is visible on the PR.
 
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 - `.github/workflows/bridge-golden.yml`
@@ -9487,6 +9502,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `scripts/bridge/map-xls.mjs`
 - `scripts/bridge/record.mjs`
 - `scripts/bridge/redact.mjs`
+- `scripts/bridge/redaction.test.mjs`
 - `scripts/bridge/redcap-layout.mjs`
 - `scripts/bridge/tabular.mjs`
 - `scripts/bridge/values.mjs`
@@ -9503,6 +9519,8 @@ Files outside the Task 16 Files block modified or created by full path:
 - `scripts/bridge/golden.test.mjs` — the task's parser, privacy, layout and golden-contract tests; the
   Files block names implementation scripts but no test file, while the repository hard rule requires tests
   in the same PR.
+- `scripts/bridge/redaction.test.mjs` — redactor unit tests split out in fix round 1 so both test files stay
+  under the ~400-line rule after the required submitter-ID and webform-ID coverage.
 - `scripts/bridge/map-redcap.mjs` — independent REDCap raw-export mapping.
 - `scripts/bridge/map-xls.mjs` — independent Kobo/ODK export mapping.
 - `scripts/bridge/redact.mjs` — recursive secret/hostname/personal-identifier redaction primitives.

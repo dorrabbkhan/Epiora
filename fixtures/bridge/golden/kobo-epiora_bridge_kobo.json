@@ -342,8 +342,8 @@
     },
     {
       "path": "kobo/epiora_bridge_kobo/recorded/asset.json",
-      "sha256": "d23f147fda4f47e2be10e14ac1e213c85b47616d95189bda23b5767b20b33ecc",
-      "bytes": 19132
+      "sha256": "7a23058f42ce751cbd86155dc1e6703b872fdb62a08dbd4e67b6693442effb81",
+      "bytes": 18920
     }
   ],
   "datasets": [

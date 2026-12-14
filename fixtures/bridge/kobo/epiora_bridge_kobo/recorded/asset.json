@@ -100,14 +100,14 @@
       ]
     },
     "deployment__links": {
-      "url": "https://<redacted-host>/LYB40hM7",
-      "single_url": "https://<redacted-host>/single/LYB40hM7",
-      "single_once_url": "https://<redacted-host>/single/8c4cd703d899e2e13125147fe0defad8",
-      "offline_url": "https://<redacted-host>/x/LYB40hM7",
-      "preview_url": "https://<redacted-host>/preview/LYB40hM7",
-      "iframe_url": "https://<redacted-host>/i/LYB40hM7",
-      "single_iframe_url": "https://<redacted-host>/single/i/LYB40hM7",
-      "single_once_iframe_url": "https://<redacted-host>/single/i/8c4cd703d899e2e13125147fe0defad8"
+      "url": "<redacted-secret>",
+      "single_url": "<redacted-secret>",
+      "single_once_url": "<redacted-secret>",
+      "offline_url": "<redacted-secret>",
+      "preview_url": "<redacted-secret>",
+      "iframe_url": "<redacted-secret>",
+      "single_iframe_url": "<redacted-secret>",
+      "single_once_iframe_url": "<redacted-secret>"
     },
     "deployment__active": true,
     "deployment__data_download_links": {

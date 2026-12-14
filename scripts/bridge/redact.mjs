@@ -10,14 +10,39 @@ const PERSON_KEYS = new Set([
   'submitter_name', 'username', 'useragent', 'user_agent', 'deviceid', 'device_id', 'email',
   '_submitted_by', '_submission__submitted_by',
 ]);
+const ENKETO_KEYS = new Set(['enketoid', 'enketoonceid']);
+const SUBMITTER_PLACEHOLDER = /^<redacted-submitter-id-\d+>$/;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+function normalizedKey(key) {
+  return String(key).toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+function isSubmitterIdKey(key) {
+  return normalizedKey(key) === 'submitterid';
+}
+
+function isDeploymentLinksKey(key) {
+  return normalizedKey(key) === 'deploymentlinks';
+}
 
 export function createRedactor({ secrets = [], hostnames = [] } = {}) {
   const secretSet = new Set(secrets.filter(Boolean));
   const sensitiveText = new Set();
+  const submitterIds = new Map();
+  const submitterId = (input) => {
+    if (input === null || input === undefined || input === '') return input;
+    const raw = String(input).trim();
+    if (!raw) return input;
+    if (SUBMITTER_PLACEHOLDER.test(raw)) return raw;
+    if (!submitterIds.has(raw)) submitterIds.set(raw, `<redacted-submitter-id-${submitterIds.size + 1}>`);
+    return submitterIds.get(raw);
+  };
   const collect = (value, key = '') => {
-    if (typeof value === 'string') {
-      if (PERSON_KEYS.has(key.toLowerCase()) && value.trim()) sensitiveText.add(value.trim());
+    if (typeof value === 'string' || typeof value === 'number') {
+      const trimmed = String(value).trim();
+      if (PERSON_KEYS.has(key.toLowerCase()) && trimmed && !/^<redacted-[a-z-]+>$/.test(trimmed)) sensitiveText.add(trimmed);
+      if (isSubmitterIdKey(key)) submitterId(value);
       return;
     }
     if (Array.isArray(value)) {
@@ -42,14 +67,22 @@ export function createRedactor({ secrets = [], hostnames = [] } = {}) {
     out = out.replace(EMAIL, '<redacted-email>');
     return out;
   };
-  const value = (input, key = '') => {
+  const value = (input, key = '', ancestors = []) => {
     const lower = key.toLowerCase();
     if (SECRET_KEYS.has(lower)) return '<redacted-secret>';
     if (PERSON_KEYS.has(lower)) return '<redacted-person>';
-    if (typeof input === 'string') return text(input);
-    if (Array.isArray(input)) return input.map((item) => value(item, key));
+    if (ENKETO_KEYS.has(normalizedKey(key)) && input !== null && input !== undefined) return '<redacted-secret>';
+    if (isSubmitterIdKey(key)) return submitterId(input);
+    if (typeof input === 'string') {
+      if (ancestors.some(isDeploymentLinksKey)) return '<redacted-secret>';
+      return text(input);
+    }
+    if (Array.isArray(input)) return input.map((item) => value(item, key, ancestors));
     if (input && typeof input === 'object') {
-      return Object.fromEntries(Object.entries(input).map(([childKey, child]) => [childKey, value(child, childKey)]));
+      return Object.fromEntries(Object.entries(input).map(([childKey, child]) => [
+        childKey,
+        value(child, childKey, [...ancestors, key]),
+      ]));
     }
     return input;
   };
@@ -67,7 +100,7 @@ export function createRedactor({ secrets = [], hostnames = [] } = {}) {
   const addSecret = (secret) => {
     if (secret) secretSet.add(String(secret));
   };
-  return { collect, text, value, assertClean, forbiddenStrings, addSecret };
+  return { collect, text, value, assertClean, forbiddenStrings, addSecret, submitterId };
 }
 
 export function redactTextPayload(input, redactor) {

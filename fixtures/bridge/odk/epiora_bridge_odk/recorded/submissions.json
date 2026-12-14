@@ -11,7 +11,7 @@
   "body": [
     {
       "instanceId": "uuid:53904404-34a1-4092-bf15-617f1e30b771",
-      "submitterId": 6,
+      "submitterId": "<redacted-submitter-id-1>",
       "deviceId": "<redacted-person>",
       "createdAt": "2026-12-14T13:27:03.086Z",
       "updatedAt": null,
@@ -19,7 +19,7 @@
       "userAgent": "<redacted-person>",
       "deletedAt": null,
       "currentVersion": {
-        "submitterId": 6,
+        "submitterId": "<redacted-submitter-id-1>",
         "createdAt": "2026-12-14T13:27:03.086Z",
         "instanceName": null,
         "instanceId": "uuid:53904404-34a1-4092-bf15-617f1e30b771",
@@ -30,7 +30,7 @@
     },
     {
       "instanceId": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c",
-      "submitterId": 6,
+      "submitterId": "<redacted-submitter-id-1>",
       "deviceId": "<redacted-person>",
       "createdAt": "2026-12-14T13:26:40.696Z",
       "updatedAt": null,
@@ -38,7 +38,7 @@
       "userAgent": "<redacted-person>",
       "deletedAt": null,
       "currentVersion": {
-        "submitterId": 6,
+        "submitterId": "<redacted-submitter-id-1>",
         "createdAt": "2026-12-14T13:26:40.696Z",
         "instanceName": null,
         "instanceId": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c",
@@ -49,7 +49,7 @@
     },
     {
       "instanceId": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6",
-      "submitterId": 6,
+      "submitterId": "<redacted-submitter-id-1>",
       "deviceId": "<redacted-person>",
       "createdAt": "2026-12-14T13:26:23.542Z",
       "updatedAt": null,
@@ -57,7 +57,7 @@
       "userAgent": "<redacted-person>",
       "deletedAt": null,
       "currentVersion": {
-        "submitterId": 6,
+        "submitterId": "<redacted-submitter-id-1>",
         "createdAt": "2026-12-14T13:26:23.542Z",
         "instanceName": null,
         "instanceId": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6",
@@ -68,7 +68,7 @@
     },
     {
       "instanceId": "uuid:a6929ac8-7cf5-4f88-8c29-2400ea95e816",
-      "submitterId": 6,
+      "submitterId": "<redacted-submitter-id-1>",
       "deviceId": "<redacted-person>",
       "createdAt": "2026-12-14T13:26:02.987Z",
       "updatedAt": null,
@@ -76,7 +76,7 @@
       "userAgent": "<redacted-person>",
       "deletedAt": null,
       "currentVersion": {
-        "submitterId": 6,
+        "submitterId": "<redacted-submitter-id-1>",
         "createdAt": "2026-12-14T13:26:02.987Z",
         "instanceName": null,
         "instanceId": "uuid:a6929ac8-7cf5-4f88-8c29-2400ea95e816",
@@ -87,7 +87,7 @@
     },
     {
       "instanceId": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8",
-      "submitterId": 6,
+      "submitterId": "<redacted-submitter-id-1>",
       "deviceId": "<redacted-person>",
       "createdAt": "2026-12-14T13:25:50.301Z",
       "updatedAt": null,
@@ -95,7 +95,7 @@
       "userAgent": "<redacted-person>",
       "deletedAt": null,
       "currentVersion": {
-        "submitterId": 6,
+        "submitterId": "<redacted-submitter-id-1>",
         "createdAt": "2026-12-14T13:25:50.301Z",
         "instanceName": null,
         "instanceId": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8",
