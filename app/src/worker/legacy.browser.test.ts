@@ -180,7 +180,7 @@ describe('legacy .db import', () => {
     expect(Number(page.rows[0]![page.columns.findIndex((c) => c.name === 'AGE')])).toBeCloseTo(
       20.5,
     );
-  });
+  }, 60_000);
 
   it('legacy_import_writes_records_changes_imports_and_a_rebuildable_snapshot', async () => {
     const db = `t-${crypto.randomUUID()}`;

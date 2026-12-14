@@ -1,3 +1,4 @@
 # Legacy project samples are binary data (v1.1 Task 2)
 *.mdb binary
 *.db binary
+app/src/design/tokens.css text eol=lf
