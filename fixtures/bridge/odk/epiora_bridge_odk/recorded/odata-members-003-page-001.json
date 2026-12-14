@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A91cc98b5-06b0-4c94-8123-a888f3b8dcb6')/members"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A91cc98b5-06b0-4c94-8123-a888f3b8dcb6')/members"
+  },
+  "body": {
+    "value": [
+      {
+        "member_age": 23,
+        "member_sex": "male",
+        "member_symptoms": "diarrhoea vomiting",
+        "__id": "bf6fb2f297092858a06dae0aca1965a0bc8266bd",
+        "__Submissions-id": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6"
+      },
+      {
+        "member_age": 21,
+        "member_sex": "female",
+        "member_symptoms": "fever",
+        "__id": "24058a2b06031084412c5ce4f748d6ab3177f526",
+        "__Submissions-id": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6"
+      },
+      {
+        "member_age": 32,
+        "member_sex": "male",
+        "member_symptoms": "cough",
+        "__id": "fb85e12a135098c2f8da73097d5b2a36ec11e1d5",
+        "__Submissions-id": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6"
+      }
+    ],
+    "@odata.context": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/$metadata#Submissions.members"
+  }
+}

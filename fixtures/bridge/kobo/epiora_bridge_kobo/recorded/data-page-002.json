@@ -1,0 +1,86 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=2"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=2"
+  },
+  "body": {
+    "count": 9,
+    "next": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=4",
+    "previous": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2",
+    "results": [
+      {
+        "_id": 845143080,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "2",
+        "visit_date": "2026-12-03",
+        "age_head": "66",
+        "water_treated": "yes",
+        "members": [
+          {
+            "members/member_age": "22",
+            "members/member_sex": "female"
+          },
+          {
+            "members/member_age": "22",
+            "members/member_sex": "female"
+          },
+          {
+            "members/member_age": "21",
+            "members/member_sex": "female"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:429f8d6a-8b47-4f84-b37a-af1367354408",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "429f8d6a-8b47-4f84-b37a-af1367354408",
+        "meta/rootUuid": "uuid:429f8d6a-8b47-4f84-b37a-af1367354408",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:02:26",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      },
+      {
+        "_id": 845143156,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "2",
+        "visit_date": "2026-12-13",
+        "age_head": "55",
+        "water_treated": "no",
+        "members": [
+          {
+            "members/member_age": "23",
+            "members/member_sex": "male"
+          },
+          {
+            "members/member_age": "22",
+            "members/member_sex": "female"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:21d93f1d-a3dc-492f-9e43-619497c4d1c4",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "21d93f1d-a3dc-492f-9e43-619497c4d1c4",
+        "meta/rootUuid": "uuid:21d93f1d-a3dc-492f-9e43-619497c4d1c4",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:02:44",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      }
+    ]
+  }
+}

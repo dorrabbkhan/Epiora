@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A53904404-34a1-4092-bf15-617f1e30b771')/members"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A53904404-34a1-4092-bf15-617f1e30b771')/members"
+  },
+  "body": {
+    "value": [
+      {
+        "member_age": 43,
+        "member_sex": "male",
+        "member_symptoms": "cough",
+        "__id": "e364937f8951966007306f61aa1a4f489c2c37f5",
+        "__Submissions-id": "uuid:53904404-34a1-4092-bf15-617f1e30b771"
+      },
+      {
+        "member_age": 5,
+        "member_sex": "male",
+        "member_symptoms": null,
+        "__id": "d392988fe597a633e1ffa6092cb07339ba2fb982",
+        "__Submissions-id": "uuid:53904404-34a1-4092-bf15-617f1e30b771"
+      }
+    ],
+    "@odata.context": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/$metadata#Submissions.members"
+  }
+}

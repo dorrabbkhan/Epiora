@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk/submissions.csv.zip?attachments=false"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/zip",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk/submissions.csv.zip?attachments=false"
+  },
+  "body": {
+    "encoding": "base64",
+    "sha256": "88e34e1f1c92040e1c34c3aad0744b39ee805a49c5ee17c54a303f6de1a266ed",
+    "bytes": 1017,
+    "data": "UEsDBBQAAAAIAAAAIQA8V2+yuQEAANYEAAAVAAAAZXBpb3JhX2JyaWRnZV9vZGsuY3N2tZLdahsxEIXv+xR5gBmj0d9KpgQKdiAUSqlLob4xWmk2XujumpXWad6+bExqU3JjqO9GZw4z50Ozmequzbkd+lUoDPthyrwffqVdm+DY5rbs0qyHJ97tOSR4DoXHXRk5FE6QX7pDGboMHZeAbZ9L6CM/ruDz+ids5tGl8Pi4OtdfQsfwqZQQ9x33JX8dOXNfLqX17wPHefqmhDJl+MbHlp/nB8OKj+3rgnVqS4aHYex+8DjH/yCFtEgSSX8ntZTVUqiFcHYLBt5aooLKwgtngGlq09IoL7QWGpUOhFp4iXVDBi1VDbESdVXRFc6PI6cwJ8f8hottQrq/6Bx4zEN/DwIEwLs6/Util1osrLdb0GcSC9a8kjR85PEUUmkXhVYN+sZq1FQr9BVFdI2KkhMrb+IVzpvhSLUwWm5BnXH8jNMPJ5q7OExP+1NSTzF6VxsUthaoo9foSCoMzrlG1S7F2l7hvBmTkAvvqi3IM5MCc3lswXrpQ3RYxcagbpxDF6VHqYXg4A07slc4b0RilkYslKAt0F8SIjD6fGyX3xMrQykJg8r5gJqDwRCoRlKKgk66otpd4fxfUH8AUEsDBBQAAAAIAAAAIQAgyl1SLgEAAHkEAAAdAAAAZXBpb3JhX2JyaWRnZV9vZGstbWVtYmVycy5jc3a1krtOxDAQRft8BR+QER7POBnTUWy1EkKIZoVWyHbGu5EIQdmH4O8RihYCNGnSTXHt43M9nXZRh+ew07Ibx4O+f48f3dux7w7l/e3D6u7xeb3alOvVpmAqu/CiZepPu315OrXNjSNvmA0DcUBg4y3EjA4qrDMqmVjXOD95PT7g8ITbwo2sRTF2WxCXWSckYkmGKYPPFQNjJPA1JpBMyWqj5F2an5wKEY9GTRuGYd9rWBRot4WlP8Crc9+1x/Z1N97nMSUv0YGpogFOnkHQEgQRyRSlSbGan5yqWryUmvWsw6K4rz+0//ZyIRj9wMbTofLWhyRQp+yAswhIsh4sG6PBOxWs5ienHTJdOpxopdph0xgHJD4Aa3AQAkZAIgzccI1R5id/bSdNtRbi2G3xCVBLAQIUABQAAAAIAAAAIQA8V2+yuQEAANYEAAAVAAAAAAAAAAAAAAAAAAAAAABlcGlvcmFfYnJpZGdlX29kay5jc3ZQSwECFAAUAAAACAAAACEAIMpdUi4BAAB5BAAAHQAAAAAAAAAAAAAAAADsAQAAZXBpb3JhX2JyaWRnZV9vZGstbWVtYmVycy5jc3ZQSwUGAAAAAAIAAgCOAAAAVQMAAAAA"
+  }
+}

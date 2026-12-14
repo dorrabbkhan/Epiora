@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms"
+  },
+  "body": [
+    {
+      "projectId": 1,
+      "xmlFormId": "epiora_bridge_odk",
+      "state": "open",
+      "enketoId": "<redacted-secret>",
+      "enketoOnceId": "<redacted-secret>",
+      "createdAt": "2026-12-14T13:24:59.810Z",
+      "updatedAt": "2026-12-14T13:25:17.478Z",
+      "webformsEnabled": true,
+      "autosaveEnabled": true,
+      "keyId": null,
+      "version": "1",
+      "hash": "b6de08e48c735332c030f0faa7c38333",
+      "sha": "2e1d734e797f0e1dc6612fcbf81ab0d7b3ba6d04",
+      "sha256": "10bbb5d2d49b5888a4e96364142d055b7de8ca8e00cca55f959b44061a30d4de",
+      "draftToken": null,
+      "publishedAt": "2026-12-14T13:25:17.477Z",
+      "name": "Epiora bridge test (ODK)"
+    }
+  ]
+}

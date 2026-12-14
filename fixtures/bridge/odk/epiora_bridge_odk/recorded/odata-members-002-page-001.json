@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A348c043f-9f64-41b3-971c-8f3c2ede395c')/members"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions('uuid%3A348c043f-9f64-41b3-971c-8f3c2ede395c')/members"
+  },
+  "body": {
+    "value": [
+      {
+        "member_age": 34,
+        "member_sex": "female",
+        "member_symptoms": null,
+        "__id": "d3e18f053c6323e511bc887f848c1ab994aec56c",
+        "__Submissions-id": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c"
+      },
+      {
+        "member_age": 34,
+        "member_sex": "male",
+        "member_symptoms": "diarrhoea",
+        "__id": "72fef5d1018055378972671418dc73ac8929f81e",
+        "__Submissions-id": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c"
+      }
+    ],
+    "@odata.context": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/$metadata#Submissions.members"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "source": "https://github.com/OuhscBbmc/REDCapR",
+  "commit": "79a1d793a5a10e49aa141999efe6ceaae4f70a19",
+  "licence": "MIT; copyright REDCapR authors",
+  "files": [
+    {
+      "file": "dictionary.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal-with-repeating-instrument/dictionary.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "77fe947650e21bb2cdd35643ade62e3a5b93a55804a34042c4183934a138a718",
+      "bytes": 917
+    },
+    {
+      "file": "data.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal-with-repeating-instrument/data.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "ba0f06ba80cd0e5cbb32c525914de736e703445b440699f6fc5a4f0b8163e87c",
+      "bytes": 101630
+    }
+  ]
+}

@@ -1,0 +1,2327 @@
+{
+  "format": 1,
+  "generated_by": "scripts/bridge/golden.mjs",
+  "platform": "redcap",
+  "project": "longitudinal",
+  "key": {
+    "record": "record_id",
+    "event": "redcap_event_name",
+    "instance": null
+  },
+  "links": [],
+  "report": {
+    "entries": [
+      {
+        "kind": "renamed_field",
+        "dataset": "redcap",
+        "item": "study_id",
+        "message": "canonical REDCap record identifier renamed to record_id"
+      },
+      {
+        "kind": "shape",
+        "dataset": "redcap",
+        "item": "redcap",
+        "message": "longitudinal export kept long with redcap_event_name"
+      }
+    ],
+    "columns": [
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "study_id",
+        "action": "renamed_to_record_key",
+        "target": "record_id"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "redcap_event_name",
+        "action": "system_column",
+        "target": "redcap_event_name"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "date_enrolled",
+        "action": "form_field",
+        "target": "date_enrolled"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "patient_document",
+        "action": "form_field",
+        "target": "patient_document"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "first_name",
+        "action": "form_field",
+        "target": "first_name"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "last_name",
+        "action": "form_field",
+        "target": "last_name"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "telephone_1",
+        "action": "form_field",
+        "target": "telephone_1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "email",
+        "action": "form_field",
+        "target": "email"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "dob",
+        "action": "form_field",
+        "target": "dob"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "age",
+        "action": "form_field",
+        "target": "age"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "ethnicity",
+        "action": "form_field",
+        "target": "ethnicity"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "race",
+        "action": "form_field",
+        "target": "race"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "sex",
+        "action": "form_field",
+        "target": "sex"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "given_birth",
+        "action": "form_field",
+        "target": "given_birth"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "num_children",
+        "action": "form_field",
+        "target": "num_children"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "gym___0",
+        "action": "checkbox_detail",
+        "target": "gym___0"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "gym___1",
+        "action": "checkbox_detail",
+        "target": "gym___1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "gym___2",
+        "action": "checkbox_detail",
+        "target": "gym___2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "gym___3",
+        "action": "checkbox_detail",
+        "target": "gym___3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "gym___4",
+        "action": "checkbox_detail",
+        "target": "gym___4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "aerobics___0",
+        "action": "checkbox_detail",
+        "target": "aerobics___0"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "aerobics___1",
+        "action": "checkbox_detail",
+        "target": "aerobics___1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "aerobics___2",
+        "action": "checkbox_detail",
+        "target": "aerobics___2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "aerobics___3",
+        "action": "checkbox_detail",
+        "target": "aerobics___3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "aerobics___4",
+        "action": "checkbox_detail",
+        "target": "aerobics___4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "eat___0",
+        "action": "checkbox_detail",
+        "target": "eat___0"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "eat___1",
+        "action": "checkbox_detail",
+        "target": "eat___1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "eat___2",
+        "action": "checkbox_detail",
+        "target": "eat___2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "eat___3",
+        "action": "checkbox_detail",
+        "target": "eat___3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "eat___4",
+        "action": "checkbox_detail",
+        "target": "eat___4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "drink___0",
+        "action": "checkbox_detail",
+        "target": "drink___0"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "drink___1",
+        "action": "checkbox_detail",
+        "target": "drink___1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "drink___2",
+        "action": "checkbox_detail",
+        "target": "drink___2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "drink___3",
+        "action": "checkbox_detail",
+        "target": "drink___3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "drink___4",
+        "action": "checkbox_detail",
+        "target": "drink___4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "specify_mood",
+        "action": "form_field",
+        "target": "specify_mood"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "meds___1",
+        "action": "checkbox_detail",
+        "target": "meds___1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "meds___2",
+        "action": "checkbox_detail",
+        "target": "meds___2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "meds___3",
+        "action": "checkbox_detail",
+        "target": "meds___3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "meds___4",
+        "action": "checkbox_detail",
+        "target": "meds___4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "meds___5",
+        "action": "checkbox_detail",
+        "target": "meds___5"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "height",
+        "action": "form_field",
+        "target": "height"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "weight",
+        "action": "form_field",
+        "target": "weight"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "bmi",
+        "action": "form_field",
+        "target": "bmi"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "comments",
+        "action": "form_field",
+        "target": "comments"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "demographics_complete",
+        "action": "system_column",
+        "target": "demographics_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "ec_phone",
+        "action": "form_field",
+        "target": "ec_phone"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "ec_confirmed",
+        "action": "form_field",
+        "target": "ec_confirmed"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "next_of_kin_contact_name",
+        "action": "form_field",
+        "target": "next_of_kin_contact_name"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "next_of_kin_contact_address",
+        "action": "form_field",
+        "target": "next_of_kin_contact_address"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "next_of_kin_contact_phone",
+        "action": "form_field",
+        "target": "next_of_kin_contact_phone"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "next_of_kin_confirmed",
+        "action": "form_field",
+        "target": "next_of_kin_confirmed"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "contact_info_complete",
+        "action": "system_column",
+        "target": "contact_info_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "height2",
+        "action": "form_field",
+        "target": "height2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "weight2",
+        "action": "form_field",
+        "target": "weight2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "bmi2",
+        "action": "form_field",
+        "target": "bmi2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "prealb_b",
+        "action": "form_field",
+        "target": "prealb_b"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "creat_b",
+        "action": "form_field",
+        "target": "creat_b"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "npcr_b",
+        "action": "form_field",
+        "target": "npcr_b"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "chol_b",
+        "action": "form_field",
+        "target": "chol_b"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "transferrin_b",
+        "action": "form_field",
+        "target": "transferrin_b"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "baseline_data_complete",
+        "action": "system_column",
+        "target": "baseline_data_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vld1",
+        "action": "form_field",
+        "target": "vld1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vld2",
+        "action": "form_field",
+        "target": "vld2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vld3",
+        "action": "form_field",
+        "target": "vld3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vld4",
+        "action": "form_field",
+        "target": "vld4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vld5",
+        "action": "form_field",
+        "target": "vld5"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "visit_lab_data_complete",
+        "action": "system_column",
+        "target": "visit_lab_data_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "pmq1",
+        "action": "form_field",
+        "target": "pmq1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "pmq2",
+        "action": "form_field",
+        "target": "pmq2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "pmq3",
+        "action": "form_field",
+        "target": "pmq3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "pmq4",
+        "action": "form_field",
+        "target": "pmq4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "patient_morale_questionnaire_complete",
+        "action": "system_column",
+        "target": "patient_morale_questionnaire_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw1",
+        "action": "form_field",
+        "target": "vbw1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw2",
+        "action": "form_field",
+        "target": "vbw2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw3",
+        "action": "form_field",
+        "target": "vbw3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw4",
+        "action": "form_field",
+        "target": "vbw4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw5",
+        "action": "form_field",
+        "target": "vbw5"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw6",
+        "action": "form_field",
+        "target": "vbw6"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw7",
+        "action": "form_field",
+        "target": "vbw7"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw8",
+        "action": "form_field",
+        "target": "vbw8"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vbw9",
+        "action": "form_field",
+        "target": "vbw9"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "visit_blood_workup_complete",
+        "action": "system_column",
+        "target": "visit_blood_workup_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob1",
+        "action": "form_field",
+        "target": "vob1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob2",
+        "action": "form_field",
+        "target": "vob2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob3",
+        "action": "form_field",
+        "target": "vob3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob4",
+        "action": "form_field",
+        "target": "vob4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob5",
+        "action": "form_field",
+        "target": "vob5"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob6",
+        "action": "form_field",
+        "target": "vob6"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob7",
+        "action": "form_field",
+        "target": "vob7"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob8",
+        "action": "form_field",
+        "target": "vob8"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob9",
+        "action": "form_field",
+        "target": "vob9"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob10",
+        "action": "form_field",
+        "target": "vob10"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob11",
+        "action": "form_field",
+        "target": "vob11"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob12",
+        "action": "form_field",
+        "target": "vob12"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob13",
+        "action": "form_field",
+        "target": "vob13"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "vob14",
+        "action": "form_field",
+        "target": "vob14"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "visit_observed_behavior_complete",
+        "action": "system_column",
+        "target": "visit_observed_behavior_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "study_comments",
+        "action": "form_field",
+        "target": "study_comments"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "complete_study",
+        "action": "form_field",
+        "target": "complete_study"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "withdraw_date",
+        "action": "form_field",
+        "target": "withdraw_date"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "date_visit_4",
+        "action": "form_field",
+        "target": "date_visit_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "alb_4",
+        "action": "form_field",
+        "target": "alb_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "prealb_4",
+        "action": "form_field",
+        "target": "prealb_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "creat_4",
+        "action": "form_field",
+        "target": "creat_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "discharge_date_4",
+        "action": "form_field",
+        "target": "discharge_date_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "discharge_summary_4",
+        "action": "form_field",
+        "target": "discharge_summary_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "npcr_4",
+        "action": "form_field",
+        "target": "npcr_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "chol_4",
+        "action": "form_field",
+        "target": "chol_4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "withdraw_reason",
+        "action": "form_field",
+        "target": "withdraw_reason"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "completion_data_complete",
+        "action": "system_column",
+        "target": "completion_data_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq1",
+        "action": "form_field",
+        "target": "cpq1"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq2",
+        "action": "form_field",
+        "target": "cpq2"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq3",
+        "action": "form_field",
+        "target": "cpq3"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq4",
+        "action": "form_field",
+        "target": "cpq4"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq5",
+        "action": "form_field",
+        "target": "cpq5"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq6",
+        "action": "form_field",
+        "target": "cpq6"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq7",
+        "action": "form_field",
+        "target": "cpq7"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq8",
+        "action": "form_field",
+        "target": "cpq8"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq9",
+        "action": "form_field",
+        "target": "cpq9"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq10",
+        "action": "form_field",
+        "target": "cpq10"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq11",
+        "action": "form_field",
+        "target": "cpq11"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq12",
+        "action": "form_field",
+        "target": "cpq12"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "cpq13",
+        "action": "form_field",
+        "target": "cpq13"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "completion_project_questionnaire_complete",
+        "action": "system_column",
+        "target": "completion_project_questionnaire_complete"
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "path": "redcap/longitudinal/arm.csv",
+      "sha256": "7e2aca65bbbbf6d9e95b9a08d13fcc66fdfd0e8582c1e595fd61ba2bc1ec4ff7",
+      "bytes": 34
+    },
+    {
+      "path": "redcap/longitudinal/data.csv",
+      "sha256": "737db185589caeb604f76e90daefa5633667eff3602e63b01421d7ca5580a1f3",
+      "bytes": 13232
+    },
+    {
+      "path": "redcap/longitudinal/dictionary.csv",
+      "sha256": "f95194ca2aff20a703fe25eece98dc5b815ac386d5c41087e2ffe50426e54f2c",
+      "bytes": 9726
+    },
+    {
+      "path": "redcap/longitudinal/event.csv",
+      "sha256": "5fed9b8bb36a64bc0988e971a7b122e3529ad97354ccc6dc068428a965832ce3",
+      "bytes": 550
+    }
+  ],
+  "datasets": [
+    {
+      "name": "redcap",
+      "schema": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "kind": "system",
+          "source": "study_id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_event_name",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_event_name",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_arm",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_arm",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "demographics_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "demographics_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "contact_info_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "contact_info_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "baseline_data_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "baseline_data_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_lab_data_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_lab_data_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "patient_morale_questionnaire_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "patient_morale_questionnaire_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_blood_workup_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_blood_workup_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_observed_behavior_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_observed_behavior_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "completion_data_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "completion_data_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "completion_project_questionnaire_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "completion_project_questionnaire_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "date_enrolled",
+          "type": "date",
+          "kind": "scalar",
+          "source": "date_enrolled",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "patient_document",
+          "type": "text",
+          "kind": "scalar",
+          "source": "patient_document",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "first_name",
+          "type": "text",
+          "kind": "scalar",
+          "source": "first_name",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "last_name",
+          "type": "text",
+          "kind": "scalar",
+          "source": "last_name",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "telephone_1",
+          "type": "text",
+          "kind": "scalar",
+          "source": "telephone_1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "kind": "scalar",
+          "source": "email",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "dob",
+          "type": "date",
+          "kind": "scalar",
+          "source": "dob",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "age",
+          "type": "text",
+          "kind": "scalar",
+          "source": "age",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "ethnicity",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "ethnicity",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "race",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "race",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "sex",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "sex",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "given_birth",
+          "type": "boolean",
+          "kind": "scalar",
+          "source": "given_birth",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "num_children",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "num_children",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": null,
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym___0",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "gym___0",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym___1",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "gym___1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym___2",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "gym___2",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym___3",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "gym___3",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "gym___4",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "gym___4",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": null,
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics___0",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "aerobics___0",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics___1",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "aerobics___1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics___2",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "aerobics___2",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics___3",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "aerobics___3",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "aerobics___4",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "aerobics___4",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": null,
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat___0",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "eat___0",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat___1",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "eat___1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat___2",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "eat___2",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat___3",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "eat___3",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "eat___4",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "eat___4",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": null,
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink___0",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "drink___0",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink___1",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "drink___1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink___2",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "drink___2",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink___3",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "drink___3",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "drink___4",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "drink___4",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "specify_mood",
+          "type": "text",
+          "kind": "scalar",
+          "source": "specify_mood",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": null,
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds___1",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "meds___1",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds___2",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "meds___2",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds___3",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "meds___3",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds___4",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "meds___4",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "meds___5",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "meds___5",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "height",
+          "type": "real",
+          "kind": "scalar",
+          "source": "height",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "weight",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "weight",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "bmi",
+          "type": "text",
+          "kind": "scalar",
+          "source": "bmi",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "comments",
+          "type": "text",
+          "kind": "scalar",
+          "source": "comments",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "ec_phone",
+          "type": "text",
+          "kind": "scalar",
+          "source": "ec_phone",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "ec_confirmed",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "ec_confirmed",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "next_of_kin_contact_name",
+          "type": "text",
+          "kind": "scalar",
+          "source": "next_of_kin_contact_name",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "next_of_kin_contact_address",
+          "type": "text",
+          "kind": "scalar",
+          "source": "next_of_kin_contact_address",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "next_of_kin_contact_phone",
+          "type": "text",
+          "kind": "scalar",
+          "source": "next_of_kin_contact_phone",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "next_of_kin_confirmed",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "next_of_kin_confirmed",
+          "form": "contact_info",
+          "system": false
+        },
+        {
+          "name": "height2",
+          "type": "real",
+          "kind": "scalar",
+          "source": "height2",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "weight2",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "weight2",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "bmi2",
+          "type": "text",
+          "kind": "scalar",
+          "source": "bmi2",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "prealb_b",
+          "type": "real",
+          "kind": "scalar",
+          "source": "prealb_b",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "creat_b",
+          "type": "real",
+          "kind": "scalar",
+          "source": "creat_b",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "npcr_b",
+          "type": "real",
+          "kind": "scalar",
+          "source": "npcr_b",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "chol_b",
+          "type": "real",
+          "kind": "scalar",
+          "source": "chol_b",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "transferrin_b",
+          "type": "real",
+          "kind": "scalar",
+          "source": "transferrin_b",
+          "form": "baseline_data",
+          "system": false
+        },
+        {
+          "name": "vld1",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vld1",
+          "form": "visit_lab_data",
+          "system": false
+        },
+        {
+          "name": "vld2",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vld2",
+          "form": "visit_lab_data",
+          "system": false
+        },
+        {
+          "name": "vld3",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vld3",
+          "form": "visit_lab_data",
+          "system": false
+        },
+        {
+          "name": "vld4",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vld4",
+          "form": "visit_lab_data",
+          "system": false
+        },
+        {
+          "name": "vld5",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vld5",
+          "form": "visit_lab_data",
+          "system": false
+        },
+        {
+          "name": "pmq1",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "pmq1",
+          "form": "patient_morale_questionnaire",
+          "system": false
+        },
+        {
+          "name": "pmq2",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "pmq2",
+          "form": "patient_morale_questionnaire",
+          "system": false
+        },
+        {
+          "name": "pmq3",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "pmq3",
+          "form": "patient_morale_questionnaire",
+          "system": false
+        },
+        {
+          "name": "pmq4",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "pmq4",
+          "form": "patient_morale_questionnaire",
+          "system": false
+        },
+        {
+          "name": "vbw1",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vbw1",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw2",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vbw2",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw3",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vbw3",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw4",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vbw4",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw5",
+          "type": "real",
+          "kind": "scalar",
+          "source": "vbw5",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw6",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vbw6",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw7",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vbw7",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw8",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vbw8",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vbw9",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vbw9",
+          "form": "visit_blood_workup",
+          "system": false
+        },
+        {
+          "name": "vob1",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob1",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob2",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob2",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob3",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob3",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob4",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob4",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob5",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob5",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob6",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob6",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob7",
+          "type": "text",
+          "kind": "scalar",
+          "source": "vob7",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob8",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob8",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob9",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob9",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob10",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob10",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob11",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob11",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob12",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob12",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob13",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "vob13",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "vob14",
+          "type": "text",
+          "kind": "scalar",
+          "source": "vob14",
+          "form": "visit_observed_behavior",
+          "system": false
+        },
+        {
+          "name": "study_comments",
+          "type": "text",
+          "kind": "scalar",
+          "source": "study_comments",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "complete_study",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "complete_study",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "withdraw_date",
+          "type": "date",
+          "kind": "scalar",
+          "source": "withdraw_date",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "date_visit_4",
+          "type": "date",
+          "kind": "scalar",
+          "source": "date_visit_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "alb_4",
+          "type": "real",
+          "kind": "scalar",
+          "source": "alb_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "prealb_4",
+          "type": "real",
+          "kind": "scalar",
+          "source": "prealb_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "creat_4",
+          "type": "date",
+          "kind": "scalar",
+          "source": "creat_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "discharge_date_4",
+          "type": "date",
+          "kind": "scalar",
+          "source": "discharge_date_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "discharge_summary_4",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "discharge_summary_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "npcr_4",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "npcr_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "chol_4",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "chol_4",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "withdraw_reason",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "withdraw_reason",
+          "form": "completion_data",
+          "system": false
+        },
+        {
+          "name": "cpq1",
+          "type": "date",
+          "kind": "scalar",
+          "source": "cpq1",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq2",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "cpq2",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq3",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "cpq3",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq4",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "cpq4",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq5",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "cpq5",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq6",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq6",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq7",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq7",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq8",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq8",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq9",
+          "type": "date",
+          "kind": "scalar",
+          "source": "cpq9",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq10",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq10",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq11",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq11",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq12",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq12",
+          "form": "completion_project_questionnaire",
+          "system": false
+        },
+        {
+          "name": "cpq13",
+          "type": "integer",
+          "kind": "select_one",
+          "source": "cpq13",
+          "form": "completion_project_questionnaire",
+          "system": false
+        }
+      ],
+      "labels": {
+        "record_id": "Study ID",
+        "redcap_event_name": "redcap_event_name",
+        "redcap_arm": "redcap_arm",
+        "demographics_complete": "demographics_complete",
+        "contact_info_complete": "contact_info_complete",
+        "baseline_data_complete": "baseline_data_complete",
+        "visit_lab_data_complete": "visit_lab_data_complete",
+        "patient_morale_questionnaire_complete": "patient_morale_questionnaire_complete",
+        "visit_blood_workup_complete": "visit_blood_workup_complete",
+        "visit_observed_behavior_complete": "visit_observed_behavior_complete",
+        "completion_data_complete": "completion_data_complete",
+        "completion_project_questionnaire_complete": "completion_project_questionnaire_complete",
+        "date_enrolled": "Date subject signed consent",
+        "patient_document": "Upload the patient's consent form",
+        "first_name": "First Name",
+        "last_name": "Last Name",
+        "telephone_1": "Phone number",
+        "email": "E-mail",
+        "dob": "Date of birth",
+        "age": "Age (years)",
+        "ethnicity": "Ethnicity",
+        "race": "Race",
+        "sex": "Gender",
+        "given_birth": "Has the patient given birth before?",
+        "num_children": "How many times has the patient given birth?",
+        "gym": "Gym (Weight Training)",
+        "gym___0": "Monday",
+        "gym___1": "Tuesday",
+        "gym___2": "Wednesday",
+        "gym___3": "Thursday",
+        "gym___4": "Friday",
+        "aerobics": "Aerobics",
+        "aerobics___0": "Monday",
+        "aerobics___1": "Tuesday",
+        "aerobics___2": "Wednesday",
+        "aerobics___3": "Thursday",
+        "aerobics___4": "Friday",
+        "eat": "Eat Out (Dinner/Lunch)",
+        "eat___0": "Monday",
+        "eat___1": "Tuesday",
+        "eat___2": "Wednesday",
+        "eat___3": "Thursday",
+        "eat___4": "Friday",
+        "drink": "Drink (Alcoholic Beverages)",
+        "drink___0": "Monday",
+        "drink___1": "Tuesday",
+        "drink___2": "Wednesday",
+        "drink___3": "Thursday",
+        "drink___4": "Friday",
+        "specify_mood": "Specify the patient's mood",
+        "meds": "Is patient taking any of the following medications? (check all that apply)",
+        "meds___1": "Lexapro",
+        "meds___2": "Celexa",
+        "meds___3": "Prozac",
+        "meds___4": "Paxil",
+        "meds___5": "Zoloft",
+        "height": "Height (cm)",
+        "weight": "Weight (kilograms)",
+        "bmi": "BMI",
+        "comments": "Comments",
+        "ec_phone": "Emergency Contact Phone Number",
+        "ec_confirmed": "Confirmed?",
+        "next_of_kin_contact_name": "Next of Kin Contact Name",
+        "next_of_kin_contact_address": "Next of Kin Contact Address",
+        "next_of_kin_contact_phone": "Next of Kin Contact Phone Number",
+        "next_of_kin_confirmed": "Confirmed?",
+        "height2": "Height (cm)",
+        "weight2": "Weight (kilograms)",
+        "bmi2": "BMI",
+        "prealb_b": "Serum Prealbumin (mg/dL)",
+        "creat_b": "Creatinine (mg/dL)",
+        "npcr_b": "Normalized Protein Catabolic Rate (g/kg/d)",
+        "chol_b": "Cholesterol (mg/dL)",
+        "transferrin_b": "Transferrin (mg/dL)",
+        "vld1": "Serum Prealbumin (mg/dL)",
+        "vld2": "Creatinine (mg/dL)",
+        "vld3": "Normalized Protein Catabolic Rate (g/kg/d)",
+        "vld4": "Cholesterol (mg/dL)",
+        "vld5": "Transferrin (mg/dL)",
+        "pmq1": "On average, how many pills did you take each day last week?",
+        "pmq2": "Using the handout, which level of dependence do you feel you are currently at?",
+        "pmq3": "Would you be willing to discuss your experiences with a psychiatrist?",
+        "pmq4": "How open are you to further testing?",
+        "vbw1": "Serum Prealbumin (mg/dL)",
+        "vbw2": "Creatinine (mg/dL)",
+        "vbw3": "Normalized Protein Catabolic Rate (g/kg/d)",
+        "vbw4": "Cholesterol (mg/dL)",
+        "vbw5": "Transferrin (mg/dL)",
+        "vbw6": "Blood draw shift?",
+        "vbw7": "Blood draw by",
+        "vbw8": "Level of patient anxiety",
+        "vbw9": "Patient scheduled for future draws?",
+        "vob1": "nervous?",
+        "vob2": "worried?",
+        "vob3": "scared?",
+        "vob4": "fidgety?",
+        "vob5": "crying?",
+        "vob6": "screaming?",
+        "vob7": "other",
+        "vob8": "nervous?",
+        "vob9": "worried?",
+        "vob10": "scared?",
+        "vob11": "fidgety?",
+        "vob12": "crying?",
+        "vob13": "screaming?",
+        "vob14": "other",
+        "study_comments": "Comments",
+        "complete_study": "Has patient completed study?",
+        "withdraw_date": "Put a date if patient withdrew study",
+        "date_visit_4": "Date of last visit",
+        "alb_4": "Serum Albumin (g/dL)",
+        "prealb_4": "Serum Prealbumin (mg/dL)",
+        "creat_4": "Creatinine (mg/dL)",
+        "discharge_date_4": "Date of hospital discharge",
+        "discharge_summary_4": "Discharge summary in patients binder?",
+        "npcr_4": "Normalized Protein Catabolic Rate (g/kg/d)",
+        "chol_4": "Cholesterol (mg/dL)",
+        "withdraw_reason": "Reason patient withdrew from study",
+        "cpq1": "Date of study completion",
+        "cpq2": "Transferrin (mg/dL)",
+        "cpq3": "Kt/V",
+        "cpq4": "Dry weight (kilograms)",
+        "cpq5": "Number of treatments missed",
+        "cpq6": "How compliant was the patient in drinking the supplement?",
+        "cpq7": "Was patient hospitalized since last visit?",
+        "cpq8": "What was the cause of hospitalization?",
+        "cpq9": "Date of hospital admission",
+        "cpq10": "On average, how many pills did you take each day last week?",
+        "cpq11": "Using the handout, which level of dependence do you feel you are currently at?",
+        "cpq12": "Would you be willing to discuss your experiences with a psychiatrist?",
+        "cpq13": "How open are you to further testing?"
+      },
+      "label_translations": {},
+      "value_labels": {
+        "ethnicity": {
+          "0": "Hispanic or Latino",
+          "1": "NOT Hispanic or Latino",
+          "2": "Unknown / Not Reported"
+        },
+        "race": {
+          "0": "American Indian/Alaska Native",
+          "1": "Asian",
+          "2": "Native Hawaiian or Other Pacific Islander",
+          "3": "Black or African American",
+          "4": "White",
+          "5": "More Than One Race",
+          "6": "Unknown / Not Reported"
+        },
+        "sex": {
+          "0": "Female",
+          "1": "Male"
+        },
+        "gym": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday"
+        },
+        "aerobics": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday"
+        },
+        "eat": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday"
+        },
+        "drink": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday"
+        },
+        "meds": {
+          "1": "Lexapro",
+          "2": "Celexa",
+          "3": "Prozac",
+          "4": "Paxil",
+          "5": "Zoloft"
+        },
+        "ec_confirmed": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "next_of_kin_confirmed": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "pmq1": {
+          "0": "less than 5",
+          "1": "5-10",
+          "2": "6-15",
+          "3": "over 15"
+        },
+        "pmq2": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5"
+        },
+        "pmq3": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "pmq4": {
+          "0": "not open",
+          "1": "undecided",
+          "2": "very open"
+        },
+        "vbw6": {
+          "0": "AM",
+          "1": "PM"
+        },
+        "vbw7": {
+          "0": "RN",
+          "1": "LPN",
+          "2": "nurse assistant",
+          "3": "doctor"
+        },
+        "vbw8": {
+          "0": "not anxious",
+          "1": "undecided",
+          "2": "very anxious"
+        },
+        "vbw9": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob1": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob2": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob3": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob4": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob5": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob6": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob8": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob9": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob10": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob11": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob12": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "vob13": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "complete_study": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "discharge_summary_4": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "withdraw_reason": {
+          "0": "Non-compliance",
+          "1": "Did not wish to continue in study",
+          "2": "Could not tolerate the supplement",
+          "3": "Hospitalization",
+          "4": "Other"
+        },
+        "cpq6": {
+          "0": "100 percent",
+          "1": "99-75 percent",
+          "2": "74-50 percent",
+          "3": "49-25 percent",
+          "4": "0-24 percent"
+        },
+        "cpq7": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "cpq8": {
+          "1": "Vascular access related events",
+          "2": "CVD events",
+          "3": "Other"
+        },
+        "cpq10": {
+          "0": "less than 5",
+          "1": "5-10",
+          "2": "6-15",
+          "3": "over 15"
+        },
+        "cpq11": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5"
+        },
+        "cpq12": {
+          "0": "No",
+          "1": "Yes"
+        },
+        "cpq13": {
+          "0": "not open",
+          "1": "undecided",
+          "2": "very open"
+        }
+      },
+      "value_label_translations": {},
+      "links": [],
+      "row_count": 18,
+      "content_hash": "5ee1443664de9bb830df4c55f2e362c9a0c92c47c0e6bab9a30f054f0bf4fc6c"
+    }
+  ]
+}

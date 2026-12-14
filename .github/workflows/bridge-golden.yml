@@ -1,0 +1,65 @@
+name: bridge-golden
+
+# Generates the independent bridge import goldens and proves that generation
+# is deterministic. Task 16's producing run is a workflow_dispatch on the
+# fixture branch; pull_request keeps the same check visible before merge.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['fixtures/bridge/**', 'scripts/bridge/**', '.github/workflows/bridge-golden.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.0
+
+      - name: Fixture-only diff guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          base="$(git merge-base HEAD origin/main)"
+          changed="$(git diff --name-only "$base" HEAD)"
+          printf '%s\n' "$changed"
+          if grep -qE '^(crates|app|packages|spikes)/' <<<"$changed"; then
+            echo 'bridge fixture PRs must not change crates/, app/, packages/ or spikes/' >&2
+            exit 1
+          fi
+
+      - name: Committed goldens match independent generator
+        shell: bash
+        run: node scripts/bridge/golden.mjs --fixtures fixtures/bridge --out fixtures/bridge/golden --check
+
+      - name: Produce the golden imports
+        shell: bash
+        run: node scripts/bridge/golden.mjs --fixtures fixtures/bridge --out fixtures/bridge/golden
+
+      - name: Bridge fixture unit checks
+        shell: bash
+        run: node --test scripts/bridge/golden.test.mjs scripts/bridge/redaction.test.mjs
+
+      - name: Generation is byte-for-byte deterministic
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/bridge-golden-second
+          node scripts/bridge/golden.mjs --fixtures fixtures/bridge --out /tmp/bridge-golden-second >/tmp/bridge-golden-second.log
+          diff -r fixtures/bridge/golden /tmp/bridge-golden-second
+          cat /tmp/bridge-golden-second.log
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridge-golden
+          path: fixtures/bridge/golden/
+          retention-days: 14

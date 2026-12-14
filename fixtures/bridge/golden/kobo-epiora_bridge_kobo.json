@@ -1,0 +1,910 @@
+{
+  "format": 1,
+  "generated_by": "scripts/bridge/golden.mjs",
+  "platform": "kobo",
+  "project": "epiora_bridge_kobo",
+  "key": {
+    "record": "_uuid",
+    "event": null,
+    "instance": null
+  },
+  "links": [
+    {
+      "parent": "epiora_bridge_kobo",
+      "child": "members",
+      "parent_key": [
+        "_index"
+      ],
+      "child_key": [
+        "_parent_index"
+      ],
+      "kind": "repeat_group"
+    }
+  ],
+  "report": {
+    "entries": [
+      {
+        "kind": "version_difference",
+        "dataset": "epiora_bridge_kobo",
+        "item": "distance_km",
+        "message": "field is not present in every form version"
+      },
+      {
+        "kind": "version_difference",
+        "dataset": "epiora_bridge_kobo",
+        "item": "symptoms__rash",
+        "message": "field is not present in every form version"
+      },
+      {
+        "kind": "version_difference",
+        "dataset": "members",
+        "item": "member_symptoms__rash",
+        "message": "field is not present in every form version"
+      },
+      {
+        "kind": "shape",
+        "dataset": "members",
+        "item": "members",
+        "message": "repeat group emitted as child of epiora_bridge_kobo"
+      }
+    ],
+    "columns": [
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "household_id",
+        "action": "form_field",
+        "target": "household_id"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "visit_date",
+        "action": "form_field",
+        "target": "visit_date"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "age_head",
+        "action": "form_field",
+        "target": "age_head"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "water_treated",
+        "action": "form_field",
+        "target": "water_treated"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "distance_km",
+        "action": "form_field",
+        "target": "distance_km"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms",
+        "action": "form_field",
+        "target": "symptoms"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms/fever",
+        "action": "select_multiple_detail",
+        "target": "symptoms__fever"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms/cough",
+        "action": "select_multiple_detail",
+        "target": "symptoms__cough"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms/diarrhoea",
+        "action": "select_multiple_detail",
+        "target": "symptoms__diarrhoea"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms/vomiting",
+        "action": "select_multiple_detail",
+        "target": "symptoms__vomiting"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "symptoms/rash",
+        "action": "select_multiple_detail",
+        "target": "symptoms__rash"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_id",
+        "action": "system_column",
+        "target": "_id"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_uuid",
+        "action": "record_key",
+        "target": "_uuid"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_submission_time",
+        "action": "system_column",
+        "target": "_submission_time"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_validation_status",
+        "action": "system_column",
+        "target": "_validation_status"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_status",
+        "action": "system_column",
+        "target": "_status"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_submitted_by",
+        "action": "system_column",
+        "target": "_submitted_by"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "__version__",
+        "action": "system_column",
+        "target": "__version__"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "meta/rootUuid",
+        "action": "system_column",
+        "target": "meta/rootUuid"
+      },
+      {
+        "table": "Epiora bridge test (Kobo)",
+        "dataset": "epiora_bridge_kobo",
+        "column": "_index",
+        "action": "system_column",
+        "target": "_index"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_age",
+        "action": "form_field",
+        "target": "member_age"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_sex",
+        "action": "form_field",
+        "target": "member_sex"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms",
+        "action": "form_field",
+        "target": "member_symptoms"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms/fever",
+        "action": "select_multiple_detail",
+        "target": "member_symptoms__fever"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms/cough",
+        "action": "select_multiple_detail",
+        "target": "member_symptoms__cough"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms/diarrhoea",
+        "action": "select_multiple_detail",
+        "target": "member_symptoms__diarrhoea"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms/vomiting",
+        "action": "select_multiple_detail",
+        "target": "member_symptoms__vomiting"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "member_symptoms/rash",
+        "action": "select_multiple_detail",
+        "target": "member_symptoms__rash"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_index",
+        "action": "system_column",
+        "target": "_index"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_parent_table_name",
+        "action": "system_column",
+        "target": "_parent_table_name"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_parent_index",
+        "action": "system_column",
+        "target": "_parent_index"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__id",
+        "action": "system_column",
+        "target": "_submission__id"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__uuid",
+        "action": "system_column",
+        "target": "_submission__uuid"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__submission_time",
+        "action": "system_column",
+        "target": "_submission__submission_time"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__validation_status",
+        "action": "system_column",
+        "target": "_submission__validation_status"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__status",
+        "action": "system_column",
+        "target": "_submission__status"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission__submitted_by",
+        "action": "system_column",
+        "target": "_submission__submitted_by"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission___version__",
+        "action": "system_column",
+        "target": "_submission___version__"
+      },
+      {
+        "table": "members",
+        "dataset": "members",
+        "column": "_submission_meta/rootUuid",
+        "action": "system_column",
+        "target": "_submission_meta/rootUuid"
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "path": "kobo/epiora_bridge_kobo/export.xlsx",
+      "sha256": "12748211907175fdd97e5bda4d2a10ab8ce80a6d680485b395c994dc0a4e6232",
+      "bytes": 8362
+    },
+    {
+      "path": "kobo/epiora_bridge_kobo/kobo_v1.xlsx",
+      "sha256": "ffaaf31224adb75f8625eba19e71ed6d1e0055bba9bee4dd302d357b765fa042",
+      "bytes": 6817
+    },
+    {
+      "path": "kobo/epiora_bridge_kobo/kobo_v2.xlsx",
+      "sha256": "5cad7ca9a386b94efb6ed83c5e17f67fbc140797eebcba7bf0e192954f8d71b3",
+      "bytes": 6936
+    },
+    {
+      "path": "kobo/epiora_bridge_kobo/recorded/asset.json",
+      "sha256": "7a23058f42ce751cbd86155dc1e6703b872fdb62a08dbd4e67b6693442effb81",
+      "bytes": 18920
+    }
+  ],
+  "datasets": [
+    {
+      "name": "epiora_bridge_kobo",
+      "schema": [
+        {
+          "name": "_uuid",
+          "type": "text",
+          "kind": "system",
+          "source": "_uuid",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_id",
+          "type": "integer",
+          "kind": "system",
+          "source": "_id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission_time",
+          "type": "date_time",
+          "kind": "system",
+          "source": "_submission_time",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_validation_status",
+          "type": "text",
+          "kind": "system",
+          "source": "_validation_status",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_status",
+          "type": "text",
+          "kind": "system",
+          "source": "_status",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submitted_by",
+          "type": "text",
+          "kind": "system",
+          "source": "_submitted_by",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "__version__",
+          "type": "text",
+          "kind": "system",
+          "source": "__version__",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "meta/rootUuid",
+          "type": "text",
+          "kind": "system",
+          "source": "meta/rootUuid",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_index",
+          "type": "integer",
+          "kind": "system",
+          "source": "_index",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "household_id",
+          "type": "text",
+          "kind": "scalar",
+          "source": "household_id",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "visit_date",
+          "type": "date",
+          "kind": "scalar",
+          "source": "visit_date",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "age_head",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "age_head",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "water_treated",
+          "type": "text",
+          "kind": "select_one",
+          "source": "water_treated",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "distance_km",
+          "type": "real",
+          "kind": "scalar",
+          "source": "distance_km",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": "symptoms",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__fever",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__fever",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__cough",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__cough",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__diarrhoea",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__diarrhoea",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__vomiting",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__vomiting",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__rash",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__rash",
+          "form": null,
+          "system": false
+        }
+      ],
+      "labels": {
+        "_uuid": "_uuid",
+        "_id": "_id",
+        "_submission_time": "_submission_time",
+        "_validation_status": "_validation_status",
+        "_status": "_status",
+        "_submitted_by": "_submitted_by",
+        "__version__": "__version__",
+        "meta/rootUuid": "meta/rootUuid",
+        "_index": "_index",
+        "household_id": "Household ID",
+        "visit_date": "Visit date",
+        "age_head": "Age of head of household (years)",
+        "water_treated": "Is drinking water treated?",
+        "distance_km": "Distance to nearest clinic (km)",
+        "symptoms": "Symptoms in the household in the last 7 days (select all)",
+        "symptoms__fever": "Fever",
+        "symptoms__cough": "Cough",
+        "symptoms__diarrhoea": "Diarrhoea",
+        "symptoms__vomiting": "Vomiting",
+        "symptoms__rash": "Rash"
+      },
+      "label_translations": {
+        "household_id": {
+          "fr": "Identifiant du ménage"
+        },
+        "visit_date": {
+          "fr": "Date de visite"
+        },
+        "age_head": {
+          "fr": "Âge du chef de ménage (ans)"
+        },
+        "water_treated": {
+          "fr": "L'eau de boisson est-elle traitée ?"
+        },
+        "distance_km": {
+          "fr": "Distance jusqu'au centre de santé (km)"
+        },
+        "symptoms": {
+          "fr": "Symptômes dans le ménage au cours des 7 derniers jours (tous)"
+        },
+        "symptoms__fever": {
+          "fr": "Fièvre"
+        },
+        "symptoms__cough": {
+          "fr": "Toux"
+        },
+        "symptoms__diarrhoea": {
+          "fr": "Diarrhée"
+        },
+        "symptoms__vomiting": {
+          "fr": "Vomissements"
+        },
+        "symptoms__rash": {
+          "fr": "Éruption cutanée"
+        }
+      },
+      "value_labels": {
+        "water_treated": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "symptoms": {
+          "fever": "Fever",
+          "cough": "Cough",
+          "diarrhoea": "Diarrhoea",
+          "vomiting": "Vomiting",
+          "rash": "Rash"
+        }
+      },
+      "value_label_translations": {
+        "water_treated": {
+          "yes": {
+            "fr": "Oui"
+          },
+          "no": {
+            "fr": "Non"
+          }
+        },
+        "symptoms": {
+          "fever": {
+            "fr": "Fièvre"
+          },
+          "cough": {
+            "fr": "Toux"
+          },
+          "diarrhoea": {
+            "fr": "Diarrhée"
+          },
+          "vomiting": {
+            "fr": "Vomissements"
+          },
+          "rash": {
+            "fr": "Éruption cutanée"
+          }
+        }
+      },
+      "links": [
+        {
+          "parent": "epiora_bridge_kobo",
+          "child": "members",
+          "parent_key": [
+            "_index"
+          ],
+          "child_key": [
+            "_parent_index"
+          ],
+          "kind": "repeat_group"
+        }
+      ],
+      "row_count": 9,
+      "content_hash": "6dd95f13c26eb833970f7fbaea54ff43e3fbbb1ffd610c9ffbcd5f9b30c4f68a"
+    },
+    {
+      "name": "members",
+      "schema": [
+        {
+          "name": "_uuid",
+          "type": "text",
+          "kind": "system",
+          "source": null,
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_index",
+          "type": "integer",
+          "kind": "system",
+          "source": "_index",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_parent_table_name",
+          "type": "text",
+          "kind": "system",
+          "source": "_parent_table_name",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_parent_index",
+          "type": "integer",
+          "kind": "system",
+          "source": "_parent_index",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__id",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission__id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__uuid",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission__uuid",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__submission_time",
+          "type": "date_time",
+          "kind": "system",
+          "source": "_submission__submission_time",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__validation_status",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission__validation_status",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__status",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission__status",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission__submitted_by",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission__submitted_by",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission___version__",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission___version__",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "_submission_meta/rootUuid",
+          "type": "text",
+          "kind": "system",
+          "source": "_submission_meta/rootUuid",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "member_age",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "member_age",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_sex",
+          "type": "text",
+          "kind": "select_one",
+          "source": "member_sex",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": "member_symptoms",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__fever",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__fever",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__cough",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__cough",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__diarrhoea",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__diarrhoea",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__vomiting",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__vomiting",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__rash",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__rash",
+          "form": null,
+          "system": false
+        }
+      ],
+      "labels": {
+        "_uuid": "_uuid",
+        "_index": "_index",
+        "_parent_table_name": "_parent_table_name",
+        "_parent_index": "_parent_index",
+        "_submission__id": "_submission__id",
+        "_submission__uuid": "_submission__uuid",
+        "_submission__submission_time": "_submission__submission_time",
+        "_submission__validation_status": "_submission__validation_status",
+        "_submission__status": "_submission__status",
+        "_submission__submitted_by": "_submission__submitted_by",
+        "_submission___version__": "_submission___version__",
+        "_submission_meta/rootUuid": "_submission_meta/rootUuid",
+        "member_age": "Member age (years)",
+        "member_sex": "Member sex",
+        "member_symptoms": "Member symptoms (select all)",
+        "member_symptoms__fever": "Fever",
+        "member_symptoms__cough": "Cough",
+        "member_symptoms__diarrhoea": "Diarrhoea",
+        "member_symptoms__vomiting": "Vomiting",
+        "member_symptoms__rash": "Rash"
+      },
+      "label_translations": {
+        "member_age": {
+          "fr": "Âge du membre (ans)"
+        },
+        "member_sex": {
+          "fr": "Sexe du membre"
+        },
+        "member_symptoms": {
+          "fr": "Symptômes du membre (tous)"
+        },
+        "member_symptoms__fever": {
+          "fr": "Fièvre"
+        },
+        "member_symptoms__cough": {
+          "fr": "Toux"
+        },
+        "member_symptoms__diarrhoea": {
+          "fr": "Diarrhée"
+        },
+        "member_symptoms__vomiting": {
+          "fr": "Vomissements"
+        },
+        "member_symptoms__rash": {
+          "fr": "Éruption cutanée"
+        }
+      },
+      "value_labels": {
+        "member_sex": {
+          "female": "Female",
+          "male": "Male"
+        },
+        "member_symptoms": {
+          "fever": "Fever",
+          "cough": "Cough",
+          "diarrhoea": "Diarrhoea",
+          "vomiting": "Vomiting",
+          "rash": "Rash"
+        }
+      },
+      "value_label_translations": {
+        "member_sex": {
+          "female": {
+            "fr": "Femme"
+          },
+          "male": {
+            "fr": "Homme"
+          }
+        },
+        "member_symptoms": {
+          "fever": {
+            "fr": "Fièvre"
+          },
+          "cough": {
+            "fr": "Toux"
+          },
+          "diarrhoea": {
+            "fr": "Diarrhée"
+          },
+          "vomiting": {
+            "fr": "Vomissements"
+          },
+          "rash": {
+            "fr": "Éruption cutanée"
+          }
+        }
+      },
+      "links": [
+        {
+          "parent": "epiora_bridge_kobo",
+          "child": "members",
+          "parent_key": [
+            "_index"
+          ],
+          "child_key": [
+            "_parent_index"
+          ],
+          "kind": "repeat_group"
+        }
+      ],
+      "row_count": 17,
+      "content_hash": "7622d2e5663e3c318446abc007a5899920085ed7180467a342f7a5db83b08dfc"
+    }
+  ],
+  "form_versions": [
+    {
+      "version": "1",
+      "form_file": "kobo_v1.xlsx"
+    },
+    {
+      "version": "2",
+      "form_file": "kobo_v2.xlsx"
+    }
+  ],
+  "version_uid_map": {
+    "vGRTzx89gzwLSL4b7sqemj": "2",
+    "vtBV2Gkhcymdkz9ZcHwyYf": "1"
+  }
+}

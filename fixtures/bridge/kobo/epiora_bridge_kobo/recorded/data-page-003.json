@@ -1,0 +1,87 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=4"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=4"
+  },
+  "body": {
+    "count": 9,
+    "next": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=6",
+    "previous": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=2",
+    "results": [
+      {
+        "_id": 845143235,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "3",
+        "visit_date": "2026-12-09",
+        "age_head": "56",
+        "water_treated": "yes",
+        "symptoms": "fever diarrhoea",
+        "members": [
+          {
+            "members/member_age": "43",
+            "members/member_sex": "male",
+            "members/member_symptoms": "vomiting"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:af3ee19c-6f2a-4173-8b96-465ee7bbdcf8",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "af3ee19c-6f2a-4173-8b96-465ee7bbdcf8",
+        "meta/rootUuid": "uuid:af3ee19c-6f2a-4173-8b96-465ee7bbdcf8",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:03:07",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      },
+      {
+        "_id": 845143321,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "4",
+        "visit_date": "2026-12-10",
+        "age_head": "67",
+        "water_treated": "yes",
+        "symptoms": "fever",
+        "members": [
+          {
+            "members/member_age": "43",
+            "members/member_sex": "male",
+            "members/member_symptoms": "fever vomiting"
+          },
+          {
+            "members/member_age": "34",
+            "members/member_sex": "female",
+            "members/member_symptoms": "cough diarrhoea"
+          },
+          {
+            "members/member_age": "6",
+            "members/member_sex": "female"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:5ed22c2c-15a6-47e4-81e5-96c208ee7dd3",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "5ed22c2c-15a6-47e4-81e5-96c208ee7dd3",
+        "meta/rootUuid": "uuid:5ed22c2c-15a6-47e4-81e5-96c208ee7dd3",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:03:41",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      }
+    ]
+  }
+}

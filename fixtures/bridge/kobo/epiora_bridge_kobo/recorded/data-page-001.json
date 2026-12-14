@@ -1,0 +1,88 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2"
+  },
+  "body": {
+    "count": 9,
+    "next": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=2",
+    "previous": null,
+    "results": [
+      {
+        "_id": 845143076,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "1",
+        "visit_date": "2026-12-13",
+        "age_head": "66",
+        "water_treated": "yes",
+        "symptoms": "fever",
+        "members": [
+          {
+            "members/member_age": "34",
+            "members/member_sex": "female",
+            "members/member_symptoms": "cough"
+          },
+          {
+            "members/member_age": "33",
+            "members/member_sex": "male",
+            "members/member_symptoms": "vomiting"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:fbf2b358-f842-471a-b66f-a61cc8841356",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "fbf2b358-f842-471a-b66f-a61cc8841356",
+        "meta/rootUuid": "uuid:fbf2b358-f842-471a-b66f-a61cc8841356",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:02:26",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      },
+      {
+        "_id": 845143078,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "4",
+        "visit_date": "2026-12-02",
+        "age_head": "49",
+        "water_treated": "yes",
+        "symptoms": "fever",
+        "members": [
+          {
+            "members/member_age": "26",
+            "members/member_sex": "male",
+            "members/member_symptoms": "fever"
+          },
+          {
+            "members/member_age": "21",
+            "members/member_sex": "female",
+            "members/member_symptoms": "vomiting"
+          }
+        ],
+        "__version__": "vtBV2Gkhcymdkz9ZcHwyYf",
+        "meta/instanceID": "uuid:566026b5-ab82-4e4f-93db-cbf2eaec8051",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "566026b5-ab82-4e4f-93db-cbf2eaec8051",
+        "meta/rootUuid": "uuid:566026b5-ab82-4e4f-93db-cbf2eaec8051",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:02:26",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      }
+    ]
+  }
+}

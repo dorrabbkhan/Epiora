@@ -1,0 +1,598 @@
+{
+  "format": 1,
+  "generated_by": "scripts/bridge/golden.mjs",
+  "platform": "redcap",
+  "project": "longitudinal-with-repeating-instrument",
+  "key": {
+    "record": "record_id",
+    "event": "redcap_event_name",
+    "instance": "redcap_repeat_instance"
+  },
+  "links": [
+    {
+      "parent": "redcap",
+      "child": "laboratory",
+      "parent_key": [
+        "record_id",
+        "redcap_event_name"
+      ],
+      "child_key": [
+        "record_id",
+        "redcap_event_name"
+      ],
+      "kind": "repeating_instrument"
+    },
+    {
+      "parent": "redcap",
+      "child": "medication",
+      "parent_key": [
+        "record_id",
+        "redcap_event_name"
+      ],
+      "child_key": [
+        "record_id",
+        "redcap_event_name"
+      ],
+      "kind": "repeating_instrument"
+    }
+  ],
+  "report": {
+    "entries": [
+      {
+        "kind": "shape",
+        "dataset": "redcap",
+        "item": "redcap",
+        "message": "longitudinal export kept long with redcap_event_name"
+      },
+      {
+        "kind": "shape",
+        "dataset": "laboratory",
+        "item": "laboratory",
+        "message": "repeating instrument emitted as child dataset"
+      },
+      {
+        "kind": "shape",
+        "dataset": "medication",
+        "item": "medication",
+        "message": "repeating instrument emitted as child dataset"
+      }
+    ],
+    "columns": [
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "record_id",
+        "action": "record_key",
+        "target": "record_id"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "redcap_event_name",
+        "action": "system_column",
+        "target": "redcap_event_name"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "redcap_repeat_instrument",
+        "action": "system_column",
+        "target": "redcap_repeat_instrument"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "redcap_repeat_instance",
+        "action": "system_column",
+        "target": "redcap_repeat_instance"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "birth_date",
+        "action": "form_field",
+        "target": "birth_date"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "county",
+        "action": "form_field",
+        "target": "county"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "demographics_complete",
+        "action": "system_column",
+        "target": "demographics_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "visit_date",
+        "action": "form_field",
+        "target": "visit_date"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "provider_npi",
+        "action": "form_field",
+        "target": "provider_npi"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "visit_complete",
+        "action": "system_column",
+        "target": "visit_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "laboratory",
+        "column": "lab",
+        "action": "form_field",
+        "target": "lab"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "laboratory",
+        "column": "conc",
+        "action": "form_field",
+        "target": "conc"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "laboratory_complete",
+        "action": "system_column",
+        "target": "laboratory_complete"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "medication",
+        "column": "med",
+        "action": "form_field",
+        "target": "med"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "medication",
+        "column": "dose",
+        "action": "form_field",
+        "target": "dose"
+      },
+      {
+        "table": "data.csv",
+        "dataset": "redcap",
+        "column": "medication_complete",
+        "action": "system_column",
+        "target": "medication_complete"
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "path": "redcap/longitudinal-with-repeating-instrument/data.csv",
+      "sha256": "ba0f06ba80cd0e5cbb32c525914de736e703445b440699f6fc5a4f0b8163e87c",
+      "bytes": 101630
+    },
+    {
+      "path": "redcap/longitudinal-with-repeating-instrument/dictionary.csv",
+      "sha256": "77fe947650e21bb2cdd35643ade62e3a5b93a55804a34042c4183934a138a718",
+      "bytes": 917
+    }
+  ],
+  "datasets": [
+    {
+      "name": "redcap",
+      "schema": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "kind": "system",
+          "source": "record_id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_event_name",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_event_name",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_arm",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_arm",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instrument",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_repeat_instrument",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instance",
+          "type": "integer",
+          "kind": "system",
+          "source": "redcap_repeat_instance",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "demographics_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "demographics_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "laboratory_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "laboratory_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "medication_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "medication_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "birth_date",
+          "type": "date",
+          "kind": "scalar",
+          "source": "birth_date",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "county",
+          "type": "text",
+          "kind": "scalar",
+          "source": "county",
+          "form": "demographics",
+          "system": false
+        },
+        {
+          "name": "visit_date",
+          "type": "date",
+          "kind": "scalar",
+          "source": "visit_date",
+          "form": "visit",
+          "system": false
+        },
+        {
+          "name": "provider_npi",
+          "type": "text",
+          "kind": "scalar",
+          "source": "provider_npi",
+          "form": "visit",
+          "system": false
+        }
+      ],
+      "labels": {
+        "record_id": "Record ID",
+        "redcap_event_name": "redcap_event_name",
+        "redcap_arm": "redcap_arm",
+        "redcap_repeat_instrument": "redcap_repeat_instrument",
+        "redcap_repeat_instance": "redcap_repeat_instance",
+        "demographics_complete": "demographics_complete",
+        "visit_complete": "visit_complete",
+        "laboratory_complete": "laboratory_complete",
+        "medication_complete": "medication_complete",
+        "birth_date": "Patient's Date of Birth",
+        "county": "Country of Residence",
+        "visit_date": "Date of Visit",
+        "provider_npi": "Provider's NPI"
+      },
+      "label_translations": {},
+      "value_labels": {},
+      "value_label_translations": {},
+      "links": [
+        {
+          "parent": "redcap",
+          "child": "laboratory",
+          "parent_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "child_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "kind": "repeating_instrument"
+        },
+        {
+          "parent": "redcap",
+          "child": "medication",
+          "parent_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "child_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "kind": "repeating_instrument"
+        }
+      ],
+      "row_count": 231,
+      "content_hash": "098e4b74547b67e74341db38830d0fcd2c749163a0fb4f12ef730cfb7d74db9d"
+    },
+    {
+      "name": "laboratory",
+      "schema": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "kind": "system",
+          "source": "record_id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_event_name",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_event_name",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_arm",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_arm",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instrument",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_repeat_instrument",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instance",
+          "type": "integer",
+          "kind": "system",
+          "source": "redcap_repeat_instance",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "demographics_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "demographics_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "laboratory_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "laboratory_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "medication_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "medication_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "lab",
+          "type": "text",
+          "kind": "scalar",
+          "source": "lab",
+          "form": "laboratory",
+          "system": false
+        },
+        {
+          "name": "conc",
+          "type": "text",
+          "kind": "scalar",
+          "source": "conc",
+          "form": "laboratory",
+          "system": false
+        }
+      ],
+      "labels": {
+        "record_id": "Record ID",
+        "redcap_event_name": "redcap_event_name",
+        "redcap_arm": "redcap_arm",
+        "redcap_repeat_instrument": "redcap_repeat_instrument",
+        "redcap_repeat_instance": "redcap_repeat_instance",
+        "demographics_complete": "demographics_complete",
+        "visit_complete": "visit_complete",
+        "laboratory_complete": "laboratory_complete",
+        "medication_complete": "medication_complete",
+        "lab": "lab value",
+        "conc": "concentration"
+      },
+      "label_translations": {},
+      "value_labels": {},
+      "value_label_translations": {},
+      "links": [
+        {
+          "parent": "redcap",
+          "child": "laboratory",
+          "parent_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "child_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "kind": "repeating_instrument"
+        }
+      ],
+      "row_count": 924,
+      "content_hash": "032800d6b0a0398fb80eecdad30e453d9ad6338688261cdb7791fcb2cd43c4a7"
+    },
+    {
+      "name": "medication",
+      "schema": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "kind": "system",
+          "source": "record_id",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_event_name",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_event_name",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_arm",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_arm",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instrument",
+          "type": "text",
+          "kind": "system",
+          "source": "redcap_repeat_instrument",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "redcap_repeat_instance",
+          "type": "integer",
+          "kind": "system",
+          "source": "redcap_repeat_instance",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "demographics_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "demographics_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "visit_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "visit_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "laboratory_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "laboratory_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "medication_complete",
+          "type": "integer",
+          "kind": "system",
+          "source": "medication_complete",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "med",
+          "type": "text",
+          "kind": "scalar",
+          "source": "med",
+          "form": "medication",
+          "system": false
+        },
+        {
+          "name": "dose",
+          "type": "text",
+          "kind": "scalar",
+          "source": "dose",
+          "form": "medication",
+          "system": false
+        }
+      ],
+      "labels": {
+        "record_id": "Record ID",
+        "redcap_event_name": "redcap_event_name",
+        "redcap_arm": "redcap_arm",
+        "redcap_repeat_instrument": "redcap_repeat_instrument",
+        "redcap_repeat_instance": "redcap_repeat_instance",
+        "demographics_complete": "demographics_complete",
+        "visit_complete": "visit_complete",
+        "laboratory_complete": "laboratory_complete",
+        "medication_complete": "medication_complete",
+        "med": "Medication Name",
+        "dose": "Medication Dose"
+      },
+      "label_translations": {},
+      "value_labels": {},
+      "value_label_translations": {},
+      "links": [
+        {
+          "parent": "redcap",
+          "child": "medication",
+          "parent_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "child_key": [
+            "record_id",
+            "redcap_event_name"
+          ],
+          "kind": "repeating_instrument"
+        }
+      ],
+      "row_count": 693,
+      "content_hash": "64d475343e0bbbf7cf5729801446dad78eb0fbfb3025a684f74dda7ff55c2e59"
+    }
+  ]
+}

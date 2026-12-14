@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1"
+  },
+  "body": {
+    "id": 1,
+    "name": "Epiora bridge test",
+    "description": null,
+    "archived": null,
+    "keyId": null,
+    "createdAt": "2026-12-14T13:24:38.923Z",
+    "updatedAt": null,
+    "deletedAt": null
+  }
+}

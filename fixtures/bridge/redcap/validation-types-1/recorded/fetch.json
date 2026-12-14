@@ -1,0 +1,31 @@
+{
+  "source": "https://github.com/OuhscBbmc/REDCapR",
+  "commit": "79a1d793a5a10e49aa141999efe6ceaae4f70a19",
+  "licence": "MIT; copyright REDCapR authors",
+  "files": [
+    {
+      "file": "dictionary.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/validation-types-1/dictionary.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "72ed8d765a9386b837f716cf2aeea7100ecf395b57c40f7619df3aef824c4012",
+      "bytes": 4173
+    },
+    {
+      "file": "data.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/validation-types-1/data.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "599a47b72521e52dfec451783867ada821eab1ef6663d6fd175ece48c4dcec5a",
+      "bytes": 807
+    },
+    {
+      "file": "project.xml",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/validation-types-1/project.xml",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "42ab31f84c351148e8afb7ed42ac1c719f86e034e5d3125494966e54c0ebd4cf",
+      "bytes": 27278
+    }
+  ]
+}
