@@ -79,6 +79,13 @@ pub enum EngineError {
     /// match its dictionary (v1.2 spec §6.2).
     #[error("redcap dictionary invalid: {reason}")]
     RedcapDictionaryInvalid { reason: String },
+    /// A model has no residual degrees of freedom after QR rank
+    /// detection (v1.2 spec §10).
+    #[error("too few cases for model: {n_used} rows, rank {rank}")]
+    ModelTooFewCases { n_used: u64, rank: u64 },
+    /// A parsed model option is outside the v1.2 scope (v1.2 spec §10).
+    #[error("unsupported model option {option}: {reason}")]
+    ModelUnsupportedOption { option: String, reason: String },
 }
 
 impl EngineError {
@@ -104,6 +111,8 @@ impl EngineError {
             Self::LabelSetMissing { .. } => "label_set_missing",
             Self::XlsformInvalid { .. } => "xlsform_invalid",
             Self::RedcapDictionaryInvalid { .. } => "redcap_dictionary_invalid",
+            Self::ModelTooFewCases { .. } => "model_too_few_cases",
+            Self::ModelUnsupportedOption { .. } => "model_unsupported_option",
         }
     }
 }

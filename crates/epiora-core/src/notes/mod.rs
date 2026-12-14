@@ -37,6 +37,7 @@ pub struct Note {
 pub const NOTE_CODES: &[&str] = &[
     "expected_count_below_5",
     "heterogeneous_strata",
+    "model_rank_deficient",
     "normal_approx_small",
     "unequal_variances",
     "zero_cell",
