@@ -9531,3 +9531,62 @@ Files outside the Task 16 Files block modified or created by full path:
   single-purpose/~400-line rule.
 
 Supersedes: —
+
+### v1.2 Task 22 — deterministic BLAS for fixtures.yml
+
+Decision: `.github/workflows/fixtures.yml` pins the R fixture-generation process with
+`OPENBLAS_CORETYPE=SKYLAKEX`, `OPENBLAS_NUM_THREADS=4` and `OMP_NUM_THREADS=4` in the job environment.
+This is the owner's 2026-12-14 option-A decision after the task STOP. It is a recorded deviation from the
+plan's Global Constraints preference for a one-thread OpenBLAS pin: the owner approved four threads because
+the one-thread probe did not reproduce the committed fixtures. No committed fixture changes, no drift-check
+loosening and no BLAS alternative switch are part of this decision.
+
+Cause and evidence:
+
+- Failing PR #149 attempt `https://github.com/dorrabbkhan/Epiora/actions/runs/49361109718/attempts/1`
+  regenerated 16 `fixtures/model/*.json` files with last-digit differences; its log includes the
+  `regress_weights.json` example `regress.coef.x2` changing from `-0.43863581410597924` to
+  `-0.43863581410597913`. Passing attempt `https://github.com/dorrabbkhan/Epiora/actions/runs/49361109718/attempts/3`
+  and main dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/49366819667` passed with no fixture
+  drift. Those pre-task logs do not show the runner CPU model or the exact `sessionInfo()$BLAS`,
+  `sessionInfo()$LAPACK` and `extSoftVersion()["BLAS"]` values used by R. They do show
+  `libopenblas0-pthread`/`libopenblas-dev` `0.3.26+ds-1ubuntu0.1` being installed and
+  `update-alternatives` pointing both BLAS and LAPACK at `openblas-pthread`. The CPU-specific kernel and
+  thread-count mechanism is therefore confirmed through the probe runs below rather than inferred from prose;
+  Task 22's diagnostics now print the exact BLAS/LAPACK and CPU on every run.
+- Experimental dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/49376368094` tested one-thread
+  OpenBLAS kernel pins and reference BLAS. The `OPENBLAS_CORETYPE=SKYLAKEX`, `OPENBLAS_NUM_THREADS=1`,
+  `OMP_NUM_THREADS=1` leg drifted `fixtures/model/logistic_interaction.json`; the reference BLAS/LAPACK leg
+  drifted 17 model fixture files. Other one-thread kernel legs drifted between 1 and 17 files, so neither the
+  plan's one-thread form nor reference BLAS reproduces the committed oracle bytes.
+- Experimental dispatch `https://github.com/dorrabbkhan/Epiora/actions/runs/49381101679` then showed zero
+  fixture drift for `OPENBLAS_CORETYPE=SKYLAKEX`, `OPENBLAS_NUM_THREADS=4`, `OMP_NUM_THREADS=4` on an
+  `Intel(R) Xeon(R) 6973P-C` runner, and zero drift for the same 4-thread count with `COOPERLAKE` on an
+  `Intel(R) Xeon(R) 6975P-C` runner. A `SKYLAKEX` default-thread probe also passed on an
+  `AMD EPYC 9V45 96-Core Processor` runner. The chosen SKYLAKEX pin reproduces the committed digits because
+  it fixes both inputs that varied the rounding in these probes: the OpenBLAS kernel is no longer selected by
+  the host CPU, and the thread count is fixed at the value whose regeneration matched the oracle exactly.
+- Post-pin plan-R4 dispatch evidence at head `6a7ad4b`: all five runs succeeded across three distinct CPU
+  models.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393340105` —
+    `Intel(R) Xeon(R) 6975P-C` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393347936` —
+    `Intel(R) Xeon(R) 6975P-C` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393356077` —
+    `AMD EPYC 9V74 80-Core Processor` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393363465` —
+    `AMD EPYC 9V74 80-Core Processor` — success.
+  - `https://github.com/dorrabbkhan/Epiora/actions/runs/49393369777` —
+    `AMD EPYC 9V45 96-Core Processor` — success.
+
+Local regeneration must use the same arithmetic environment before running `Rscript fixtures/generate.R`:
+
+```sh
+export OPENBLAS_CORETYPE=SKYLAKEX
+export OPENBLAS_NUM_THREADS=4
+export OMP_NUM_THREADS=4
+```
+
+Files outside the Task 22 Files block: none.
+
+Supersedes: —

@@ -20,6 +20,10 @@ env:
 jobs:
   fixtures:
     runs-on: ubuntu-24.04
+    env:
+      OPENBLAS_CORETYPE: SKYLAKEX
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -65,6 +69,27 @@ jobs:
       - name: Restore pinned R packages (renv)
         working-directory: fixtures
         run: Rscript -e 'source("renv/activate.R"); renv::restore(prompt = FALSE)'
+
+      - name: Print CPU and BLAS configuration
+        run: |
+          lscpu | grep -E 'Model name|Flags' | while IFS= read -r line; do
+            case "$line" in
+              Flags*)
+                flags="${line#Flags:}"
+                trimmed=""
+                for flag in $flags; do
+                  case "$flag" in
+                    avx|avx2|avx512*) trimmed="$trimmed $flag" ;;
+                  esac
+                done
+                printf 'Flags (avx subset):%s\n' "$trimmed"
+                ;;
+              *)
+                printf '%s\n' "$line"
+                ;;
+            esac
+          done
+          update-alternatives --display libblas.so.3-x86_64-linux-gnu
 
       # Start from nothing so every import file is regenerated and the
       # drift check below compares real output.

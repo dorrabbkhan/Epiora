@@ -20,6 +20,20 @@ source(file.path(script_dir, "renv", "activate.R"))
 
 FIXTURES_DIR <- script_dir
 
+# v1.2 Task 22: record the numeric backend and runner CPU once per
+# generation. Keep these diagnostics on stdout; fixture bytes are unchanged.
+cat("model.blas.sessionInfo=", sessionInfo()$BLAS, "\n", sep = "")
+cat("model.lapack.sessionInfo=", sessionInfo()$LAPACK, "\n", sep = "")
+cat("model.blas.extSoftVersion=", extSoftVersion()["BLAS"], "\n", sep = "")
+cpu_line <- grep("^model name[[:space:]]*:",
+                 readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[1L]
+cpu_model <- if (is.na(cpu_line)) {
+  "unknown"
+} else {
+  trimws(sub("^model name[[:space:]]*:[[:space:]]*", "", cpu_line))
+}
+cat("model.cpu=", cpu_model, "\n", sep = "")
+
 # epitools is used unqualified by the generators (riskratio,
 # oddsratio, riskratio.small); epiR and DescTools are used qualified.
 library(epitools)
