@@ -19,7 +19,23 @@ env:
 
 jobs:
   fixtures:
+    name: fixtures (${{ matrix.config.name }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - { name: openblas-PRESCOTT, coretype: PRESCOTT, blas: openblas }
+          - { name: openblas-NEHALEM, coretype: NEHALEM, blas: openblas }
+          - { name: openblas-SANDYBRIDGE, coretype: SANDYBRIDGE, blas: openblas }
+          - { name: openblas-HASWELL, coretype: HASWELL, blas: openblas }
+          - { name: openblas-SKYLAKEX, coretype: SKYLAKEX, blas: openblas }
+          - { name: openblas-COOPERLAKE, coretype: COOPERLAKE, blas: openblas }
+          - { name: reference-blas, coretype: PRESCOTT, blas: reference }
+    env:
+      OPENBLAS_CORETYPE: ${{ matrix.config.coretype }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -45,6 +61,15 @@ jobs:
             libpango-1.0-0 libpangocairo-1.0-0 libatk1.0-0t64 \
             libatk-bridge2.0-0t64 libgtk-3-0t64 libx11-xcb1
 
+      - name: Select reference BLAS/LAPACK (experimental matrix leg)
+        if: matrix.config.blas == 'reference'
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu \
+            /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu \
+            /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+
       # The same pinned TDF build that generates the committed fixtures
       # locally (LO output differs between releases and builds);
       # EPIORA_SOFFICE is checked by fixtures/R/import_zip.R.
@@ -65,6 +90,27 @@ jobs:
       - name: Restore pinned R packages (renv)
         working-directory: fixtures
         run: Rscript -e 'source("renv/activate.R"); renv::restore(prompt = FALSE)'
+
+      - name: Print CPU and BLAS configuration
+        run: |
+          lscpu | grep -E 'Model name|Flags' | while IFS= read -r line; do
+            case "$line" in
+              Flags*)
+                flags="${line#Flags:}"
+                trimmed=""
+                for flag in $flags; do
+                  case "$flag" in
+                    avx|avx2|avx512*) trimmed="$trimmed $flag" ;;
+                  esac
+                done
+                printf 'Flags (avx subset):%s\n' "$trimmed"
+                ;;
+              *)
+                printf '%s\n' "$line"
+                ;;
+            esac
+          done
+          update-alternatives --display libblas.so.3-x86_64-linux-gnu
 
       # Start from nothing so every import file is regenerated and the
       # drift check below compares real output.
