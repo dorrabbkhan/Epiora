@@ -1,0 +1,673 @@
+{
+  "format": 1,
+  "generated_by": "scripts/bridge/golden.mjs",
+  "platform": "odk",
+  "project": "epiora_bridge_odk",
+  "key": {
+    "record": "instanceID",
+    "event": null,
+    "instance": null
+  },
+  "links": [
+    {
+      "parent": "epiora_bridge_odk",
+      "child": "members",
+      "parent_key": [
+        "KEY"
+      ],
+      "child_key": [
+        "PARENT_KEY"
+      ],
+      "kind": "repeat_group"
+    }
+  ],
+  "report": {
+    "entries": [
+      {
+        "kind": "renamed_field",
+        "dataset": "epiora_bridge_odk",
+        "item": "meta-instanceID",
+        "message": "renamed to instanceID"
+      },
+      {
+        "kind": "shape",
+        "dataset": "members",
+        "item": "members",
+        "message": "repeat group emitted as child of epiora_bridge_odk"
+      }
+    ],
+    "columns": [
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "SubmissionDate",
+        "action": "system_column",
+        "target": "SubmissionDate"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "household_id",
+        "action": "form_field",
+        "target": "household_id"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "visit_date",
+        "action": "form_field",
+        "target": "visit_date"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "age_head",
+        "action": "form_field",
+        "target": "age_head"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "water_treated",
+        "action": "form_field",
+        "target": "water_treated"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "symptoms",
+        "action": "form_field",
+        "target": "symptoms"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "meta-instanceID",
+        "action": "renamed_to_record_key",
+        "target": "instanceID"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "meta-instanceID",
+        "action": "system_column",
+        "target": "meta-instanceID"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "KEY",
+        "action": "system_column",
+        "target": "KEY"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "SubmitterID",
+        "action": "system_column",
+        "target": "SubmitterID"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "SubmitterName",
+        "action": "system_column",
+        "target": "SubmitterName"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "AttachmentsPresent",
+        "action": "system_column",
+        "target": "AttachmentsPresent"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "AttachmentsExpected",
+        "action": "system_column",
+        "target": "AttachmentsExpected"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "Status",
+        "action": "system_column",
+        "target": "Status"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "ReviewState",
+        "action": "system_column",
+        "target": "ReviewState"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "DeviceID",
+        "action": "system_column",
+        "target": "DeviceID"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "Edits",
+        "action": "system_column",
+        "target": "Edits"
+      },
+      {
+        "table": "epiora_bridge_odk",
+        "dataset": "epiora_bridge_odk",
+        "column": "FormVersion",
+        "action": "system_column",
+        "target": "FormVersion"
+      },
+      {
+        "table": "epiora_bridge_odk-members",
+        "dataset": "members",
+        "column": "member_age",
+        "action": "form_field",
+        "target": "member_age"
+      },
+      {
+        "table": "epiora_bridge_odk-members",
+        "dataset": "members",
+        "column": "member_sex",
+        "action": "form_field",
+        "target": "member_sex"
+      },
+      {
+        "table": "epiora_bridge_odk-members",
+        "dataset": "members",
+        "column": "member_symptoms",
+        "action": "form_field",
+        "target": "member_symptoms"
+      },
+      {
+        "table": "epiora_bridge_odk-members",
+        "dataset": "members",
+        "column": "PARENT_KEY",
+        "action": "system_column",
+        "target": "PARENT_KEY"
+      },
+      {
+        "table": "epiora_bridge_odk-members",
+        "dataset": "members",
+        "column": "KEY",
+        "action": "system_column",
+        "target": "KEY"
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "path": "odk/epiora_bridge_odk/odk_v1.xlsx",
+      "sha256": "bbb47685af17b866e43c855f988227c5b3f5ca0eb889021322af903f98bbb2c7",
+      "bytes": 6817
+    },
+    {
+      "path": "odk/epiora_bridge_odk/submissions.csv.zip",
+      "sha256": "e684502994b81dee4a6022fb7a0d3ea57c19b550ac456ea6b840300653a3a136",
+      "bytes": 1005
+    }
+  ],
+  "datasets": [
+    {
+      "name": "epiora_bridge_odk",
+      "schema": [
+        {
+          "name": "instanceID",
+          "type": "text",
+          "kind": "system",
+          "source": "meta-instanceID",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "SubmissionDate",
+          "type": "date_time",
+          "kind": "system",
+          "source": "SubmissionDate",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "meta-instanceID",
+          "type": "text",
+          "kind": "system",
+          "source": "meta-instanceID",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "KEY",
+          "type": "text",
+          "kind": "system",
+          "source": "KEY",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "SubmitterID",
+          "type": "text",
+          "kind": "system",
+          "source": "SubmitterID",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "SubmitterName",
+          "type": "text",
+          "kind": "system",
+          "source": "SubmitterName",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "AttachmentsPresent",
+          "type": "integer",
+          "kind": "system",
+          "source": "AttachmentsPresent",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "AttachmentsExpected",
+          "type": "integer",
+          "kind": "system",
+          "source": "AttachmentsExpected",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "Status",
+          "type": "text",
+          "kind": "system",
+          "source": "Status",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "ReviewState",
+          "type": "text",
+          "kind": "system",
+          "source": "ReviewState",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "DeviceID",
+          "type": "text",
+          "kind": "system",
+          "source": "DeviceID",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "Edits",
+          "type": "integer",
+          "kind": "system",
+          "source": "Edits",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "FormVersion",
+          "type": "text",
+          "kind": "system",
+          "source": "FormVersion",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "household_id",
+          "type": "text",
+          "kind": "scalar",
+          "source": "household_id",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "visit_date",
+          "type": "date",
+          "kind": "scalar",
+          "source": "visit_date",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "age_head",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "age_head",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "water_treated",
+          "type": "text",
+          "kind": "select_one",
+          "source": "water_treated",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": "symptoms",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__fever",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__fever",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__cough",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__cough",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__diarrhoea",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__diarrhoea",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "symptoms__vomiting",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "symptoms__vomiting",
+          "form": null,
+          "system": false
+        }
+      ],
+      "labels": {
+        "instanceID": "instanceID",
+        "SubmissionDate": "SubmissionDate",
+        "meta-instanceID": "meta-instanceID",
+        "KEY": "KEY",
+        "SubmitterID": "SubmitterID",
+        "SubmitterName": "SubmitterName",
+        "AttachmentsPresent": "AttachmentsPresent",
+        "AttachmentsExpected": "AttachmentsExpected",
+        "Status": "Status",
+        "ReviewState": "ReviewState",
+        "DeviceID": "DeviceID",
+        "Edits": "Edits",
+        "FormVersion": "FormVersion",
+        "household_id": "Household ID",
+        "visit_date": "Visit date",
+        "age_head": "Age of head of household (years)",
+        "water_treated": "Is drinking water treated?",
+        "symptoms": "Symptoms in the household in the last 7 days (select all)",
+        "symptoms__fever": "Fever",
+        "symptoms__cough": "Cough",
+        "symptoms__diarrhoea": "Diarrhoea",
+        "symptoms__vomiting": "Vomiting"
+      },
+      "label_translations": {
+        "household_id": {
+          "fr": "Identifiant du ménage"
+        },
+        "visit_date": {
+          "fr": "Date de visite"
+        },
+        "age_head": {
+          "fr": "Âge du chef de ménage (ans)"
+        },
+        "water_treated": {
+          "fr": "L'eau de boisson est-elle traitée ?"
+        },
+        "symptoms": {
+          "fr": "Symptômes dans le ménage au cours des 7 derniers jours (tous)"
+        },
+        "symptoms__fever": {
+          "fr": "Fièvre"
+        },
+        "symptoms__cough": {
+          "fr": "Toux"
+        },
+        "symptoms__diarrhoea": {
+          "fr": "Diarrhée"
+        },
+        "symptoms__vomiting": {
+          "fr": "Vomissements"
+        }
+      },
+      "value_labels": {
+        "water_treated": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "symptoms": {
+          "fever": "Fever",
+          "cough": "Cough",
+          "diarrhoea": "Diarrhoea",
+          "vomiting": "Vomiting"
+        }
+      },
+      "value_label_translations": {
+        "water_treated": {
+          "yes": {
+            "fr": "Oui"
+          },
+          "no": {
+            "fr": "Non"
+          }
+        },
+        "symptoms": {
+          "fever": {
+            "fr": "Fièvre"
+          },
+          "cough": {
+            "fr": "Toux"
+          },
+          "diarrhoea": {
+            "fr": "Diarrhée"
+          },
+          "vomiting": {
+            "fr": "Vomissements"
+          }
+        }
+      },
+      "links": [
+        {
+          "parent": "epiora_bridge_odk",
+          "child": "members",
+          "parent_key": [
+            "KEY"
+          ],
+          "child_key": [
+            "PARENT_KEY"
+          ],
+          "kind": "repeat_group"
+        }
+      ],
+      "row_count": 5,
+      "content_hash": "dbd241ff45f861cc0ef87082adf70fc5a3aba0d27cdeaa461ffeca1054ec3c5f"
+    },
+    {
+      "name": "members",
+      "schema": [
+        {
+          "name": "instanceID",
+          "type": "text",
+          "kind": "system",
+          "source": null,
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "PARENT_KEY",
+          "type": "text",
+          "kind": "system",
+          "source": "PARENT_KEY",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "KEY",
+          "type": "text",
+          "kind": "system",
+          "source": "KEY",
+          "form": null,
+          "system": true
+        },
+        {
+          "name": "member_age",
+          "type": "integer",
+          "kind": "scalar",
+          "source": "member_age",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_sex",
+          "type": "text",
+          "kind": "select_one",
+          "source": "member_sex",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms",
+          "type": "text",
+          "kind": "select_multiple_original",
+          "source": "member_symptoms",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__fever",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__fever",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__cough",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__cough",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__diarrhoea",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__diarrhoea",
+          "form": null,
+          "system": false
+        },
+        {
+          "name": "member_symptoms__vomiting",
+          "type": "boolean",
+          "kind": "select_multiple_choice",
+          "source": "member_symptoms__vomiting",
+          "form": null,
+          "system": false
+        }
+      ],
+      "labels": {
+        "instanceID": "instanceID",
+        "PARENT_KEY": "PARENT_KEY",
+        "KEY": "KEY",
+        "member_age": "Member age (years)",
+        "member_sex": "Member sex",
+        "member_symptoms": "Member symptoms (select all)",
+        "member_symptoms__fever": "Fever",
+        "member_symptoms__cough": "Cough",
+        "member_symptoms__diarrhoea": "Diarrhoea",
+        "member_symptoms__vomiting": "Vomiting"
+      },
+      "label_translations": {
+        "member_age": {
+          "fr": "Âge du membre (ans)"
+        },
+        "member_sex": {
+          "fr": "Sexe du membre"
+        },
+        "member_symptoms": {
+          "fr": "Symptômes du membre (tous)"
+        },
+        "member_symptoms__fever": {
+          "fr": "Fièvre"
+        },
+        "member_symptoms__cough": {
+          "fr": "Toux"
+        },
+        "member_symptoms__diarrhoea": {
+          "fr": "Diarrhée"
+        },
+        "member_symptoms__vomiting": {
+          "fr": "Vomissements"
+        }
+      },
+      "value_labels": {
+        "member_sex": {
+          "female": "Female",
+          "male": "Male"
+        },
+        "member_symptoms": {
+          "fever": "Fever",
+          "cough": "Cough",
+          "diarrhoea": "Diarrhoea",
+          "vomiting": "Vomiting"
+        }
+      },
+      "value_label_translations": {
+        "member_sex": {
+          "female": {
+            "fr": "Femme"
+          },
+          "male": {
+            "fr": "Homme"
+          }
+        },
+        "member_symptoms": {
+          "fever": {
+            "fr": "Fièvre"
+          },
+          "cough": {
+            "fr": "Toux"
+          },
+          "diarrhoea": {
+            "fr": "Diarrhée"
+          },
+          "vomiting": {
+            "fr": "Vomissements"
+          }
+        }
+      },
+      "links": [
+        {
+          "parent": "epiora_bridge_odk",
+          "child": "members",
+          "parent_key": [
+            "KEY"
+          ],
+          "child_key": [
+            "PARENT_KEY"
+          ],
+          "kind": "repeat_group"
+        }
+      ],
+      "row_count": 10,
+      "content_hash": "00eadbb8b600dd39a5562aeef1f3218d8435659f52839f54eaf3ae468a5e264a"
+    }
+  ]
+}

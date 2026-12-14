@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://<redacted-host>/v1/sessions"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/sessions"
+  },
+  "body": {
+    "token": "<redacted-secret>",
+    "csrf": "<redacted-secret>",
+    "expiresAt": "2026-12-15T16:31:17.543Z",
+    "createdAt": "2026-12-14T16:31:17.543Z"
+  }
+}

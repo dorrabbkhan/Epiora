@@ -1,0 +1,596 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/"
+  },
+  "body": {
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/",
+    "owner": "<redacted-person>",
+    "owner__username": "<redacted-person>",
+    "parent": null,
+    "settings": {
+      "sector": {
+        "label": "Health Services / Public Health",
+        "value": "Health Services / Public Health"
+      },
+      "country": [
+        {
+          "label": "Germany",
+          "value": "DEU"
+        }
+      ],
+      "description": "Epiora bridge test (Kobo)",
+      "collects_pii": null,
+      "organization": "",
+      "country_codes": [
+        "DEU"
+      ],
+      "extra_metadata": {},
+      "operational_purpose": null
+    },
+    "asset_type": "survey",
+    "files": [],
+    "summary": {
+      "geo": false,
+      "labels": [
+        "Household ID",
+        "Visit date",
+        "Age of head of household (years)",
+        "Is drinking water treated?",
+        "Distance to nearest clinic (km)"
+      ],
+      "columns": [
+        "name",
+        "type",
+        "label",
+        "required",
+        "constraint",
+        "select_from_list_name"
+      ],
+      "lock_all": false,
+      "lock_any": false,
+      "languages": [
+        "English (en)",
+        "French (fr)"
+      ],
+      "row_count": 10,
+      "name_quality": {
+        "ok": 0,
+        "bad": 0,
+        "good": 10,
+        "total": 10,
+        "firsts": {}
+      },
+      "default_translation": "English (en)"
+    },
+    "date_created": "2026-12-14T12:59:13.593544Z",
+    "date_modified": "2026-12-14T13:07:30.818684Z",
+    "date_deployed": "2026-12-14T13:07:30.818277Z",
+    "version_id": "vGRTzx89gzwLSL4b7sqemj",
+    "version__content_hash": "9990ee6d54796147760ffa0bda2fb26e9ea27202",
+    "version_count": 4,
+    "has_deployment": true,
+    "deployed_version_id": "vGRTzx89gzwLSL4b7sqemj",
+    "deployed_versions": {
+      "count": 2,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "uid": "vGRTzx89gzwLSL4b7sqemj",
+          "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/versions/vGRTzx89gzwLSL4b7sqemj/",
+          "content_hash": "9990ee6d54796147760ffa0bda2fb26e9ea27202",
+          "date_deployed": "2026-12-14T13:07:30.815156Z",
+          "date_modified": "2026-12-14T13:07:30.815156Z",
+          "version_number": "2"
+        },
+        {
+          "uid": "vtBV2Gkhcymdkz9ZcHwyYf",
+          "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/versions/vtBV2Gkhcymdkz9ZcHwyYf/",
+          "content_hash": "4f42d023159612c20b0545d9208ae55fdb4ca17e",
+          "date_deployed": "2026-12-14T13:00:11.270850Z",
+          "date_modified": "2026-12-14T13:00:11.270850Z",
+          "version_number": "1"
+        }
+      ]
+    },
+    "deployment__links": {
+      "url": "https://<redacted-host>/LYB40hM7",
+      "single_url": "https://<redacted-host>/single/LYB40hM7",
+      "single_once_url": "https://<redacted-host>/single/8c4cd703d899e2e13125147fe0defad8",
+      "offline_url": "https://<redacted-host>/x/LYB40hM7",
+      "preview_url": "https://<redacted-host>/preview/LYB40hM7",
+      "iframe_url": "https://<redacted-host>/i/LYB40hM7",
+      "single_iframe_url": "https://<redacted-host>/single/i/LYB40hM7",
+      "single_once_iframe_url": "https://<redacted-host>/single/i/8c4cd703d899e2e13125147fe0defad8"
+    },
+    "deployment__active": true,
+    "deployment__data_download_links": {
+      "xls_legacy": "https://<redacted-host>/<redacted-person>/exports/aRcw5zcGzFJPrEV9U7AhcJ/xls/",
+      "csv_legacy": "https://<redacted-host>/<redacted-person>/exports/aRcw5zcGzFJPrEV9U7AhcJ/csv/",
+      "zip_legacy": "https://<redacted-host>/<redacted-person>/exports/aRcw5zcGzFJPrEV9U7AhcJ/zip/",
+      "xls": "https://<redacted-host>/<redacted-person>/reports/aRcw5zcGzFJPrEV9U7AhcJ/export.xlsx",
+      "csv": "https://<redacted-host>/<redacted-person>/reports/aRcw5zcGzFJPrEV9U7AhcJ/export.csv"
+    },
+    "deployment__submission_count": 9,
+    "deployment__last_submission_time": "2026-12-14T13:08:55.059524Z",
+    "deployment__encrypted": false,
+    "deployment__uuid": "5077ffa896824dff832e56c75d48ae68",
+    "deployment_status": "deployed",
+    "report_styles": {
+      "default": {},
+      "specified": {
+        "members": {},
+        "age_head": {},
+        "symptoms": {},
+        "iG75JhNwt": {},
+        "lMq3t6qGp": {},
+        "member_age": {},
+        "member_sex": {},
+        "visit_date": {},
+        "distance_km": {},
+        "household_id": {},
+        "water_treated": {},
+        "member_symptoms": {}
+      },
+      "kuid_names": {
+        "members": "bNYde1D0p",
+        "age_head": "yE0Vc1Xp8",
+        "symptoms": "waUZCaZPp",
+        "iG75JhNwt": "iG75JhNwt",
+        "lMq3t6qGp": "lMq3t6qGp",
+        "member_age": "SI5MLMucM",
+        "member_sex": "7nYnYb386",
+        "visit_date": "gmNjXcXId",
+        "distance_km": "El6XMVKbr",
+        "household_id": "4kmLKtU8Q",
+        "water_treated": "pqGaLg8YT",
+        "member_symptoms": "87M5kpMHq"
+      }
+    },
+    "report_custom": {},
+    "advanced_features": {
+      "_version": "20250820"
+    },
+    "map_styles": {},
+    "map_custom": {},
+    "content": {
+      "schema": "1",
+      "survey": [
+        {
+          "name": "household_id",
+          "type": "text",
+          "$kuid": "4kmLKtU8Q",
+          "label": [
+            "Household ID",
+            "Identifiant du ménage"
+          ],
+          "$xpath": "household_id",
+          "required": true,
+          "$autoname": "household_id"
+        },
+        {
+          "name": "visit_date",
+          "type": "date",
+          "$kuid": "gmNjXcXId",
+          "label": [
+            "Visit date",
+            "Date de visite"
+          ],
+          "$xpath": "visit_date",
+          "required": true,
+          "$autoname": "visit_date"
+        },
+        {
+          "name": "age_head",
+          "type": "integer",
+          "$kuid": "yE0Vc1Xp8",
+          "label": [
+            "Age of head of household (years)",
+            "Âge du chef de ménage (ans)"
+          ],
+          "$xpath": "age_head",
+          "required": true,
+          "$autoname": "age_head",
+          "constraint": ". >= 0 and . <= 120"
+        },
+        {
+          "name": "water_treated",
+          "type": "select_one",
+          "$kuid": "pqGaLg8YT",
+          "label": [
+            "Is drinking water treated?",
+            "L'eau de boisson est-elle traitée ?"
+          ],
+          "$xpath": "water_treated",
+          "required": true,
+          "$autoname": "water_treated",
+          "select_from_list_name": "yes_no"
+        },
+        {
+          "name": "distance_km",
+          "type": "decimal",
+          "$kuid": "El6XMVKbr",
+          "label": [
+            "Distance to nearest clinic (km)",
+            "Distance jusqu'au centre de santé (km)"
+          ],
+          "$xpath": "distance_km",
+          "required": false,
+          "$autoname": "distance_km",
+          "constraint": ". >= 0"
+        },
+        {
+          "name": "symptoms",
+          "type": "select_multiple",
+          "$kuid": "waUZCaZPp",
+          "label": [
+            "Symptoms in the household in the last 7 days (select all)",
+            "Symptômes dans le ménage au cours des 7 derniers jours (tous)"
+          ],
+          "$xpath": "symptoms",
+          "required": false,
+          "$autoname": "symptoms",
+          "select_from_list_name": "symptoms"
+        },
+        {
+          "name": "members",
+          "type": "begin_repeat",
+          "$kuid": "bNYde1D0p",
+          "label": [
+            "Household member",
+            "Membre du ménage"
+          ],
+          "$xpath": "members",
+          "$autoname": "members"
+        },
+        {
+          "name": "member_age",
+          "type": "integer",
+          "$kuid": "SI5MLMucM",
+          "label": [
+            "Member age (years)",
+            "Âge du membre (ans)"
+          ],
+          "$xpath": "members/member_age",
+          "required": true,
+          "$autoname": "member_age",
+          "constraint": ". >= 0 and . <= 120"
+        },
+        {
+          "name": "member_sex",
+          "type": "select_one",
+          "$kuid": "7nYnYb386",
+          "label": [
+            "Member sex",
+            "Sexe du membre"
+          ],
+          "$xpath": "members/member_sex",
+          "required": true,
+          "$autoname": "member_sex",
+          "select_from_list_name": "sex"
+        },
+        {
+          "name": "member_symptoms",
+          "type": "select_multiple",
+          "$kuid": "87M5kpMHq",
+          "label": [
+            "Member symptoms (select all)",
+            "Symptômes du membre (tous)"
+          ],
+          "$xpath": "members/member_symptoms",
+          "required": false,
+          "$autoname": "member_symptoms",
+          "select_from_list_name": "symptoms"
+        },
+        {
+          "type": "end_repeat",
+          "$kuid": "iG75JhNwt"
+        }
+      ],
+      "choices": [
+        {
+          "name": "yes",
+          "$kuid": "qLlGdUyp7",
+          "label": [
+            "Yes",
+            "Oui"
+          ],
+          "list_name": "yes_no",
+          "$autovalue": "yes"
+        },
+        {
+          "name": "no",
+          "$kuid": "73ckrSd5c",
+          "label": [
+            "No",
+            "Non"
+          ],
+          "list_name": "yes_no",
+          "$autovalue": "no"
+        },
+        {
+          "name": "female",
+          "$kuid": "ywLnLm9hw",
+          "label": [
+            "Female",
+            "Femme"
+          ],
+          "list_name": "sex",
+          "$autovalue": "female"
+        },
+        {
+          "name": "male",
+          "$kuid": "4KmBjDT7i",
+          "label": [
+            "Male",
+            "Homme"
+          ],
+          "list_name": "sex",
+          "$autovalue": "male"
+        },
+        {
+          "name": "fever",
+          "$kuid": "wgCv6mojv",
+          "label": [
+            "Fever",
+            "Fièvre"
+          ],
+          "list_name": "symptoms",
+          "$autovalue": "fever"
+        },
+        {
+          "name": "cough",
+          "$kuid": "Ahx1oKUnY",
+          "label": [
+            "Cough",
+            "Toux"
+          ],
+          "list_name": "symptoms",
+          "$autovalue": "cough"
+        },
+        {
+          "name": "diarrhoea",
+          "$kuid": "OzztbHOjW",
+          "label": [
+            "Diarrhoea",
+            "Diarrhée"
+          ],
+          "list_name": "symptoms",
+          "$autovalue": "diarrhoea"
+        },
+        {
+          "name": "vomiting",
+          "$kuid": "HZil9rLCl",
+          "label": [
+            "Vomiting",
+            "Vomissements"
+          ],
+          "list_name": "symptoms",
+          "$autovalue": "vomiting"
+        },
+        {
+          "name": "rash",
+          "$kuid": "emnE3FaHh",
+          "label": [
+            "Rash",
+            "Éruption cutanée"
+          ],
+          "list_name": "symptoms",
+          "$autovalue": "rash"
+        }
+      ],
+      "settings": {
+        "version": "2",
+        "id_string": "epiora_bridge_kobo",
+        "default_language": "English (en)"
+      },
+      "translated": [
+        "label"
+      ],
+      "translations": [
+        "English (en)",
+        "French (fr)"
+      ]
+    },
+    "downloads": [
+      {
+        "format": "xls",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ.xls"
+      },
+      {
+        "format": "xml",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ.xml"
+      }
+    ],
+    "embeds": [
+      {
+        "format": "xls",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/xls/"
+      },
+      {
+        "format": "xform",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/xform/"
+      }
+    ],
+    "analysis_form_json": {
+      "additional_fields": []
+    },
+    "xform_link": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/xform/",
+    "hooks_link": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/hooks/",
+    "tag_string": "",
+    "uid": "aRcw5zcGzFJPrEV9U7AhcJ",
+    "kind": "asset",
+    "xls_link": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/xls/",
+    "name": "Epiora bridge test (Kobo)",
+    "assignable_permissions": [
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/view_asset/",
+        "label": "View form"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/change_asset/",
+        "label": "Edit form"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/manage_asset/",
+        "label": "Manage project"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/add_submissions/",
+        "label": "Add submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/view_submissions/",
+        "label": "View submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/partial_submissions/",
+        "label": {
+          "default": "Act on submissions only from specific users",
+          "view_submissions": "View submissions only from specific users",
+          "change_submissions": "Edit submissions only from specific users",
+          "delete_submissions": "Delete submissions only from specific users",
+          "validate_submissions": "Validate submissions only from specific users"
+        }
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/change_submissions/",
+        "label": "Edit submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/delete_submissions/",
+        "label": "Delete submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/permissions/validate_submissions/",
+        "label": "Validate submissions"
+      }
+    ],
+    "permissions": [
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/pLUJUSewnF4wr6zSBBPXSD/",
+        "user": "https://<redacted-host>/api/v2/users/AnonymousUser/",
+        "permission": "https://<redacted-host>/api/v2/permissions/add_submissions/",
+        "label": "Add submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/p8eSZZvmizA4q7KDPSKxGT/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/add_submissions/",
+        "label": "Add submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/p8K6d363NNVQGSfaa4udvB/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/change_asset/",
+        "label": "Edit form"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/p8nk4C9MU4ArrR7ACLZnG3/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/change_submissions/",
+        "label": "Edit submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/pnyeZXeDFDpnTFSsv3QUcS/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/delete_submissions/",
+        "label": "Delete submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/pLakMZmasEq5TKphACCWUN/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/manage_asset/",
+        "label": "Manage project"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/pipdGaAKskNBR5NCz67hua/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/validate_submissions/",
+        "label": "Validate submissions"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/p4Jg7RVSVGkNnyX4zmNHjZ/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/view_asset/",
+        "label": "View form"
+      },
+      {
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/permission-assignments/pg45hrYHvbtxvdTsE3nLAq/",
+        "user": "https://<redacted-host>/api/v2/users/<redacted-person>/",
+        "permission": "https://<redacted-host>/api/v2/permissions/view_submissions/",
+        "label": "View submissions"
+      }
+    ],
+    "effective_permissions": [
+      {
+        "codename": "view_asset"
+      },
+      {
+        "codename": "add_submissions"
+      },
+      {
+        "codename": "change_asset"
+      },
+      {
+        "codename": "view_submissions"
+      },
+      {
+        "codename": "validate_submissions"
+      },
+      {
+        "codename": "change_submissions"
+      },
+      {
+        "codename": "delete_submissions"
+      },
+      {
+        "codename": "manage_asset"
+      },
+      {
+        "codename": "delete_asset"
+      }
+    ],
+    "exports": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/exports/",
+    "export_settings": [
+      {
+        "uid": "esXc7ZVSuaeH4E4qq7kBbMy",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/",
+        "data_url_csv": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/data.csv",
+        "data_url_xlsx": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/data.xlsx",
+        "name": "epiora-task16",
+        "date_modified": "2026-12-14T13:55:21.993194Z",
+        "export_settings": {
+          "lang": "_xml",
+          "type": "xls",
+          "fields": [],
+          "group_sep": "/",
+          "multiple_select": "both",
+          "include_media_url": false,
+          "xls_types_as_text": false,
+          "hierarchy_in_labels": false,
+          "fields_from_all_versions": true
+        }
+      }
+    ],
+    "data": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/",
+    "children": {
+      "count": 0
+    },
+    "subscribers_count": 0,
+    "status": "shared",
+    "access_types": null,
+    "data_sharing": {},
+    "paired_data": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/paired-data/",
+    "project_ownership": null,
+    "owner_label": "<redacted-person>",
+    "last_modified_by": "<redacted-person>",
+    "created_by": "<redacted-person>"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=6"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=6"
+  },
+  "body": {
+    "count": 9,
+    "next": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=8",
+    "previous": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=4",
+    "results": [
+      {
+        "_id": 845144604,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "4",
+        "visit_date": "2026-12-09",
+        "age_head": "65",
+        "water_treated": "no",
+        "distance_km": "33",
+        "symptoms": "cough rash",
+        "members": [
+          {
+            "members/member_age": "23",
+            "members/member_sex": "female",
+            "members/member_symptoms": "rash"
+          },
+          {
+            "members/member_age": "43",
+            "members/member_sex": "male",
+            "members/member_symptoms": "fever cough"
+          }
+        ],
+        "__version__": "vGRTzx89gzwLSL4b7sqemj",
+        "meta/instanceID": "uuid:a79cb2b2-fe81-40fd-85aa-d249280c1871",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "a79cb2b2-fe81-40fd-85aa-d249280c1871",
+        "meta/rootUuid": "uuid:a79cb2b2-fe81-40fd-85aa-d249280c1871",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:08:14",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      },
+      {
+        "_id": 845144660,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "5",
+        "visit_date": "2026-12-02",
+        "age_head": "66",
+        "water_treated": "yes",
+        "distance_km": "5",
+        "symptoms": "fever",
+        "members": [
+          {
+            "members/member_age": "43",
+            "members/member_sex": "male"
+          }
+        ],
+        "__version__": "vGRTzx89gzwLSL4b7sqemj",
+        "meta/instanceID": "uuid:099ac96c-b008-494b-988e-a2479b894654",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "099ac96c-b008-494b-988e-a2479b894654",
+        "meta/rootUuid": "uuid:099ac96c-b008-494b-988e-a2479b894654",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:08:32",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      }
+    ]
+  }
+}

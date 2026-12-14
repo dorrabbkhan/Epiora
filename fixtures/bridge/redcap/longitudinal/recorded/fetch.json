@@ -1,0 +1,39 @@
+{
+  "source": "https://github.com/OuhscBbmc/REDCapR",
+  "commit": "79a1d793a5a10e49aa141999efe6ceaae4f70a19",
+  "licence": "MIT; copyright REDCapR authors",
+  "files": [
+    {
+      "file": "arm.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal/arm.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "7e2aca65bbbbf6d9e95b9a08d13fcc66fdfd0e8582c1e595fd61ba2bc1ec4ff7",
+      "bytes": 34
+    },
+    {
+      "file": "event.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal/event.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "5fed9b8bb36a64bc0988e971a7b122e3529ad97354ccc6dc068428a965832ce3",
+      "bytes": 550
+    },
+    {
+      "file": "dictionary.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal/dictionary.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "f95194ca2aff20a703fe25eece98dc5b815ac386d5c41087e2ffe50426e54f2c",
+      "bytes": 9726
+    },
+    {
+      "file": "data.csv",
+      "url": "https://raw.githubusercontent.com/OuhscBbmc/REDCapR/79a1d793a5a10e49aa141999efe6ceaae4f70a19/inst/test-data/projects/longitudinal/data.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "737db185589caeb604f76e90daefa5633667eff3602e63b01421d7ca5580a1f3",
+      "bytes": 13232
+    }
+  ]
+}

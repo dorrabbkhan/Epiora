@@ -1,0 +1,69 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions?$top=2"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions?$top=2"
+  },
+  "body": {
+    "value": [
+      {
+        "household_id": "5",
+        "visit_date": "2026-12-07",
+        "age_head": 76,
+        "water_treated": "yes",
+        "symptoms": null,
+        "meta": {
+          "instanceID": "uuid:53904404-34a1-4092-bf15-617f1e30b771"
+        },
+        "__id": "uuid:53904404-34a1-4092-bf15-617f1e30b771",
+        "__system": {
+          "submissionDate": "2026-12-14T13:27:03.086Z",
+          "updatedAt": null,
+          "submitterId": "6",
+          "submitterName": "<redacted-person>",
+          "attachmentsPresent": 0,
+          "attachmentsExpected": 0,
+          "status": null,
+          "reviewState": null,
+          "deviceId": "<redacted-person>",
+          "edits": 0,
+          "formVersion": "1",
+          "deletedAt": null
+        },
+        "members@odata.navigationLink": "Submissions('uuid%3A53904404-34a1-4092-bf15-617f1e30b771')/members"
+      },
+      {
+        "household_id": "4",
+        "visit_date": "2026-12-06",
+        "age_head": 65,
+        "water_treated": "yes",
+        "symptoms": "fever",
+        "meta": {
+          "instanceID": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c"
+        },
+        "__id": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c",
+        "__system": {
+          "submissionDate": "2026-12-14T13:26:40.696Z",
+          "updatedAt": null,
+          "submitterId": "6",
+          "submitterName": "<redacted-person>",
+          "attachmentsPresent": 0,
+          "attachmentsExpected": 0,
+          "status": null,
+          "reviewState": null,
+          "deviceId": "<redacted-person>",
+          "edits": 0,
+          "formVersion": "1",
+          "deletedAt": null
+        },
+        "members@odata.navigationLink": "Submissions('uuid%3A348c043f-9f64-41b3-971c-8f3c2ede395c')/members"
+      }
+    ],
+    "@odata.context": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/$metadata#Submissions",
+    "@odata.nextLink": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions?%24top=2&%24skiptoken=01eyJpbnN0YW5jZUlkIjoidXVpZDozNDhjMDQzZi05ZjY0LTQxYjMtOTcxYy04ZjNjMmVkZTM5NWMifQ%3D%3D"
+  }
+}

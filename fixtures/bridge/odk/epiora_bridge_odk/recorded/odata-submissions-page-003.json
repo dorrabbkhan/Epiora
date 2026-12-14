@@ -1,0 +1,42 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions?%24top=2&%24skiptoken=01eyJpbnN0YW5jZUlkIjoidXVpZDphNjkyOWFjOC03Y2Y1LTRmODgtOGMyOS0yNDAwZWE5NWU4MTYifQ%3D%3D"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/Submissions?%24top=2&%24skiptoken=01eyJpbnN0YW5jZUlkIjoidXVpZDphNjkyOWFjOC03Y2Y1LTRmODgtOGMyOS0yNDAwZWE5NWU4MTYifQ%3D%3D"
+  },
+  "body": {
+    "value": [
+      {
+        "household_id": "1",
+        "visit_date": "2026-12-11",
+        "age_head": 54,
+        "water_treated": "yes",
+        "symptoms": "fever cough",
+        "meta": {
+          "instanceID": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8"
+        },
+        "__id": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8",
+        "__system": {
+          "submissionDate": "2026-12-14T13:25:50.301Z",
+          "updatedAt": null,
+          "submitterId": "6",
+          "submitterName": "<redacted-person>",
+          "attachmentsPresent": 0,
+          "attachmentsExpected": 0,
+          "status": null,
+          "reviewState": null,
+          "deviceId": "<redacted-person>",
+          "edits": 0,
+          "formVersion": "1",
+          "deletedAt": null
+        },
+        "members@odata.navigationLink": "Submissions('uuid%3Ac751dd05-389a-4ea5-aa1b-1331a4d471b8')/members"
+      }
+    ],
+    "@odata.context": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk.svc/$metadata#Submissions"
+  }
+}

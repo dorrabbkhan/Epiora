@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/"
+  },
+  "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "uid": "esXc7ZVSuaeH4E4qq7kBbMy",
+        "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/",
+        "data_url_csv": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/data.csv",
+        "data_url_xlsx": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/export-settings/esXc7ZVSuaeH4E4qq7kBbMy/data.xlsx",
+        "name": "epiora-task16",
+        "date_modified": "2026-12-14T13:55:21.993194Z",
+        "export_settings": {
+          "lang": "_xml",
+          "type": "xls",
+          "fields": [],
+          "group_sep": "/",
+          "multiple_select": "both",
+          "include_media_url": false,
+          "xls_types_as_text": false,
+          "hierarchy_in_labels": false,
+          "fields_from_all_versions": true
+        }
+      }
+    ]
+  }
+}

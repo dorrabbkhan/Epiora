@@ -1,0 +1,108 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk/submissions"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "effective_url": "https://<redacted-host>/v1/projects/1/forms/epiora_bridge_odk/submissions"
+  },
+  "body": [
+    {
+      "instanceId": "uuid:53904404-34a1-4092-bf15-617f1e30b771",
+      "submitterId": 6,
+      "deviceId": "<redacted-person>",
+      "createdAt": "2026-12-14T13:27:03.086Z",
+      "updatedAt": null,
+      "reviewState": null,
+      "userAgent": "<redacted-person>",
+      "deletedAt": null,
+      "currentVersion": {
+        "submitterId": 6,
+        "createdAt": "2026-12-14T13:27:03.086Z",
+        "instanceName": null,
+        "instanceId": "uuid:53904404-34a1-4092-bf15-617f1e30b771",
+        "current": true,
+        "deviceId": "<redacted-person>",
+        "userAgent": "<redacted-person>"
+      }
+    },
+    {
+      "instanceId": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c",
+      "submitterId": 6,
+      "deviceId": "<redacted-person>",
+      "createdAt": "2026-12-14T13:26:40.696Z",
+      "updatedAt": null,
+      "reviewState": null,
+      "userAgent": "<redacted-person>",
+      "deletedAt": null,
+      "currentVersion": {
+        "submitterId": 6,
+        "createdAt": "2026-12-14T13:26:40.696Z",
+        "instanceName": null,
+        "instanceId": "uuid:348c043f-9f64-41b3-971c-8f3c2ede395c",
+        "current": true,
+        "deviceId": "<redacted-person>",
+        "userAgent": "<redacted-person>"
+      }
+    },
+    {
+      "instanceId": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6",
+      "submitterId": 6,
+      "deviceId": "<redacted-person>",
+      "createdAt": "2026-12-14T13:26:23.542Z",
+      "updatedAt": null,
+      "reviewState": null,
+      "userAgent": "<redacted-person>",
+      "deletedAt": null,
+      "currentVersion": {
+        "submitterId": 6,
+        "createdAt": "2026-12-14T13:26:23.542Z",
+        "instanceName": null,
+        "instanceId": "uuid:91cc98b5-06b0-4c94-8123-a888f3b8dcb6",
+        "current": true,
+        "deviceId": "<redacted-person>",
+        "userAgent": "<redacted-person>"
+      }
+    },
+    {
+      "instanceId": "uuid:a6929ac8-7cf5-4f88-8c29-2400ea95e816",
+      "submitterId": 6,
+      "deviceId": "<redacted-person>",
+      "createdAt": "2026-12-14T13:26:02.987Z",
+      "updatedAt": null,
+      "reviewState": null,
+      "userAgent": "<redacted-person>",
+      "deletedAt": null,
+      "currentVersion": {
+        "submitterId": 6,
+        "createdAt": "2026-12-14T13:26:02.987Z",
+        "instanceName": null,
+        "instanceId": "uuid:a6929ac8-7cf5-4f88-8c29-2400ea95e816",
+        "current": true,
+        "deviceId": "<redacted-person>",
+        "userAgent": "<redacted-person>"
+      }
+    },
+    {
+      "instanceId": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8",
+      "submitterId": 6,
+      "deviceId": "<redacted-person>",
+      "createdAt": "2026-12-14T13:25:50.301Z",
+      "updatedAt": null,
+      "reviewState": null,
+      "userAgent": "<redacted-person>",
+      "deletedAt": null,
+      "currentVersion": {
+        "submitterId": 6,
+        "createdAt": "2026-12-14T13:25:50.301Z",
+        "instanceName": null,
+        "instanceId": "uuid:c751dd05-389a-4ea5-aa1b-1331a4d471b8",
+        "current": true,
+        "deviceId": "<redacted-person>",
+        "userAgent": "<redacted-person>"
+      }
+    }
+  ]
+}

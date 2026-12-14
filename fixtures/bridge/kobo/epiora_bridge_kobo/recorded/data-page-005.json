@@ -1,0 +1,48 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=8"
+  },
+  "response": {
+    "status": 200,
+    "content_type": "application/json",
+    "effective_url": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=8"
+  },
+  "body": {
+    "count": 9,
+    "next": null,
+    "previous": "https://<redacted-host>/api/v2/assets/aRcw5zcGzFJPrEV9U7AhcJ/data/?limit=2&start=6",
+    "results": [
+      {
+        "_id": 845144738,
+        "formhub/uuid": "5077ffa896824dff832e56c75d48ae68",
+        "household_id": "7",
+        "visit_date": "2026-12-09",
+        "age_head": "45",
+        "water_treated": "yes",
+        "distance_km": "3",
+        "members": [
+          {
+            "members/member_age": "22",
+            "members/member_sex": "male",
+            "members/member_symptoms": "rash"
+          }
+        ],
+        "__version__": "vGRTzx89gzwLSL4b7sqemj",
+        "meta/instanceID": "uuid:9d2ebd02-30ea-4e25-a3f5-5fbcfcf1ba88",
+        "_xform_id_string": "aRcw5zcGzFJPrEV9U7AhcJ",
+        "_uuid": "9d2ebd02-30ea-4e25-a3f5-5fbcfcf1ba88",
+        "meta/rootUuid": "uuid:9d2ebd02-30ea-4e25-a3f5-5fbcfcf1ba88",
+        "_attachments": [],
+        "_status": "submitted_via_web",
+        "_geolocation": [
+          null,
+          null
+        ],
+        "_submission_time": "2026-12-14T13:08:55",
+        "_validation_status": {},
+        "_submitted_by": "<redacted-person>"
+      }
+    ]
+  }
+}

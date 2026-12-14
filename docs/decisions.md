@@ -9236,3 +9236,130 @@ every test file are unchanged. Reason: slow Windows runners.
 Additional files outside the Task 11 Files block modified in fix round 5: none.
 
 Supersedes: —
+
+### v1.2 Task 16 — collection-bridge fixtures and independent goldens
+
+Decision: the bridge corpus uses the owner-created synthetic Kobo and ODK forms and the owner-approved
+REDCapR export-file leg. REDCap is explicitly **tested on export files** because the owner decided there is
+no REDCap API access for this task. The REDCapR files are pinned to commit
+`79a1d793a5a10e49aa141999efe6ceaae4f70a19`, their upstream SHA-256 values are recorded in each
+`recorded/fetch.json`, and they are byte-for-byte unmodified. The public longitudinal export's upstream
+test demographic strings are therefore preserved rather than redacted; the live-capture redaction rule is
+applied to the owner-created Kobo/ODK servers, while the REDCap files are public pinned oracle bytes. No
+suitable public REDCapR project with a repeating **event** was found; `longitudinal-with-repeating-instrument`
+covers repeating instruments only, so repeating-event coverage is a documented gap rather than a simulated
+fixture.
+
+The recorder redacts while capturing, before fixture bytes reach disk: tokens and session material, live
+hostnames, account/submitter/device identifiers and email-shaped strings are replaced, ZIP and XLSX binary
+payloads are redacted inside their members and rezipped, and writes fail if collected forbidden plaintext
+survives. ODK capture used host-scoped public-key pinning for the self-signed server, not a global TLS-off
+switch. REDCap raw-export layouts are validated before acceptance; a layout mismatch fails the recorder.
+
+The independent golden generator does not import or execute `epiora-bridge`. It parses the platform export
+layouts directly, emits data-free schema/label/link/row-count/content-hash JSON, and additionally carries a
+report whose entries use the bridge report kinds plus per-source-column accounting. Kobo deployed-version
+uids are mapped to form versions from the recorded asset metadata; fields introduced only in version 2 are
+missing on version-1 rows rather than false/zero. REDCap `longitudinal` uses `study_id` as its first/record
+field, so the golden canonicalises that key to `record_id` while preserving the source name in schema and a
+`renamed_field` report entry. A distinct raw key column remains present as a marked system column in
+addition to the normalised canonical key (for example ODK `meta-instanceID` beside `instanceID`); its
+two accounting actions are therefore intentional, not duplicate unmapped-column accounting. Kobo
+per-choice detail columns are consumed as boolean source columns where the export provides them, with
+the original space-separated value as the fallback shape.
+
+Ambiguity recorded for owner review: the live Kobo project contains 9 root submissions (6 version-1 and
+3 version-2), not the 4+3 split in the initial task note, and its household identifiers are numeric strings
+rather than illustrative `H001…` values. No submissions were deleted or edited. The Kobo repeat link uses the
+platform-native `_index` → `_parent_index` export columns; each child row still carries the canonical root
+`_uuid`. The workflow also runs on pushes to `v1.2/**` bridge paths because `workflow_dispatch` is not
+selectable for a workflow that has not yet reached the default branch; the producing run and artifact are
+therefore verifiable in this PR, and manual dispatch regenerates the same artifact after merge.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+- `.github/workflows/bridge-golden.yml`
+- `docs/decisions.md`
+- `fixtures/bridge/README.md`
+- `fixtures/bridge/golden/kobo-epiora_bridge_kobo.json`
+- `fixtures/bridge/golden/odk-epiora_bridge_odk.json`
+- `fixtures/bridge/golden/redcap-longitudinal-with-repeating-instrument.json`
+- `fixtures/bridge/golden/redcap-longitudinal.json`
+- `fixtures/bridge/golden/redcap-validation-types-1.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/export.xlsx`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/kobo_v1.xlsx`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/kobo_v2.xlsx`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/asset.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/data-page-001.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/data-page-002.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/data-page-003.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/data-page-004.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/data-page-005.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/export-settings-list.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/export-settings.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/export-xlsx.json`
+- `fixtures/bridge/kobo/epiora_bridge_kobo/recorded/form-xlsx.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/odk_v1.xlsx`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/form-xlsx.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/form.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/forms.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-members-001-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-members-002-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-members-003-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-members-004-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-members-005-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-submissions-page-001.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-submissions-page-002.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/odata-submissions-page-003.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/project.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/session.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/submissions-csv-zip.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/recorded/submissions.json`
+- `fixtures/bridge/odk/epiora_bridge_odk/submissions.csv.zip`
+- `fixtures/bridge/redcap/longitudinal-with-repeating-instrument/data.csv`
+- `fixtures/bridge/redcap/longitudinal-with-repeating-instrument/dictionary.csv`
+- `fixtures/bridge/redcap/longitudinal-with-repeating-instrument/recorded/fetch.json`
+- `fixtures/bridge/redcap/longitudinal/arm.csv`
+- `fixtures/bridge/redcap/longitudinal/data.csv`
+- `fixtures/bridge/redcap/longitudinal/dictionary.csv`
+- `fixtures/bridge/redcap/longitudinal/event.csv`
+- `fixtures/bridge/redcap/longitudinal/recorded/fetch.json`
+- `fixtures/bridge/redcap/validation-types-1/data.csv`
+- `fixtures/bridge/redcap/validation-types-1/dictionary.csv`
+- `fixtures/bridge/redcap/validation-types-1/project.xml`
+- `fixtures/bridge/redcap/validation-types-1/recorded/fetch.json`
+- `scripts/bridge/archive-redact.mjs`
+- `scripts/bridge/curl.mjs`
+- `scripts/bridge/dataset-build.mjs`
+- `scripts/bridge/formspec.mjs`
+- `scripts/bridge/golden.mjs`
+- `scripts/bridge/golden.test.mjs`
+- `scripts/bridge/map-redcap.mjs`
+- `scripts/bridge/map-xls.mjs`
+- `scripts/bridge/record.mjs`
+- `scripts/bridge/redact.mjs`
+- `scripts/bridge/redcap-layout.mjs`
+- `scripts/bridge/tabular.mjs`
+- `scripts/bridge/values.mjs`
+
+Files outside the Task 16 Files block modified or created by full path:
+- `scripts/bridge/archive-redact.mjs` — ZIP/XLSX member-level redaction and deterministic recompression;
+  keeping this out of the recorder preserves the single-purpose file split.
+- `scripts/bridge/curl.mjs` — the small curl subprocess wrapper needed for proxy/TLS/pinned-public-key
+  capture without embedding credentials in command lines.
+- `scripts/bridge/dataset-build.mjs` — shared typed-dataset construction, coercion accounting and canonical
+  label-set assembly for the independent mapper.
+- `scripts/bridge/formspec.mjs` — independent XLSForm/REDCap dictionary parsing; kept separate from export
+  mapping under the single-purpose/~400-line rule.
+- `scripts/bridge/golden.test.mjs` — the task's parser, privacy, layout and golden-contract tests; the
+  Files block names implementation scripts but no test file, while the repository hard rule requires tests
+  in the same PR.
+- `scripts/bridge/map-redcap.mjs` — independent REDCap raw-export mapping.
+- `scripts/bridge/map-xls.mjs` — independent Kobo/ODK export mapping.
+- `scripts/bridge/redact.mjs` — recursive secret/hostname/personal-identifier redaction primitives.
+- `scripts/bridge/redcap-layout.mjs` — REDCap raw-export layout validation used before pinned files are
+  accepted.
+- `scripts/bridge/tabular.mjs` — dependency-free CSV/ZIP/XLSX reading and deterministic ZIP writing.
+- `scripts/bridge/values.mjs` — scalar/date/time conversion helpers split from the mapper under the
+  single-purpose/~400-line rule.
+
+Supersedes: —
