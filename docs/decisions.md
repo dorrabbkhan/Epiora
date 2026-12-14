@@ -9372,3 +9372,18 @@ Files outside the Task 4 Files block, supplementing the earlier Task 4 entry:
 
 Supersedes: the earlier Task 4 bullet saying REGRESS registry rows conservatively use `iterative`; the owner
 has now directed `closed_form` registry rows with per-fixture corpus classes preserved.
+
+## 2026-12-14 — v1.2 Task 4 fix round 2 explain-template snapshot
+
+Context: merging `origin/main` brought in Task 11's `explain_templates_output_unchanged` package contract.
+The live registry already contained Task 4's `method.qr_linear_regression`; the MCP snapshot did not. The
+required fix is additive snapshot accounting only: the renderer, templates, test, fixtures, tolerances and every
+pre-existing snapshot entry are unchanged.
+
+Files outside the Task 4 Files block, supplementing the earlier Task 4 entries:
+
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — one additive snapshot entry for the new
+  `method.qr_linear_regression` template, with the exact `renderExplanation` output used by the package
+  contract; no existing entry changed.
+
+Supersedes: —
