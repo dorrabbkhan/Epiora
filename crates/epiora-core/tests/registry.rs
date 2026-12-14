@@ -118,9 +118,11 @@ fn every_registry_fixture_exists_and_contains_the_statistic() {
                 ));
                 continue;
             }
-            let fixture: Value =
+            let raw: Value =
                 serde_json::from_str(&std::fs::read_to_string(&path).expect("read fixture"))
                     .expect("parse fixture");
+            let fixture =
+                epiora_core::corpus::model::standard_or_clone(&raw).expect("standard corpus shape");
             if !path_exists(&fixture["expected"], rel) {
                 problems.push(format!(
                     "{}: not a leaf path in {fixture_id}",
@@ -143,7 +145,11 @@ fn path_exists(expected: &Value, rel: &str) -> bool {
         };
         let mut next = Vec::new();
         for node in frontier {
-            if let Some(child) = node.get(key) {
+            if key.starts_with('<') && key.ends_with('>') && !is_arr {
+                if let Some(object) = node.as_object() {
+                    next.extend(object.values());
+                }
+            } else if let Some(child) = node.get(key) {
                 if is_arr {
                     if let Some(items) = child.as_array() {
                         next.extend(items);

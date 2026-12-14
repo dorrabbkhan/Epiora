@@ -92,12 +92,61 @@ pub fn method(statistic: &str) -> &'static str {
     }
     match statistic.split('.').next().unwrap_or(statistic) {
         "freq" => "fixtures/R/freq.R",
+        "regress" => "fixtures/R/model.R",
         "means" => "fixtures/R/means.R",
         "rxc" => "fixtures/R/rxc.R",
         "stratified_two_by_two" => "fixtures/R/stratified.R",
         "two_by_two" => "fixtures/R/twobytwo.R",
         _ => "fixtures/R/calc.R",
     }
+}
+
+/// Whether `pattern` is a REGRESS coefficient-family row and matches
+/// `concrete`'s whole final term. The term is always the last component
+/// of `regress.<stat>.<term>` and may itself contain dots or brackets.
+fn regress_term_matches(pattern: &str, concrete: &str) -> bool {
+    let mut parts = pattern.split('.');
+    let (Some("regress"), Some(stat), Some("<term>"), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    let prefix_len = "regress".len() + 1 + stat.len() + 1;
+    concrete
+        .strip_prefix(&pattern[..prefix_len])
+        .is_some_and(|term| !term.is_empty())
+}
+
+/// Whether registry statistic `pattern` matches the concrete emitted
+/// statistic `concrete`. A segment of the form `<name>` is a wildcard
+/// for exactly one non-empty path segment, except that a REGRESS
+/// `<term>` wildcard consumes the whole remainder because the term is
+/// the path's final component; every other segment must be
+/// byte-identical, so existing registry rows keep their exact-match
+/// meaning.
+pub fn statistic_matches(pattern: &str, concrete: &str) -> bool {
+    if regress_term_matches(pattern, concrete) {
+        return true;
+    }
+    let p: Vec<&str> = pattern.split('.').collect();
+    let c: Vec<&str> = concrete.split('.').collect();
+    p.len() == c.len()
+        && p.iter().zip(&c).all(|(p, c)| {
+            p == c || (p.starts_with('<') && p.ends_with('>') && p.len() > 2 && !c.is_empty())
+        })
+}
+
+/// The registry row covering one concrete emitted statistic id.
+/// Exact rows win over wildcard rows.
+pub fn coverage_for_statistic(statistic: &str) -> Option<&'static Coverage> {
+    REGISTRY
+        .iter()
+        .find(|c| c.statistic == statistic)
+        .or_else(|| {
+            REGISTRY
+                .iter()
+                .find(|c| statistic_matches(c.statistic, statistic))
+        })
 }
 
 /// Every registry entry for `family` (the prefix before the first `.`).

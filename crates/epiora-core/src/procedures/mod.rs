@@ -4,6 +4,7 @@
 
 mod freq;
 mod means;
+pub mod regress;
 mod tables;
 
 pub use freq::freq;
@@ -18,7 +19,7 @@ use crate::stats::{
     Anova, Bartlett, CategoryStats, GroupStats, KruskalWallis, RxcStats, StratifiedStats,
     TwoByTwoStats, TwoGroupTests,
 };
-use crate::validation::{statistic_ids, REGISTRY};
+use crate::validation::{coverage_for_statistic, statistic_ids};
 use crate::EngineError;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -295,7 +296,7 @@ fn build_receipt(
     for (family, value) in stats {
         for path in statistic_ids(value) {
             let id = format!("{family}.{path}");
-            if let Some(c) = REGISTRY.iter().find(|c| c.statistic == id) {
+            if let Some(c) = coverage_for_statistic(&id) {
                 entries.insert(
                     id.clone(),
                     ValidationEntry {

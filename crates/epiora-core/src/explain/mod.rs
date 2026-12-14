@@ -16,6 +16,7 @@ mod calc;
 pub mod formulas;
 mod freq;
 mod means;
+mod model;
 mod path;
 mod steps;
 mod two_by_two;
@@ -99,7 +100,8 @@ pub fn explain_procedure(
         | ("tables", "two_by_two")
         | ("tables", "stratified_two_by_two")
         | ("tables", "rxc")
-        | ("means", "means") => {
+        | ("means", "means")
+        | ("regress", "regress") => {
             run_procedure(ds, procedure, options)?.trace_sub(family, statistic, sub)
         }
         _ => Err(path::unknown(statistic)),
@@ -141,6 +143,7 @@ pub struct ProcedureRun(ProcedureRunInner);
 enum ProcedureRunInner {
     Freq(Box<freq::FreqRun>),
     Means(Box<means::MeansRun>),
+    Regress(Box<model::RegressRun>),
     Tables(Box<two_by_two::TablesRun>),
 }
 
@@ -159,6 +162,7 @@ impl ProcedureRun {
             }
             (ProcedureRunInner::Tables(r), "rxc") => r.trace_rxc(statistic, sub),
             (ProcedureRunInner::Means(r), "means") => r.trace(statistic, sub),
+            (ProcedureRunInner::Regress(r), "regress") => r.trace(statistic, sub),
             _ => Err(path::unknown(statistic)),
         }
     }
@@ -195,6 +199,9 @@ pub fn run_procedure(
         }
         "tables" => two_by_two::run(ds, options)
             .map(|r| ProcedureRun(ProcedureRunInner::Tables(Box::new(r)))),
+        "regress" => {
+            model::run(ds, options).map(|r| ProcedureRun(ProcedureRunInner::Regress(Box::new(r))))
+        }
         _ => Err(path::unknown(procedure)),
     }
 }

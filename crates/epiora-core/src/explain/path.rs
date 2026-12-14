@@ -19,9 +19,34 @@ pub struct Segment {
     pub index: Option<usize>,
 }
 
+/// The `(statistic family, term)` of a REGRESS coefficient-family
+/// path. The term is always the path's final component, so it consumes
+/// the whole remainder even when a level spelling contains `.` or `[]`.
+fn regress_term(path: &str) -> Option<(&str, &str)> {
+    let rest = path.strip_prefix("regress.")?;
+    for stat in ["ci_lower", "ci_upper", "coef", "se", "t", "p"] {
+        if let Some(term) = rest.strip_prefix(&format!("{stat}.")) {
+            return (!term.is_empty()).then_some((stat, term));
+        }
+    }
+    None
+}
+
+fn bare(key: &str) -> Segment {
+    Segment {
+        key: key.to_string(),
+        index: None,
+    }
+}
+
 /// Splits a concrete path into segments. `a.b[2].c` →
 /// `[a, b[2], c]`; the registry `[]` spelling maps to `index: None`.
+/// A REGRESS coefficient-family term is the final component and is not
+/// split or index-parsed: levels may contain dots or brackets.
 pub fn parse(path: &str) -> Vec<Segment> {
+    if let Some((stat, term)) = regress_term(path) {
+        return vec![bare("regress"), bare(stat), bare(term)];
+    }
     let mut out = Vec::new();
     for part in path.split('.') {
         match part.find('[') {
@@ -35,10 +60,7 @@ pub fn parse(path: &str) -> Vec<Segment> {
                 };
                 out.push(Segment { key, index });
             }
-            _ => out.push(Segment {
-                key: part.to_string(),
-                index: None,
-            }),
+            _ => out.push(bare(part)),
         }
     }
     out
