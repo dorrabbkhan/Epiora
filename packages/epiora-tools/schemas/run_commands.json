@@ -97,6 +97,9 @@
                   "rows_not_allowed"
                 ]
               },
+              "may_differ": {
+                "type": "boolean"
+              },
               "output": {
                 "type": "object",
                 "additionalProperties": false,

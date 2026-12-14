@@ -82,7 +82,7 @@ pub struct CalculatorStamp {
 
 /// `engine` — fixed at build time; the engine reads no environment at
 /// run time (spec §4.1).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct EngineStamp {
     /// `"epiora-core"`.
@@ -106,7 +106,7 @@ impl EngineStamp {
 
 /// One `validation` entry: the registry coverage of an emitted
 /// statistic.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ValidationEntry {
     /// Family-prefixed statistic id, e.g.
