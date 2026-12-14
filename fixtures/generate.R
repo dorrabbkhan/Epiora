@@ -24,7 +24,7 @@ FIXTURES_DIR <- script_dir
 # generation. Keep these diagnostics on stdout; fixture bytes are unchanged.
 cat("model.blas.sessionInfo=", sessionInfo()$BLAS, "\n", sep = "")
 cat("model.lapack.sessionInfo=", sessionInfo()$LAPACK, "\n", sep = "")
-cat("model.blas.extSoftVersion=", extSoftVersion()[["BLAS"]], "\n", sep = "")
+cat("model.blas.extSoftVersion=", extSoftVersion()["BLAS"], "\n", sep = "")
 cpu_line <- grep("^model name[[:space:]]*:",
                  readLines("/proc/cpuinfo", warn = FALSE), value = TRUE)[1L]
 cpu_model <- if (is.na(cpu_line)) {

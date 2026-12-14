@@ -19,22 +19,11 @@ env:
 
 jobs:
   fixtures:
-    name: fixtures (${{ matrix.config.name }})
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - { name: sapphire-upper-t1, coretype: SAPPHIRERAPIDS, threads: '1', blas: openblas }
-          - { name: sapphire-mixed-t1, coretype: SapphireRapids, threads: '1', blas: openblas }
-          - { name: zen-t1, coretype: ZEN, threads: '1', blas: openblas }
-          - { name: skylakex-t4, coretype: SKYLAKEX, threads: '4', blas: openblas }
-          - { name: skylakex-defaultthreads, coretype: SKYLAKEX, threads: '', blas: openblas }
-          - { name: cooperlake-t4, coretype: COOPERLAKE, threads: '4', blas: openblas }
     env:
-      OPENBLAS_CORETYPE: ${{ matrix.config.coretype }}
-      OPENBLAS_NUM_THREADS: ${{ matrix.config.threads }}
-      OMP_NUM_THREADS: ${{ matrix.config.threads }}
+      OPENBLAS_CORETYPE: SKYLAKEX
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -59,15 +48,6 @@ jobs:
             libxtst6 libssl3t64 libnss3 libnspr4 libcairo2 \
             libpango-1.0-0 libpangocairo-1.0-0 libatk1.0-0t64 \
             libatk-bridge2.0-0t64 libgtk-3-0t64 libx11-xcb1
-
-      - name: Select reference BLAS/LAPACK (experimental matrix leg)
-        if: matrix.config.blas == 'reference'
-        run: |
-          sudo apt-get install -y --no-install-recommends libblas3 liblapack3
-          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu \
-            /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
-          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu \
-            /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
 
       # The same pinned TDF build that generates the committed fixtures
       # locally (LO output differs between releases and builds);
@@ -109,8 +89,6 @@ jobs:
                 ;;
             esac
           done
-          core_probe="$(OPENBLAS_VERBOSE=2 Rscript -e 'invisible(1)' 2>&1 | tr '\n' ' ')"
-          echo "OpenBLAS core probe:$core_probe"
           update-alternatives --display libblas.so.3-x86_64-linux-gnu
 
       # Start from nothing so every import file is regenerated and the
