@@ -1,0 +1,171 @@
+name: tools
+
+# The v1.2 tool-layer gate: Node-release wasm, the package tests and
+# the app tests on every desktop OS. The Windows leg is required for
+# the path/junction access-policy tests.
+
+on:
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'crates/**'
+      - 'app/src/explain/**'
+      - 'app/package.json'
+      - 'app/package-lock.json'
+      - 'scripts/wasm-build.sh'
+      - '.github/workflows/tools.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - 'crates/**'
+      - 'app/src/explain/**'
+      - 'app/package.json'
+      - 'app/package-lock.json'
+      - 'scripts/wasm-build.sh'
+      - '.github/workflows/tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WASM_BINDGEN_VERSION: 0.2.129
+  WASM_PACK_VERSION: 0.15.1
+  BINARYEN_VERSION: version_133
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            wasm_bindgen_target: x86_64-unknown-linux-musl
+            wasm_bindgen_sha: 82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e
+            wasm_pack_target: x86_64-unknown-linux-musl
+            wasm_pack_sha: 410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2
+            binaryen_target: x86_64-linux
+            binaryen_sha: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+          - os: macos-latest
+            wasm_bindgen_target: aarch64-apple-darwin
+            wasm_bindgen_sha: 81d4a23d56b3c3eb8187658329116d50e0b228a93b343825fb71f70179051cd1
+            wasm_pack_target: aarch64-apple-darwin
+            wasm_pack_sha: bcaf2a418ae39c874b072ea122fec58e11970862cbd8fd4eca2f00a17f76c536
+            binaryen_target: arm64-macos
+            binaryen_sha: ad66da82ac13f163e424b1643f16c6dfcccc98b5966296b43e52d3cab04f84a8
+          - os: windows-latest
+            wasm_bindgen_target: x86_64-pc-windows-msvc
+            wasm_bindgen_sha: 79e348c169d0c10c0b287647f1e753d0985353ca96800bc29be8f4261baf13e6
+            wasm_pack_target: x86_64-pc-windows-msvc
+            wasm_pack_sha: 80afe1f95aaa3f7442917c4457c8316bd1a383c1f27eb0e40601ff3ee3217583
+            binaryen_target: x86_64-windows
+            binaryen_sha: 17a2cbeac6b5693c5fbafab3838d3c65fd9c1eb38b05f5baec6c657e8c84995b
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        with:
+          workspaces: .
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install wasm tools (pinned, SHA-256 verified)
+        run: |
+          set -euo pipefail
+          sha_of() {
+            if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+          }
+          verify() {
+            actual="$(sha_of "$1")"
+            [ "$actual" = "$2" ] || { echo "sha256 mismatch for $1: $actual (want $2)" >&2; exit 1; }
+          }
+          tools="$PWD/target/bin"
+          libdir="$PWD/target/lib"
+          mkdir -p "$tools" "$libdir" dl
+          cd dl
+          curl -sSfLo wb.tar.gz "https://github.com/rustwasm/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-${{ matrix.wasm_bindgen_target }}.tar.gz"
+          verify wb.tar.gz "${{ matrix.wasm_bindgen_sha }}"
+          curl -sSfLo wp.tar.gz "https://github.com/rustwasm/wasm-pack/releases/download/v${WASM_PACK_VERSION}/wasm-pack-v${WASM_PACK_VERSION}-${{ matrix.wasm_pack_target }}.tar.gz"
+          verify wp.tar.gz "${{ matrix.wasm_pack_sha }}"
+          curl -sSfLo be.tar.gz "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/binaryen-${BINARYEN_VERSION}-${{ matrix.binaryen_target }}.tar.gz"
+          verify be.tar.gz "${{ matrix.binaryen_sha }}"
+          tar -xzf wb.tar.gz -C "$tools" --strip-components=1
+          tar -xzf wp.tar.gz -C "$tools" --strip-components=1
+          tar -xzf be.tar.gz -C "$tools" --strip-components=2 "binaryen-${BINARYEN_VERSION}/bin/"
+          tar -xzf be.tar.gz -C "$libdir" --strip-components=2 "binaryen-${BINARYEN_VERSION}/lib/"
+          cd ..
+          rm -rf dl
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-pack" --version
+          "$tools/wasm-opt" --version
+
+      - name: Build web and Node wasm packages
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/target/bin:$PATH"
+          for crate in epiora-wasm epiora-import-wasm epiora-legacy-wasm epiora-lang-wasm epiora-bridge-wasm; do
+            scripts/wasm-build.sh release "$crate"
+            scripts/wasm-build.sh node-release "$crate"
+          done
+          # app/src/explain/guard.test.ts and app/src/calc/guide.test.ts
+          # drive the corpus through the Node parity build, exactly as
+          # scripts/check-app.sh does.
+          scripts/wasm-build.sh parity epiora-wasm
+
+      - name: Install package dependencies
+        run: npm ci
+        working-directory: packages
+
+      - name: Install app dependencies
+        run: npm ci
+        working-directory: app
+
+      # Same browser set as the app workflow's Vitest store-opfs lane.
+      # System dependency installation is Linux-only; macOS and Windows
+      # runners already carry the system libraries Playwright needs.
+      - name: Install Playwright browsers
+        run: |
+          if [ "${{ runner.os }}" = Linux ]; then
+            npx playwright install --with-deps chromium firefox webkit
+          else
+            npx playwright install chromium firefox webkit
+          fi
+        working-directory: app
+
+      - name: Package tests
+        run: npm test
+        working-directory: packages
+
+      - name: Build store-stdio
+        run: cargo build -p epiora-store-native --features stdio
+        working-directory: app/src-tauri
+
+      - name: App tests
+        if: ${{ runner.os != 'Windows' }}
+        run: npm test
+        working-directory: app
+
+      - name: App tests (Windows, Chromium and Firefox)
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          npx vitest run --project unit
+          npx vitest run --project store-opfs --browser.name=chromium --testTimeout=60000
+          npx vitest run --project store-opfs --browser.name=firefox --testTimeout=60000
+        working-directory: app
