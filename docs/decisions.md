@@ -9727,3 +9727,39 @@ Files outside the Task 5 Files block added or changed by this fix round, by full
   release path remains exercised before worker death.
 
 Supersedes: —
+
+### v1.2 Task 5 fix round 3 — bounded OPFS sahpool headroom
+
+The owner approved this third fix round on 2026-12-15 and chose bounded on-demand headroom rather than
+restoring the fixed 64-slot reservation. Round 2 had removed write-time headroom: when a database
+constructor took the pool's last free slot, the next journal-writing transaction failed with
+`SQLITE_CANTOPEN`, and reopening that database could never trigger the constructor-failure growth path.
+`openOpfsStore` now ensures at least the bounded number of free sahpool slots needed for journal/temp
+files of open databases (`SAHPOOL_HEADROOM = 4`) both before constructing the database and again after
+construction consumes its slot, growing with `addCapacity` only by the shortfall. The existing
+grow-and-retry path for a constructor failure remains in place, and no fixed dozens-slot reservation returns.
+
+The regression coverage uses a test-only sqlite-wasm worker to seed a fresh six-slot pool: five
+persistent databases for the new-sixth-database write case, and six for the already-full-pool reopen
+case. It opens through the real product path, performs a journal-writing transaction, and verifies
+close/reopen. The pool assertion requires at least the headroom and bounds capacity at file count plus
+headroom plus the constructor retry growth step, so the WebKit sync-access-handle fix continues to hold. The round-2 test-side OPFS cleanup and the existing opfs-cleanup regression test stay.
+No test timeout, retry, skip, only or project configuration changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — replaces round 2's constructor-failure-only growth with bounded on-demand
+  sahpool headroom before and after database construction while retaining constructor grow-and-retry.
+- `app/src/worker/integration-helpers.ts` — shares the sahpool slot/file-count inspection helper and
+  adds a no-retry conformance-harness open used only where a deterministic open failure must not be hidden.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — uses the shared sahpool inspection helper; the existing
+  cleanup regression test remains.
+- `app/src/worker/opfs-headroom.browser.test.ts` — regression coverage for a write transaction after the
+  sixth database consumes a fresh pool's last slot, for close/reopen of that database, and for bounded
+  pool capacity.
+- `app/src/worker/opfs-pool-seed.worker.ts` — test-only sqlite-wasm worker that seeds the persistent
+  full-pool precondition without going through the headroom policy under test, then pauses the VFS so its
+  handles do not leak.
+
+Supersedes: the capacity-growth decision in v1.2 Task 5 fix round 2; its WebKit OPFS test-state cleanup
+remains in force.

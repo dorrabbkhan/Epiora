@@ -27,6 +27,9 @@ const MIGRATIONS: { version: number; sql: string }[] = [
 
 const WRITE_RE =
   /^\s*(?:insert|update|delete|replace|create|drop|alter|vacuum|reindex|attach|detach|truncate)\b/i;
+// Slots for journal/temp files of open databases.
+const SAHPOOL_HEADROOM = 4;
+const SAHPOOL_CONSTRUCTOR_RETRY_GROWTH = 8;
 
 let sqlite3P: Promise<Sqlite3Static> | null = null;
 let poolP: Promise<SAHPoolUtil> | null = null;
@@ -58,6 +61,12 @@ function getPool(): Promise<SAHPoolUtil> {
       throw e;
     });
   return poolP;
+}
+
+async function ensureSahpoolHeadroom(pool: SAHPoolUtil): Promise<void> {
+  const free = Number(pool.getCapacity()) - Number(pool.getFileCount());
+  const shortfall = SAHPOOL_HEADROOM - free;
+  if (shortfall > 0) await pool.addCapacity(shortfall);
 }
 
 /**
@@ -180,7 +189,9 @@ export async function openOpfsStore(name: string): Promise<Store> {
     // The pool's file slots are fixed and persistent across sessions
     // (default 6, journals included). Do not pre-reserve dozens of them:
     // every slot is a sync access handle this worker must open and hold.
-    // Capacity grows only when a new database actually fills the pool below.
+    // Keep only enough free slots for journal/temp files, both before the
+    // constructor takes its database slot and after that slot is consumed.
+    await ensureSahpoolHeadroom(pool);
     try {
       db = new pool.OpfsSAHPoolDb(name);
     } catch (e) {
@@ -190,9 +201,10 @@ export async function openOpfsStore(name: string): Promise<Store> {
       if (Number(pool.getFileCount()) < Number(pool.getCapacity())) {
         throw mapError(sqlite3, e, 'acquire');
       }
-      await pool.addCapacity(8);
+      await pool.addCapacity(SAHPOOL_CONSTRUCTOR_RETRY_GROWTH);
       db = new pool.OpfsSAHPoolDb(name);
     }
+    await ensureSahpoolHeadroom(pool);
   } catch (e) {
     throw mapError(sqlite3, e, 'acquire');
   }
