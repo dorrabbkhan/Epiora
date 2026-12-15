@@ -9859,6 +9859,42 @@ Files outside the Task 17/17a Files block modified or created by full path:
   use of that split.
 - `docs/decisions.md` — this fix-round decision and file-accounting entry.
 
+Fix round 3 (owner-approved review of PR #153): credentialed GET byte downloads now follow at most
+`MAX_REDIRECT_HOPS` redirects, one hop at a time. Every resolved target must be an absolute HTTP(S) URL,
+HTTPS never downgrades to HTTP, and authorization headers are dropped permanently when a chain leaves the
+configured source origin. Credential-bearing POSTs still use the single-send path, so a redirect there remains
+`bridge_network`. The replay harness synthesizes the recorded Kobo export redirect from `effective_url`
+without editing fixture bytes. ODK OData validation now crawls navigation links recursively, including links
+nested inside row structure objects, resolves service-root-relative links against the service document root,
+follows `@odata.nextLink` at every level, and uses a visited-page set plus the named `MAX_ODATA_DEPTH` and
+`MAX_ODATA_PAGES` bounds. No fixture, golden, tolerance or existing assertion changed; the Kobo golden root
+hash remains `6dd95f13c26eb833970f7fbaea54ff43e3fbbb1ffd610c9ffbcd5f9b30c4f68a`.
+
+Fix-round-3 exact file accounting. Files block members modified or created by full path:
+- `app/src-tauri/src/bridge/mod.rs` — carries response headers across the internal HTTP abstraction and
+  routes only GET byte downloads through the bounded redirect walker; POSTs keep the existing single-send
+  error mapping.
+- `app/src-tauri/src/bridge/kobo.rs`, `app/src-tauri/src/bridge/odk.rs` and
+  `app/src-tauri/src/bridge/redcap.rs` — pass the configured source origin into byte downloads; ODK also
+  recursively crawls nested repeat navigation links with the bounds described above.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `app/src-tauri/src/bridge/redirect.rs` — the bounded redirect walker, target validation, HTTPS downgrade
+  rejection, hop limit and cross-origin authorization stripping.
+- `app/src-tauri/tests/bridge.rs` — updates its one manual replay route for the harness's response-header
+  field.
+- `app/src-tauri/tests/bridge_support/mod.rs` — synthesizes a recorded GET redirect as 302 at the request
+  URL plus the recorded body at `effective_url` (URL-normalising the redacted target exactly as the client
+  must before sending it), and records request headers in memory so focused tests can assert same-origin
+  retention and cross-origin stripping of authorization.
+- `app/src-tauri/tests/bridge_support/redirect_tests.rs` — `kobo_export_follows_recorded_redirect`,
+  `redirect_to_other_origin_drops_credentials`, `https_to_http_redirect_is_bridge_network` and
+  `redirect_hop_limit_is_bridge_network`.
+- `app/src-tauri/tests/bridge_support/nested_repeat_tests.rs` — synthetic two-page root → repeat → nested
+  repeat crawls covering `odk_nested_repeat_paginates_all_levels` and
+  `odk_nested_repeat_failed_page_creates_no_version` without fixture edits.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+
 Supersedes: —
 
 ### v1.2 Task 17b — collection bridge Connect UI and e2e

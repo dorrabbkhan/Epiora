@@ -9,6 +9,7 @@ pub mod tokens;
 mod kobo;
 mod odk;
 mod redcap;
+mod redirect;
 
 use serde::{Deserialize, Serialize};
 
@@ -173,6 +174,8 @@ impl BridgeRequest {
 pub struct BridgeResponse {
     /// HTTP status code.
     pub status: u16,
+    /// Response header name/value pairs.
+    pub headers: Vec<(String, String)>,
     /// Response body bytes.
     pub body: Vec<u8>,
 }
@@ -187,9 +190,8 @@ pub trait BridgeHttp {
 }
 
 /// Production HTTP client. rustls is mandatory and invalid TLS is a
-/// `bridge_network` failure; it is never bypassed. Redirects are not
-/// followed because credential-bearing POST bodies must not be replayed
-/// to a second origin.
+/// `bridge_network` failure; it is never bypassed. Redirects stay
+/// disabled in reqwest so downloads validate every hop themselves.
 pub struct ReqwestHttp {
     client: reqwest::Client,
 }
@@ -229,12 +231,26 @@ impl BridgeHttp for ReqwestHttp {
             .await
             .map_err(|_| BridgeError::network())?;
         let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .filter_map(|(name, value)| {
+                value
+                    .to_str()
+                    .ok()
+                    .map(|value| (name.as_str().to_string(), value.to_string()))
+            })
+            .collect();
         let body = response
             .bytes()
             .await
             .map_err(|_| BridgeError::network())?
             .to_vec();
-        Ok(BridgeResponse { status, body })
+        Ok(BridgeResponse {
+            status,
+            headers,
+            body,
+        })
     }
 }
 
@@ -287,14 +303,7 @@ pub(crate) async fn send(
     http: &impl BridgeHttp,
     request: BridgeRequest,
 ) -> Result<BridgeResponse, BridgeError> {
-    let response = http.send(request).await?;
-    match response.status {
-        200..=299 => Ok(response),
-        401 | 403 => Err(BridgeError::auth()),
-        404 => Err(BridgeError::not_found()),
-        429 => Err(BridgeError::rate_limited()),
-        _ => Err(BridgeError::network()),
-    }
+    redirect::status_result(http.send(request).await?)
 }
 
 pub(crate) async fn json(
@@ -307,9 +316,14 @@ pub(crate) async fn json(
 
 pub(crate) async fn bytes(
     http: &impl BridgeHttp,
+    base_url: &str,
     request: BridgeRequest,
 ) -> Result<Vec<u8>, BridgeError> {
-    Ok(send(http, request).await?.body)
+    if request.method == "GET" {
+        redirect::get_bytes(http, base_url, request).await
+    } else {
+        Ok(send(http, request).await?.body)
+    }
 }
 
 pub(crate) async fn secret<T: TokenBackend>(

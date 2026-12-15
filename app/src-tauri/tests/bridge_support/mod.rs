@@ -1,5 +1,8 @@
 //! Shared replay harness for the Task 17 bridge integration tests.
 
+pub mod nested_repeat_tests;
+pub mod redirect_tests;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -56,10 +59,11 @@ fn base64_decode(input: &str) -> Vec<u8> {
 }
 
 pub struct Recorded {
-    method: String,
-    url: String,
-    status: u16,
-    body: Vec<u8>,
+    pub method: String,
+    pub url: String,
+    pub status: u16,
+    pub body: Vec<u8>,
+    pub effective_url: Option<String>,
 }
 
 pub fn read_recorded(path: &str, base: &str) -> Recorded {
@@ -89,6 +93,17 @@ pub fn read_recorded(path: &str, base: &str) -> Recorded {
         url: json["request"]["url"].as_str().unwrap().to_string(),
         status: json["response"]["status"].as_u64().unwrap() as u16,
         body: bytes,
+        effective_url: json["response"]
+            .get("effective_url")
+            .and_then(Json::as_str)
+            .map(|url| {
+                // Redirect targets are URLs, not opaque route keys: the
+                // production client normalises redacted path placeholders
+                // before sending the follow-up request.
+                reqwest::Url::parse(url)
+                    .map(|parsed| parsed.to_string())
+                    .unwrap_or_else(|_| url.to_string())
+            }),
     }
 }
 
@@ -97,12 +112,15 @@ pub struct Route {
     pub url: String,
     pub body_contains: Option<String>,
     pub status: u16,
+    pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
 
+type RequestLog = (String, String, Vec<(String, String)>);
+
 pub struct ReplayHttp {
     pub routes: Vec<Route>,
-    requests: Mutex<Vec<(String, String)>>,
+    requests: Mutex<Vec<RequestLog>>,
 }
 
 impl ReplayHttp {
@@ -115,13 +133,37 @@ impl ReplayHttp {
 
     pub fn add_recorded(&mut self, path: &str, base: &str) {
         let r = read_recorded(path, base);
-        self.routes.push(Route {
-            method: r.method,
-            url: r.url,
-            body_contains: None,
-            status: r.status,
-            body: r.body,
-        });
+        let redirect_target = r
+            .effective_url
+            .as_ref()
+            .filter(|target| r.method == "GET" && *target != &r.url);
+        if let Some(target) = redirect_target {
+            self.routes.push(Route {
+                method: r.method.clone(),
+                url: r.url,
+                body_contains: None,
+                status: 302,
+                headers: vec![("location".to_string(), target.clone())],
+                body: Vec::new(),
+            });
+            self.routes.push(Route {
+                method: r.method,
+                url: target.clone(),
+                body_contains: None,
+                status: r.status,
+                headers: Vec::new(),
+                body: r.body,
+            });
+        } else {
+            self.routes.push(Route {
+                method: r.method,
+                url: r.url,
+                body_contains: None,
+                status: r.status,
+                headers: Vec::new(),
+                body: r.body,
+            });
+        }
     }
 
     pub fn add_post_body(&mut self, url: &str, body_contains: &str, status: u16, body: Vec<u8>) {
@@ -130,6 +172,7 @@ impl ReplayHttp {
             url: url.to_string(),
             body_contains: Some(body_contains.to_string()),
             status,
+            headers: Vec::new(),
             body,
         });
     }
@@ -144,7 +187,27 @@ impl ReplayHttp {
     }
 
     pub fn requests(&self) -> Vec<(String, String)> {
-        self.requests.lock().unwrap().clone()
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(method, url, _)| (method.clone(), url.clone()))
+            .collect()
+    }
+
+    pub fn authorization_values_for_url(&self, url: &str) -> Vec<Option<String>> {
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, request_url, _)| request_url == url)
+            .map(|(_, _, headers)| {
+                headers
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("authorization"))
+                    .map(|(_, value)| value.clone())
+            })
+            .collect()
     }
 
     pub fn count_urls_containing(&self, needle: &str) -> usize {
@@ -168,10 +231,11 @@ impl BridgeHttp for ReplayHttp {
         request: BridgeRequest,
     ) -> impl std::future::Future<Output = Result<BridgeResponse, epiora_app::bridge::BridgeError>> + Send
     {
-        self.requests
-            .lock()
-            .unwrap()
-            .push((request.method.clone(), request.url.clone()));
+        self.requests.lock().unwrap().push((
+            request.method.clone(),
+            request.url.clone(),
+            request.headers.clone(),
+        ));
         let body = String::from_utf8_lossy(&request.body).into_owned();
         let found = self.routes.iter().rev().find(|route| {
             route.method == request.method
@@ -184,6 +248,7 @@ impl BridgeHttp for ReplayHttp {
         let result = match found {
             Some(route) => Ok(BridgeResponse {
                 status: route.status,
+                headers: route.headers.clone(),
                 body: route.body.clone(),
             }),
             None => panic!("no recorded route for {} {}", request.method, request.url),

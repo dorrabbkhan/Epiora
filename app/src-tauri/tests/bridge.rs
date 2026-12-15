@@ -381,6 +381,7 @@ async fn self_hosted_url_with_port_and_path() {
         url: format!("{base}/api/v2/assets/?asset_type=survey"),
         body_contains: None,
         status: 200,
+        headers: Vec::new(),
         body: list,
     });
     let forms = list_forms(&http, &tokens, &kobo_source(base))

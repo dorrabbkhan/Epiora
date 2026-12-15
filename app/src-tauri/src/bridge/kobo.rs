@@ -199,7 +199,12 @@ pub async fn pull<T: TokenBackend>(
     }
     let export_url = join_url(&source.base_url, string(&detail, "data_url_xlsx")?)?;
     validate_platform_url(&source.base_url, &export_url)?;
-    let export_bytes = bytes(http, BridgeRequest::get(export_url, headers.clone())).await?;
+    let export_bytes = bytes(
+        http,
+        &source.base_url,
+        BridgeRequest::get(export_url, headers.clone()),
+    )
+    .await?;
 
     let form_url = asset
         .get("downloads")
@@ -214,7 +219,12 @@ pub async fn pull<T: TokenBackend>(
         .ok_or_else(BridgeError::not_found)?;
     let form_url = join_url(&source.base_url, form_url)?;
     validate_platform_url(&source.base_url, &form_url)?;
-    let form_bytes = bytes(http, BridgeRequest::get(form_url, headers)).await?;
+    let form_bytes = bytes(
+        http,
+        &source.base_url,
+        BridgeRequest::get(form_url, headers),
+    )
+    .await?;
 
     Ok(PulledExport {
         form_name,

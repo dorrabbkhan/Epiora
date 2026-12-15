@@ -33,6 +33,7 @@ async fn post(
     owned.extend_from_slice(fields);
     bytes(
         http,
+        &source.base_url,
         BridgeRequest::post(
             endpoint(&source.base_url, "api/"),
             vec![(
