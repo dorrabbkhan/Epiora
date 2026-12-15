@@ -21,14 +21,22 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
     };
     let table = tabular::csv_table("redcap", &bytes)
         .map_err(|e| redcap_invalid(format!("raw export csv: {e}")))?;
-    let ctx = RedcapCtx::new(&table)?;
     let fields = &form
         .datasets
         .first()
         .ok_or_else(|| redcap_invalid("dictionary has no root dataset"))?
         .fields;
+    let ctx = RedcapCtx::new(&table, fields.first())?;
     let rows = all_rows(&table);
     let mut report = ImportReport::default();
+    if ctx.record_source != "record_id" {
+        report.push(
+            ReportKind::RenamedField,
+            "redcap",
+            &ctx.record_source,
+            "canonical REDCap record identifier renamed to record_id",
+        );
+    }
     let mut used = HashSet::new();
 
     let mut root_rows = Vec::new();
@@ -74,7 +82,7 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
     let root_fields: Vec<&FieldSpec> = fields
         .iter()
         .filter(|f| {
-            f.name != "record_id"
+            !ctx.is_record_source(f)
                 && f.form.as_ref().is_none_or(|form_name| {
                     !repeat_forms.contains(form_name)
                         || nonrepeating_repeat_forms.contains(form_name)
@@ -103,10 +111,12 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
         let child_fields: Vec<&FieldSpec> = if *is_instrument {
             fields
                 .iter()
-                .filter(|f| f.name != "record_id" && f.form.as_deref() == Some(child_name.as_str()))
+                .filter(|f| {
+                    !ctx.is_record_source(f) && f.form.as_deref() == Some(child_name.as_str())
+                })
                 .collect()
         } else {
-            fields.iter().filter(|f| f.name != "record_id").collect()
+            fields.iter().filter(|f| !ctx.is_record_source(f)).collect()
         };
         let child = redcap_dataset(
             child_name,
@@ -175,6 +185,7 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
 
 struct RedcapCtx {
     record_col: usize,
+    record_source: String,
     event_col: Option<usize>,
     arm_col: Option<usize>,
     instrument_col: Option<usize>,
@@ -182,12 +193,27 @@ struct RedcapCtx {
 }
 
 impl RedcapCtx {
-    fn new(table: &Table) -> Result<Self, ImportError> {
+    fn new(table: &Table, first_field: Option<&FieldSpec>) -> Result<Self, ImportError> {
+        let fallback = first_field
+            .map(|field| {
+                if field.source_name.is_empty() {
+                    field.name.as_str()
+                } else {
+                    field.source_name.as_str()
+                }
+            })
+            .ok_or_else(|| redcap_invalid("dictionary has no record identifier field"))?;
+        let record_source = if table.find_column("record_id").is_some() {
+            "record_id"
+        } else {
+            fallback
+        };
         let record_col = table
-            .find_column("record_id")
-            .ok_or_else(|| redcap_invalid("raw export has no record_id column"))?;
+            .find_column(record_source)
+            .ok_or_else(|| redcap_invalid(format!("raw export has no {record_source} column")))?;
         Ok(Self {
             record_col,
+            record_source: record_source.to_string(),
             event_col: table.find_column("redcap_event_name"),
             arm_col: table.find_column("redcap_arm"),
             instrument_col: table.find_column("redcap_repeat_instrument"),
@@ -197,6 +223,12 @@ impl RedcapCtx {
 
     fn text<'a>(&self, table: &'a Table, row: usize, column: Option<usize>) -> &'a str {
         column.map_or("", |c| table.cell(row, c))
+    }
+
+    fn is_record_source(&self, field: &FieldSpec) -> bool {
+        field.name == "record_id"
+            || field.name == self.record_source
+            || field.source_name == self.record_source
     }
 }
 
@@ -225,8 +257,22 @@ fn redcap_dataset(
     let table = ctx.table;
     let redcap = ctx.redcap;
     used.insert(redcap.record_col);
+    let source_header = table
+        .headers
+        .get(redcap.record_col)
+        .ok_or_else(|| redcap_invalid("raw export record column index missing"))?;
+    let source_field = ctx
+        .all_fields
+        .iter()
+        .find(|field| field.name == *source_header || field.source_name == *source_header);
+    let mut record_field = system_field("record_id", ValueType::Text);
+    record_field.source_name = source_header.clone();
+    if let Some(source) = source_field {
+        record_field.label = source.label.clone();
+        record_field.translations = source.translations.clone();
+    }
     let mut columns = vec![ColumnBuild {
-        field: system_field("record_id", ValueType::Text),
+        field: record_field,
         cells: present_cells(table.column_values(redcap.record_col, rows)),
     }];
     if let Some(event_col) = redcap.event_col {
@@ -253,7 +299,10 @@ fn redcap_dataset(
         .iter()
         .filter_map(|field| field.form.clone())
         .collect();
-    let mut emitted = HashSet::from(["record_id".to_string()]);
+    let mut emitted = HashSet::from([
+        "record_id".to_string(),
+        redcap.record_source.to_ascii_lowercase(),
+    ]);
     if redcap.event_col.is_some() {
         emitted.insert("redcap_event_name".to_string());
         emitted.insert("redcap_arm".to_string());

@@ -39,6 +39,61 @@ fn group_prefixed_export_headers_map_to_fields() {
 }
 
 #[test]
+fn select_multiple_version_absent_detail_stays_missing() {
+    let form = epiora_bridge::xlsform::parse(&xlsx(&[
+        (
+            "survey",
+            sheet(&[
+                &["type", "name", "label"],
+                &["select_multiple symptoms", "symptoms", "Symptoms"],
+            ]),
+        ),
+        (
+            "choices",
+            sheet(&[
+                &["list_name", "name", "label"],
+                &["symptoms", "fever", "Fever"],
+                &["symptoms", "rash", "Rash"],
+            ]),
+        ),
+        ("settings", sheet(&[&["form_id"], &["main"]])),
+    ]))
+    .expect("select-multiple xlsform parses");
+    let export = xlsx(&[(
+        "main",
+        sheet(&[
+            &[
+                "_uuid",
+                "__version__",
+                "symptoms",
+                "symptoms/fever",
+                "symptoms/rash",
+            ],
+            &["u1", "v1", "fever", "1", ""],
+            &["u2", "v2", "fever", "1", "0"],
+            &["u3", "v2", "fever rash", "1", "1"],
+        ]),
+    )]);
+    let import = records::map(
+        &form,
+        RecordSource::KoboXlsx {
+            name: "kobo.xlsx".to_string(),
+            bytes: export,
+        },
+    )
+    .expect("versioned export maps");
+    let root = dataset(&import, "main");
+    assert_eq!(
+        match column(root, "symptoms__rash") {
+            epiora_core::dataset::ColumnData::Boolean(values) => values.clone(),
+            other => panic!("symptoms__rash is not boolean: {other:?}"),
+        },
+        vec![None, Some(false), Some(true)]
+    );
+    assert_not_unmapped(&import, &["symptoms/rash"]);
+}
+
+#[test]
 fn odk_zip_repeat_file_named_form_dash_repeat_is_child() {
     let import = nested_odk_import();
     let household = dataset(&import, "household");
@@ -212,4 +267,42 @@ fn redcap_raw_ymd_dates_parse_for_mdy_field() {
             && entry.item == "visit_date"
             && entry.message.starts_with('1')
     }));
+}
+
+#[test]
+fn redcap_first_dictionary_column_canonicalises_record_id() {
+    let form = redcap_dict::parse(include_bytes!(
+        "../../../fixtures/bridge/redcap/longitudinal/dictionary.csv"
+    ))
+    .expect("longitudinal dictionary parses");
+    let import = records::map(
+        &form,
+        RecordSource::RedcapRawCsv {
+            name: "data.csv".to_string(),
+            bytes: include_bytes!("../../../fixtures/bridge/redcap/longitudinal/data.csv").to_vec(),
+        },
+    )
+    .expect("longitudinal export maps");
+    assert_eq!(import.key.record, "record_id");
+    let root = dataset(&import, "redcap");
+    let index = root
+        .columns()
+        .iter()
+        .position(|column| column.name == "record_id")
+        .expect("canonical record_id column");
+    assert_eq!(root.meta()[index].prompt.as_deref(), Some("Study ID"));
+    assert_eq!(root.meta()[index].legacy_name.as_deref(), Some("study_id"));
+    assert!(import
+        .report
+        .entries
+        .iter()
+        .any(|entry| { entry.kind == ReportKind::RenamedField && entry.item == "study_id" }));
+    assert!(
+        !import
+            .datasets
+            .iter()
+            .flat_map(|dataset| dataset.columns().iter())
+            .any(|column| column.name == "study_id"),
+        "the source key column is canonicalised, not duplicated as a form field"
+    );
 }

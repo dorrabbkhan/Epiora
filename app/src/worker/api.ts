@@ -23,6 +23,7 @@ import type { RecordKey } from '@import-types/RecordKey';
 import type { ValueType } from '@import-types/ValueType';
 import * as analysis from './analysis';
 import * as commit from './commit';
+import * as bridgeCommit from './bridge-commit';
 import { engine, lang } from './engines';
 import * as rexport from './export';
 import { rpc } from './errors';
@@ -50,7 +51,26 @@ import * as versions from '../store/repo/versions';
 import type { Project } from '../store/repo/projects';
 
 import type { CommandRegister, ImportProgress, StorageEstimate } from './api-types';
+import type {
+  BridgeCommitResult,
+  BridgeCommitTarget,
+  BridgeDiff,
+  BridgeFileInput,
+  BridgeInspection,
+} from './bridge-types';
 export type { CommandRegister, ImportProgress, RegisterEntry, StorageEstimate } from './api-types';
+export type {
+  BridgeCommitResult,
+  BridgeCommitTarget,
+  BridgeDatasetDiff,
+  BridgeDiff,
+  BridgeFileInput,
+  BridgeInspection,
+  BridgeLink,
+  BridgePlatform,
+  BridgeVersionWrite,
+  RecordKeySpec,
+} from './bridge-types';
 export type { Project };
 export type { LegacyProjectInfo, MovedSession } from './api-legacy';
 export type { ProgramCheck, ProgramWarning } from './session-inspect';
@@ -159,6 +179,19 @@ export interface DataApi extends LegacyDataApi {
   ): Promise<CommitResult>;
   cancelImport(sessionId: string): Promise<void>;
   discardSession(sessionId: string): Promise<void>;
+  /** Maps a Kobo/ODK XLSForm+export or REDCap dictionary+raw export. */
+  inspectBridge(input: BridgeFileInput): Promise<BridgeInspection>;
+  /** Diffs a fresh bridge preview against the committed import group. */
+  diffBridge(previewId: string, datasetId: string): Promise<BridgeDiff>;
+  /** Commits a bridge import or re-pull in one transaction. */
+  commitBridge(
+    previewId: string,
+    target: BridgeCommitTarget,
+    acceptSchemaChanges: boolean,
+    onProgress: (p: ImportProgress) => void,
+  ): Promise<BridgeCommitResult>;
+  /** Abandons an uncommitted bridge preview. */
+  discardBridgePreview(previewId: string): Promise<void>;
   /** Cleaning sessions and program runs (v1.1 spec §5–6): session
    *  replays carry the project's stored `dataset_links` (Task 13b),
    *  and `CANCEL READ` closes the session's view, clearing the recipe. */
@@ -309,6 +342,16 @@ export const api: DataApi = {
   ),
   cancelImport: wire((sessionId) => importer.cancelImport(sessionId)),
   discardSession: wire((sessionId) => importer.discardSession(sessionId)),
+  inspectBridge: wire((input) => importer.inspectBridge(input)),
+  diffBridge: wire((previewId, datasetId) =>
+    withStore((s) => bridgeCommit.diffBridge(s, previewId, datasetId)),
+  ),
+  commitBridge: wire((previewId, target, acceptSchemaChanges, onProgress) =>
+    withStore((s) =>
+      bridgeCommit.commitBridge(s, previewId, target, acceptSchemaChanges, onProgress),
+    ),
+  ),
+  discardBridgePreview: wire((previewId) => importer.discardBridgePreview(previewId)),
   ...legacyApi,
   openSession: wire((projectId, datasetId, version) =>
     withStore((s) => langWorker.openSession(s, projectId, datasetId, version)),

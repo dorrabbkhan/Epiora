@@ -7,4 +7,5 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
+pub mod bridge;
 pub mod legacy_sqlserver;

@@ -254,3 +254,54 @@ pub async fn legacy_sqlserver_batches(
         .await
         .map_err(|e| e.code().to_string())
 }
+
+/* v1.2 Task 17a (spec §6.3): collection-bridge API pulls. The secret
+ * crosses IPC only in `bridge_set_secret`; list/pull read it inside
+ * Rust through TokenStore and never return or log it. */
+
+#[tauri::command]
+pub async fn bridge_set_secret(
+    source: epiora_app::bridge::BridgeSource,
+    secret: String,
+) -> Result<(), epiora_app::bridge::BridgeError> {
+    epiora_app::bridge::set_secret(
+        &epiora_app::bridge::tokens::TokenStore::new(),
+        &source,
+        &secret,
+    )
+}
+
+#[tauri::command]
+pub async fn bridge_forget(
+    source: epiora_app::bridge::BridgeSource,
+) -> Result<(), epiora_app::bridge::BridgeError> {
+    epiora_app::bridge::forget(&epiora_app::bridge::tokens::TokenStore::new(), &source)
+}
+
+#[tauri::command]
+pub async fn bridge_list_forms(
+    source: epiora_app::bridge::BridgeSource,
+) -> Result<Vec<epiora_app::bridge::FormRef>, epiora_app::bridge::BridgeError> {
+    let http = epiora_app::bridge::ReqwestHttp::new()?;
+    epiora_app::bridge::list_forms(
+        &http,
+        &epiora_app::bridge::tokens::TokenStore::new(),
+        &source,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn bridge_pull(
+    source: epiora_app::bridge::BridgeSource,
+    form: epiora_app::bridge::FormRef,
+) -> Result<epiora_app::bridge::PulledExport, epiora_app::bridge::BridgeError> {
+    let http = epiora_app::bridge::ReqwestHttp::new()?;
+    epiora_app::bridge::pull(
+        &http,
+        &epiora_app::bridge::tokens::TokenStore::new(),
+        &source,
+        &form,
+    )
+    .await
+}

@@ -23,6 +23,7 @@ const importPkg = fileURLToPath(new URL('../crates/epiora-import-wasm/pkg', impo
 const importTypes = fileURLToPath(new URL('../crates/epiora-import-wasm/bindings', import.meta.url));
 const legacyPkg = fileURLToPath(new URL('../crates/epiora-legacy-wasm/pkg', import.meta.url));
 const langPkg = fileURLToPath(new URL('../crates/epiora-lang-wasm/pkg', import.meta.url));
+const bridgePkg = fileURLToPath(new URL('../crates/epiora-bridge-wasm/pkg', import.meta.url));
 
 // WebKit needs a persistent (on-disk) profile for OPFS, and a fresh one
 // per run — a reused profile can leave a stale WebKit lock and time out
@@ -47,6 +48,7 @@ export default defineConfig({
       '@import-types': importTypes,
       '@legacy': legacyPkg,
       '@lang': langPkg,
+      '@bridge': bridgePkg,
     },
   },
   test: {

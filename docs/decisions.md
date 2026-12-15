@@ -9690,3 +9690,117 @@ Files outside the Task 12 Files block modified or created by full path:
   authorisation helper used by the CLI and by legacy companion discovery.
 
 Supersedes: —
+
+### v1.2 Task 17a — collection bridge logic and unit tests
+
+Decision: the owner's 2026-12-15 split applies. This PR covers the non-UI half of the Task 17 Files block:
+the desktop Rust bridge modules and commands, the token store, `bridge-client.ts` and its unit tests, the
+worker bridge-wasm inspect/diff/commit path, bridge export-file support in `open_file`, `.github/workflows/bridge.yml`,
+and the named Rust/browser/tool tests. It deliberately contains no Connect UI component, UI strings, route change
+or e2e/a11y/keyboard spec; those remain 17b.
+
+Owner decision (2026-12-15, first-use secret route): `BridgeSource` remains exactly
+`{ platform, base_url, account, remember }`. The added command is
+`bridge_set_secret(source: BridgeSource, secret: String) -> Result<(), BridgeError>`. The secret crosses IPC
+once, is never returned, echoed, logged or serialised, and is stored through `TokenStore` in the OS keychain
+(service `org.epiora.app`, key `bridge:<platform>:<host>:<account>`) when `remember` is true or in process
+memory for the session when false. `bridge_list_forms` and `bridge_pull` read only through the token store
+and return `bridge_auth` when no secret exists; `forget(source)` clears both keychain and memory. ODK's
+default remains `remember=false`; Kobo/REDCap default to `remember=true`.
+
+Dependency licence: the one new direct Rust dependency, `reqwest` 0.12.28 with rustls and native
+certificate roots, is licensed `MIT OR Apache-2.0` as declared by its crate metadata. The maintained 0.12
+line is used because reqwest 0.13's rustls feature resolves `webpki-root-certs` 1.x, whose
+`CDLA-Permissive-2.0` licence is outside the desktop cargo-deny allow list; `rustls-tls-native-roots`
+keeps rustls certificate validation without that root bundle. `serde_json` was already a dev-dependency
+of the desktop crate and is only promoted because the bridge API types serialise through IPC.
+`.github/workflows/bridge.yml` reuses the same wasm-pack 0.15.1, wasm-bindgen CLI 0.2.129 and binaryen
+`version_133` downloads as `tools.yml`; their versions, SHA-256 pins and licences were recorded from the
+downloads in the v0.2 Task 10 entry above.
+
+Owner decision (2026-12-15, report-only select-multiple labels): dataset label sets are stored and hashed
+only for `select_one` fields. A `select_multiple` original may report its choice labels in the import report
+and golden `value_labels`, but those labels do not become dataset label sets. The Kobo golden root content
+hash remains exactly `6dd95f13c26eb833970f7fbaea54ff43e3fbbb1ffd610c9ffbcd5f9b30c4f68a`; no fixture or
+golden bytes changed in this PR.
+
+Implementation resolutions inside the plan's ambiguity:
+
+- The owner-approved `forget(source)` TokenStore operation is exposed as the small `bridge_forget(source)`
+  command in 17a because 17b's Files block contains no Rust files, while the spec's visible Connect forget
+  action needs a desktop IPC path. It carries only `BridgeSource`; no secret or key material crosses it.
+- Re-pull row identity uses the bridge `RecordKeySpec` (`record`, optional `event`, optional `instance`).
+  XLS repeat children inherit the parent canonical record id, so that spec alone is duplicated inside a
+  repeat sheet. For a repeat child only, the worker therefore appends the platform's repeat-row system key —
+  ODK `KEY` when present, otherwise Kobo `_index` — to the RecordKeySpec. Root datasets and REDCap datasets
+  use exactly the RecordKeySpec; no link column values or row values are written into the import report.
+- A child dataset absent from the new export is a structural re-pull change even though Epiora never deletes
+  its committed rows. If it is the only difference, no dataset version or `imports` row can be written, so the
+  commit records the missing members in the metadata-only report journal and returns `unchanged: false` with
+  an empty `versions` list.
+- Snapshot-v2 form metadata participates in re-pull equality because the pulled form itself changed even
+  when no record value changed. Label-set changes enter the canonical content hash; prompt changes do not
+  (the v1.1 hash rule excludes them), but they do change the stored snapshot bytes. A metadata-only change
+  therefore creates a new version with zero insert/update/delete entries; row-level counts in the diff
+  remain zero.
+- The existing v1.1 `dataset_links` table stores scalar key column names and only the legacy link kinds.
+  Single-column XLS repeat links are therefore stored there as grid links; composite REDCap event/instance
+  links are preserved complete in bridge settings and the import report but are not lossily flattened into
+  that table or the tool layer's scalar `links` view. No store schema migration is part of 17a.
+- `open_file` infers Kobo versus ODK for XLSForm companions by attempting the strict platform mapper because
+  the interface has no platform argument. REDCap is selected by `dictionary_path`. Malformed form metadata
+  still fails before either platform guess.
+- Kobo synchronous exports require a saved export-setting resource server-side. Because the bridge is
+  read-only, the pull never creates that resource: it uses an existing setting only when it advertises
+  `data_url_xlsx` and has the mapper/golden export shape (`lang` `_xml`, all fields and form versions,
+  `multiple_select` `both`, XML group separator, no media URLs or type-as-text coercion). Otherwise it
+  returns `bridge_not_found`. It does not hard-code the fixture's `epiora-task16` setting name.
+- The desktop replay harness leaves file-export bodies byte-for-byte intact. It rewrites only the redacted
+  origin to the self-hosted base under test and the recorder's deliberate `limit=2`/`$top=2` page-size
+  spellings in request/pagination URLs to the production page size 1000; the multi-page response sequence
+  still exercises pagination. Fixture files themselves are unchanged.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+
+- `app/src-tauri/build.rs` and `app/src-tauri/src/main.rs` — the headless replay tests compile the library
+  with `--no-default-features`; Tauri codegen and the desktop binary stay behind the explicit default
+  `desktop` feature so Linux test machines need no GUI development headers. The commands are registered in
+  the pre-existing binary entry point (`main.rs`); `lib.rs` exposes the testable bridge modules.
+- `app/src-tauri/tests/bridge.rs` and `app/src-tauri/tests/bridge_support/mod.rs` — the required replay,
+  pagination, secret-hygiene and self-hosted URL tests plus their recording harness; the Files block names
+  the tests but not these test paths.
+- `app/src/worker/api.ts` and `app/src/worker/client.ts` — typed worker RPC exposure and error/proxy
+  wrapping for `inspectBridge`, `diffBridge`, `commitBridge` and `discardBridgePreview`.
+- `app/src/worker/bridge-types.ts`, `app/src/worker/bridge-records.ts`, `app/src/worker/bridge-write.ts`
+  and `app/src/worker/bridge-commit.ts` — the bridge worker implementation split out of `importer.ts`
+  under the repository's single-purpose/~400-line rule. `importer.ts` retains preview construction and the
+  shared cancellation/session plumbing.
+- `app/src/worker/engines.ts`, `app/tsconfig.json`, `app/vite.config.ts`, `app/vitest.config.ts` and
+  `scripts/check-app.sh` — the `@bridge` wasm alias, lazy loader and check-time `epiora-bridge-wasm` build;
+  `crates/*/pkg` is a gitignored build artifact, so typecheck and browser tests cannot otherwise resolve it.
+- `crates/epiora-bridge/src/map_redcap.rs` — canonicalise a non-`record_id` first dictionary key column to
+  `record_id` while preserving its source label/name, preventing a duplicate form-field column and matching
+  the independent longitudinal golden.
+- `crates/epiora-bridge/src/map_xls.rs`, `crates/epiora-bridge/src/xlsform.rs` and
+  `crates/epiora-bridge/tests/mapping_fixes.rs` — consume platform select-multiple detail columns as
+  booleans with version-absent cells staying missing, accept Kobo's `id_string` form-id spelling, and cover
+  those recorded-export behaviours in crate tests. These are small mapper correctness fixes needed for the
+  recorded pulls and golden equality, not fixture or tolerance changes.
+- `packages/epiora-tools/src/bridge-open.ts`, `packages/epiora-tools/src/engines.ts`,
+  `packages/epiora-tools/src/tools/datasets.ts` and `packages/epiora-tools/test/bridge-open.test.ts` —
+  bridge export-file opening. The plan names `packages/epiora-tools/src/tools/open_file.ts`, but no such
+  file exists on main: `open_file` is implemented in `tools/datasets.ts`. The bridge mapper is split into
+  `bridge-open.ts` under the single-purpose rule; `engines.ts` loads the Node bridge wasm; the tests prove
+  Kobo/ODK/REDCap golden equality and receipt-v5 edge ordering.
+- `docs/decisions.md` — this required decision/deviation record.
+
+Supersedes: —
+
+### v1.2 Task 17b — collection bridge Connect UI and e2e
+
+Decision: the owner's 2026-12-15 split reserves the UI half of the Task 17 Files block for the later 17b PR:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings/component tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. This 17a PR contains none
+of those files or UI changes.
+
+Supersedes: —
