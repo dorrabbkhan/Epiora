@@ -9690,3 +9690,22 @@ Files outside the Task 12 Files block modified or created by full path:
   authorisation helper used by the CLI and by legacy companion discovery.
 
 Supersedes: —
+
+### v1.2 Task 23 — first-install update toast
+
+Decision: a waiting service worker is treated as an update only when its registration has both `waiting`
+and `active` workers. The workbox `waiting` path and the registration-state fallback share the same
+`isUpdate` predicate, so a first install does not prompt while a real update still does. Reload behaviour is
+unchanged: the page never swaps silently, Reload sends `SKIP_WAITING`, and activation reloads the page.
+
+Ambiguity resolved locally and recorded for owner review: `virtual:pwa-register` is not resolvable by the
+app's Vitest config, so a unit test in the task's Files block cannot load `UpdatePrompt.tsx` while that
+virtual specifier remains there. To keep the required faked-registration unit tests in the allowed files
+without editing `app/vitest.config.ts` (outside the Files block), `UpdatePrompt` composes the same
+prompt-mode registration directly from `workbox-window` — the dependency the virtual registration module
+itself uses — with the same `/sw.js` URL derived from `import.meta.env.BASE_URL`, immediate registration,
+`waiting` event, controllerchange reload and `messageSkipWaiting` behaviour. No dependency was added.
+
+Files outside the Task 23 Files block: none.
+
+Supersedes: —
