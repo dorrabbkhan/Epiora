@@ -3,7 +3,7 @@
 //! wrap the result in the standard receipt/notes envelope.
 
 use super::{build_receipt, check_ctx, options_json, ProcOutput, RunContext};
-use crate::dataset::Dataset;
+use crate::dataset::{Dataset, ValueType};
 use crate::model::{design, logistic, LogisticResult, ModelSpec};
 use crate::notes::Note;
 use crate::stats::{Estimate, UndefinedReason};
@@ -24,6 +24,16 @@ fn coefficient_statistics(terms: &[String]) -> Vec<String> {
     statistics
 }
 
+fn check_outcome_type(ds: &Dataset, spec: &ModelSpec) -> Result<(), EngineError> {
+    match ds.column(&spec.dependent)?.data.value_type() {
+        ValueType::Integer | ValueType::Real | ValueType::Boolean => Ok(()),
+        _ => Err(EngineError::ModelUnsupportedOption {
+            option: "dependent".to_string(),
+            reason: "LOGISTIC outcome must be Boolean, numeric 0/1, or numeric 1/2".to_string(),
+        }),
+    }
+}
+
 /// Runs LOGISTIC. Aliased terms keep `Undefined { reason: "aliased" }`
 /// and a `model_rank_deficient` note; a separated fit keeps every
 /// non-aliased coefficient-family leaf `Undefined { reason:
@@ -41,6 +51,7 @@ pub fn run(
             reason: "LOGISTIC weights are outside the v1.2 scope".to_string(),
         });
     }
+    check_outcome_type(ds, spec)?;
     let design = design(ds, spec)?;
     let result = logistic(&design, spec.conf)?;
     let stats: Json = serde_json::to_value(&result).map_err(|e| EngineError::InvalidOptions {

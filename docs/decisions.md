@@ -9651,6 +9651,10 @@ Files outside the Task 5 Files block, by full path:
   leaves.
 - `crates/epiora-core/tests/notes.rs` — extends the existing every-note-code battery with a separated
   LOGISTIC case; it adds coverage only and weakens no note assertion.
+- `crates/epiora-core/tests/model_logistic_outcome_types.rs` — fix-round regression coverage for the
+  owner-approved LOGISTIC outcome-type contract: two-valued Date/Time/DateTime outcomes are typed errors,
+  while a Date predictor and a REGRESS Date outcome keep the shared design behaviour. It is separate
+  because adding these cases to `model_logistic.rs` would push that file past the ~400-line rule.
 - `crates/epiora-wasm/bindings/Estimate.ts` — regenerated binding shape for the new undefined reason.
 - `crates/epiora-wasm/bindings/LogisticResult.ts`
 - `crates/epiora-wasm/bindings/LogisticTest.ts`
