@@ -8,12 +8,13 @@ function named(tools: Tool[], name: string): Tool {
   return tool;
 }
 
-async function programText(path: string): Promise<string> {
+async function programText(pathname: string, ctx: ToolContext): Promise<string> {
+  const resolved = await ctx.access.resolve(pathname);
   try {
-    return await fs.readFile(path, 'utf8');
+    return await fs.readFile(resolved, 'utf8');
   } catch (e) {
     const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
-    throw new ToolError(missing ? 'file_not_found' : 'file_unreadable', `cannot read program ${path}`);
+    throw new ToolError(missing ? 'file_not_found' : 'file_unreadable', `cannot read program ${pathname}`);
   }
 }
 
@@ -22,7 +23,7 @@ export async function runCommand(
   ctx: ToolContext,
   tools: Tool[],
 ): Promise<unknown> {
-  const commands = await programText(args.program);
+  const commands = await programText(args.program, ctx);
   const opened = await named(tools, 'open_file').handler({ path: args.data }, ctx) as any;
   const dataset = opened.result.datasets[0];
   if (!dataset) throw Object.assign(new Error(`${args.data} contains no dataset`), { code: 'invalid_options' });

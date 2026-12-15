@@ -135,7 +135,16 @@ async function legacyInputFiles(ctx: ToolContext, first: LegacyInputFile): Promi
   const dir = path.dirname(first.resolved);
   const names = await fs.readdir(dir);
   const out: LegacyInputFile[] = [first];
-  for (const name of names.filter((n)=>DATABASE.test(n)).sort()) out.push(await readCompanion(ctx,path.join(dir,name)));
+  const denied: unknown[] = [];
+  for (const name of names.filter((n)=>DATABASE.test(n)).sort()) {
+    try {
+      out.push(await readCompanion(ctx,path.join(dir,name)));
+    } catch (e) {
+      if ((e as { code?: unknown })?.code !== 'path_not_allowed') throw e;
+      denied.push(e);
+    }
+  }
+  if (out.length === 1 && denied.length > 0) throw denied[0];
   return out;
 }
 

@@ -93,14 +93,14 @@ function calculatorInputs(values: Record<string, unknown>): Record<string, unkno
 }
 
 function allowRoots(paths: string[]): string[] {
-  return paths.map((p) => path.dirname(path.resolve(p)));
+  return paths.map((p) => path.resolve(p));
 }
 
-function context(paths: string[], allowRows: boolean): ToolContext {
+export function cliContext(paths: string[], allowRows: boolean): ToolContext {
   return {
     engines: engines(),
     sessions: new SessionStore(),
-    access: new AccessPolicy(allowRoots(paths)),
+    access: new AccessPolicy(allowRoots(paths), true, true),
     allowRows,
   };
 }
@@ -142,7 +142,7 @@ export async function main(argv = process.argv.slice(2), io: CliIO = consoleIO):
       });
       const id = onePositional(parsed, 'calculator id');
       format = formatOf(parsed.values);
-      const ctx = context([], parsed.values['allow-rows'] === true);
+      const ctx = cliContext([], parsed.values['allow-rows'] === true);
       envelope = await calcCommand({ id, inputs: calculatorInputs(parsed.values) }, ctx, tools);
     } else if (command === 'run') {
       const parsed = parsedCommand(rest, {
@@ -153,7 +153,7 @@ export async function main(argv = process.argv.slice(2), io: CliIO = consoleIO):
       const program = onePositional(parsed, 'program file');
       if (typeof parsed.values.data !== 'string' || parsed.values.data === '') throw usageError('run needs --data <file>');
       format = formatOf(parsed.values);
-      const ctx = context([program, parsed.values.data], parsed.values['allow-rows'] === true);
+      const ctx = cliContext([program, parsed.values.data], parsed.values['allow-rows'] === true);
       envelope = await runCommand({ program, data: parsed.values.data }, ctx, tools);
     } else if (command === 'open') {
       const parsed = parsedCommand(rest, {
@@ -162,7 +162,7 @@ export async function main(argv = process.argv.slice(2), io: CliIO = consoleIO):
       });
       const file = onePositional(parsed, 'file');
       format = formatOf(parsed.values);
-      const ctx = context([file], parsed.values['allow-rows'] === true);
+      const ctx = cliContext([file], parsed.values['allow-rows'] === true);
       envelope = await openCommand({ path: file }, ctx, tools);
     } else if (command === 'reproduce') {
       const parsed = parsedCommand(rest, {
@@ -171,7 +171,7 @@ export async function main(argv = process.argv.slice(2), io: CliIO = consoleIO):
       });
       const receipt = onePositional(parsed, 'receipt.json');
       format = formatOf(parsed.values);
-      const ctx = context([receipt], parsed.values['allow-rows'] === true);
+      const ctx = cliContext([receipt], parsed.values['allow-rows'] === true);
       envelope = await reproduceCommand({ receipt }, ctx, tools);
     } else if (command === 'mcp') {
       const parsed = parsedCommand(rest, {
