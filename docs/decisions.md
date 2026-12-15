@@ -9832,6 +9832,33 @@ Files outside the Task 17/17a Files block modified or created by full path:
 - `packages/epiora-tools/test/xlsx-testkit.ts` — the dependency-free in-memory XLSX writer shared by the
   tool-layer bridge tests.
 
+Fix round 2 (review of PR #153): bridge re-pull keying and field comparison now decode canonical record JSON
+without passing integer literals through JavaScript `Number`, so i64 values above `Number.MAX_SAFE_INTEGER`
+remain distinct in composite keys and in changed-value detection; update change entries serialise those exact
+integers back as JSON numbers. The bridge RPC registrations/interface moved into `api-bridge.ts`, and the
+REDCap record/system-column identity context moved into `map_redcap_record.rs`; both splits are mechanical
+and have no behaviour change. No fixture, golden, tolerance or existing assertion changed.
+
+Fix-round-2 exact file accounting. Files block members modified or created by full path:
+- `app/src/bridge/bridge.browser.test.ts` — `repull_detects_change_above_max_safe_integer` and
+  `repull_keys_distinct_above_max_safe_integer` beside the existing re-pull integration tests.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `app/src/worker/canonical-json.ts` — the exact canonical JSON parser/serialiser shared by bridge row
+  diffing and the canonical update-entry write path.
+- `app/src/worker/bridge-records.ts` and `app/src/worker/commit-version.ts` — use that exact representation
+  for composite keys, compared values and serialised update entries.
+- `app/src/worker/api-bridge.ts` — the bridge RPC interface/method registrations split out of `api.ts`.
+- `app/src/worker/api.ts` — re-exports the bridge types, extends the split interface and spreads the split
+  implementation.
+- `app/src/worker/api-types.ts` — receives the pre-existing `RunRecord` API type so `api.ts` stays within the
+  under-400-line limit without compressing its type exports.
+- `crates/epiora-bridge/src/map_redcap_record.rs` — the REDCap record/system-column identity context split
+  out of `map_redcap.rs` with no behaviour change.
+- `crates/epiora-bridge/src/lib.rs` and `crates/epiora-bridge/src/map_redcap.rs` — module registration and
+  use of that split.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+
 Supersedes: —
 
 ### v1.2 Task 17b — collection bridge Connect UI and e2e

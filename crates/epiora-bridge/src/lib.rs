@@ -8,6 +8,7 @@
 )]
 
 mod map_redcap;
+mod map_redcap_record;
 mod map_xls;
 mod map_xls_select;
 pub mod records;

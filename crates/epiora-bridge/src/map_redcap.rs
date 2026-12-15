@@ -3,6 +3,7 @@
 //! columns, and rows carrying a repeat instrument or instance become
 //! linked child datasets keyed by record + event (+ instance).
 
+use crate::map_redcap_record::RedcapCtx;
 use crate::records::{
     all_rows, build_dataset, column_report_name, present_cells, system_field, ColumnBuild,
 };
@@ -181,55 +182,6 @@ pub(crate) fn map(form: &FormSpec, source: RecordSource) -> Result<BridgeImport,
         },
         report,
     })
-}
-
-struct RedcapCtx {
-    record_col: usize,
-    record_source: String,
-    event_col: Option<usize>,
-    arm_col: Option<usize>,
-    instrument_col: Option<usize>,
-    instance_col: Option<usize>,
-}
-
-impl RedcapCtx {
-    fn new(table: &Table, first_field: Option<&FieldSpec>) -> Result<Self, ImportError> {
-        let fallback = first_field
-            .map(|field| {
-                if field.source_name.is_empty() {
-                    field.name.as_str()
-                } else {
-                    field.source_name.as_str()
-                }
-            })
-            .ok_or_else(|| redcap_invalid("dictionary has no record identifier field"))?;
-        let record_source = if table.find_column("record_id").is_some() {
-            "record_id"
-        } else {
-            fallback
-        };
-        let record_col = table
-            .find_column(record_source)
-            .ok_or_else(|| redcap_invalid(format!("raw export has no {record_source} column")))?;
-        Ok(Self {
-            record_col,
-            record_source: record_source.to_string(),
-            event_col: table.find_column("redcap_event_name"),
-            arm_col: table.find_column("redcap_arm"),
-            instrument_col: table.find_column("redcap_repeat_instrument"),
-            instance_col: table.find_column("redcap_repeat_instance"),
-        })
-    }
-
-    fn text<'a>(&self, table: &'a Table, row: usize, column: Option<usize>) -> &'a str {
-        column.map_or("", |c| table.cell(row, c))
-    }
-
-    fn is_record_source(&self, field: &FieldSpec) -> bool {
-        field.name == "record_id"
-            || field.name == self.record_source
-            || field.source_name == self.record_source
-    }
 }
 
 fn key_columns(has_event: bool) -> Vec<String> {

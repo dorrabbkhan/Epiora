@@ -6,6 +6,7 @@ import type { ColumnMeta } from '@engine-types/ColumnMeta';
 import type { LabelSet } from '@engine-types/LabelSet';
 import type { ValueType } from '@import-types/ValueType';
 import { importer } from './engines';
+import { canonicalJson, parseCanonicalJson } from './canonical-json';
 import type { CanonicalDiffSource } from './commit-version';
 import { RpcError } from './errors';
 import type {
@@ -51,14 +52,7 @@ export interface InternalDiff {
 }
 
 export function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
-  if (typeof value === 'object' && value !== null) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stable((value as RowObject)[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
+  return canonicalJson(value);
 }
 
 function importError(detail: 'duplicate_key' | 'missing_key', message: string): RpcError {
@@ -137,7 +131,7 @@ export async function readSnapshotRows(
       json.push(...batch.json);
       if (batch.json.length < PAGE) break;
     }
-    const objects = json.map((row) => JSON.parse(row) as RowObject);
+    const objects = json.map((row) => parseCanonicalJson(row) as RowObject);
     const columns = effectiveKeyColumns(dataset, stored.schema, key, links);
     return {
       ids: recordIds(objects, columns),

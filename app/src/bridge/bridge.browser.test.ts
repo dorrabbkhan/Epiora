@@ -13,7 +13,7 @@ import koboExportUrl from '../../../fixtures/bridge/kobo/epiora_bridge_kobo/expo
 
 afterEach(terminateSpawned);
 
-function koboCsv(age = 42, extraRow = false): ArrayBuffer {
+function koboCsv(age: number | string = 42, extraRow = false): ArrayBuffer {
   const rows = [
     '_uuid,household_id,visit_date,age_head,water_treated,distance_km,symptoms',
     `u1,H1,2024-01-02,${age},yes,3.5,fever`,
@@ -22,7 +22,7 @@ function koboCsv(age = 42, extraRow = false): ArrayBuffer {
   return csv(`${rows.join('\n')}\n`);
 }
 
-async function input(age = 42, extraRow = false): Promise<BridgeFileInput> {
+async function input(age: number | string = 42, extraRow = false): Promise<BridgeFileInput> {
   return {
     platform: 'kobo',
     formName: 'kobo_v2.xlsx',
@@ -70,17 +70,14 @@ function redcapSchemaInput(): BridgeFileInput {
 }
 
 
-function redcapRepeatingInput(includeRepeat: boolean): BridgeFileInput {
+function redcapRepeatExport(rows: string[]): BridgeFileInput {
   const dictionary = [
     '"Variable / Field Name","Form Name","Section Header","Field Type","Field Label","Choices, Calculations, OR Slider Labels","Field Note","Text Validation Type OR Show Slider Number","Text Validation Min","Text Validation Max",Identifier?,"Branching Logic (Show field only if...)","Required Field?","Custom Alignment","Question Number (surveys only)","Matrix Group Name","Matrix Ranking?","Field Annotation"',
     'record_id,demographics,,text,"Record ID",,,,,,,,,,,,,',
     'age,demographics,,text,"Age",,,number,,,,,,,,,,',
     '',
   ].join('\n');
-  const rows = ['record_id,redcap_repeat_instrument,redcap_repeat_instance,age'];
-  rows.push('1,,,42');
-  if (includeRepeat) rows.push('1,vitals,1,');
-  const data = `${rows.join('\n')}\n`;
+  const data = `${['record_id,redcap_repeat_instrument,redcap_repeat_instance,age', ...rows].join('\n')}\n`;
   return {
     platform: 'redcap',
     formName: 'dictionary.csv',
@@ -88,6 +85,17 @@ function redcapRepeatingInput(includeRepeat: boolean): BridgeFileInput {
     exportName: 'data.csv',
     exportBytes: new Uint8Array(csv(data)),
   };
+}
+
+function redcapRepeatingInput(includeRepeat: boolean): BridgeFileInput {
+  const rows = ['1,,,42'];
+  if (includeRepeat) rows.push('1,vitals,1,');
+  return redcapRepeatExport(rows);
+}
+
+function redcapRepeatInstancesInput(instances: string[]): BridgeFileInput {
+  const rows = instances.map((instance) => `1,vitals,${instance},`);
+  return redcapRepeatExport(['1,,,42', ...rows]);
 }
 
 async function xlsxInput(): Promise<BridgeFileInput> {
@@ -169,6 +177,65 @@ describe('collection bridge re-pull', () => {
       expect.objectContaining({ datasetId: first.rootDatasetId, version: 2 }),
     ]);
     expect(await api.listVersions(first.rootDatasetId)).toHaveLength(2);
+  }, 60_000);
+
+  it('repull_detects_change_above_max_safe_integer', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('bridge');
+    const firstPreview = await api.inspectBridge(await input('9007199254740992'));
+    const first = await api.commitBridge(
+      firstPreview.previewId,
+      { projectId: project.id },
+      true,
+      () => {},
+    );
+
+    const changedPreview = await api.inspectBridge(await input('9007199254740993'));
+    const diff = await api.diffBridge(changedPreview.previewId, first.rootDatasetId);
+    expect(diff.unchanged).toBe(false);
+    const root = diff.datasets.find((d) => d.name === 'epiora_bridge_kobo');
+    expect(root).toMatchObject({ added: 0, removed: 0, changed: 1, unchanged: false });
+    expect(root?.samples.age_head).toHaveLength(1);
+
+    const second = await api.commitBridge(
+      changedPreview.previewId,
+      { datasetId: first.rootDatasetId },
+      true,
+      () => {},
+    );
+    expect(second.versions).toEqual([
+      expect.objectContaining({ datasetId: first.rootDatasetId, version: 2 }),
+    ]);
+    expect(await api.listVersions(first.rootDatasetId)).toHaveLength(2);
+  }, 60_000);
+
+  it('repull_keys_distinct_above_max_safe_integer', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('bridge');
+    const source = redcapRepeatInstancesInput(['9007199254740992', '9007199254740993']);
+    const firstPreview = await api.inspectBridge(source);
+    expect(firstPreview.datasets.find((d) => d.name === 'vitals')?.rowCount).toBe(2);
+    const first = await api.commitBridge(
+      firstPreview.previewId,
+      { projectId: project.id },
+      true,
+      () => {},
+    );
+    const child = first.versions.find((version) => version.name === 'vitals');
+    expect(child).toBeDefined();
+    expect((await api.getVersionPage(child!.datasetId, 1, 0, 10)).total).toBe(2);
+
+    const secondPreview = await api.inspectBridge(source);
+    const diff = await api.diffBridge(secondPreview.previewId, first.rootDatasetId);
+    expect(diff.unchanged).toBe(true);
+    const second = await api.commitBridge(
+      secondPreview.previewId,
+      { datasetId: first.rootDatasetId },
+      true,
+      () => {},
+    );
+    expect(second.unchanged).toBe(true);
+    expect(second.versions).toEqual([]);
   }, 60_000);
 
   it('metadata_only_repull_creates_a_version', async () => {

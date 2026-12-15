@@ -4,6 +4,7 @@
 // here — including cancellation — rolls every write back with it.
 
 import type { ImportProgress } from './api';
+import { canonicalJson } from './canonical-json';
 import * as changes from '../store/repo/changes';
 import * as datasets from '../store/repo/datasets';
 import * as imports from '../store/repo/imports';
@@ -243,7 +244,7 @@ export async function writeCommittedVersion(input: WriteVersionInput): Promise<v
         recordId: fc.record_id,
         kind: 'update' as const,
         field: fc.field,
-        value: fc.new === null || fc.new === undefined ? null : JSON.stringify(fc.new),
+        value: fc.new === null || fc.new === undefined ? null : canonicalJson(fc.new),
         baseVersion: prevVersion,
       }),
       checkCancel,
