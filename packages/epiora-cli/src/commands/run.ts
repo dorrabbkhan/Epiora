@@ -1,0 +1,34 @@
+import { promises as fs } from 'node:fs';
+import { ToolError } from '@epiora-placeholder/tools';
+import type { Tool, ToolContext } from '@epiora-placeholder/tools';
+
+function named(tools: Tool[], name: string): Tool {
+  const tool = tools.find((t) => t.name === name);
+  if (!tool) throw Object.assign(new Error(`CLI tool surface does not expose ${name}`), { code: 'internal_error' });
+  return tool;
+}
+
+async function programText(path: string): Promise<string> {
+  try {
+    return await fs.readFile(path, 'utf8');
+  } catch (e) {
+    const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
+    throw new ToolError(missing ? 'file_not_found' : 'file_unreadable', `cannot read program ${path}`);
+  }
+}
+
+export async function runCommand(
+  args: { program: string; data: string },
+  ctx: ToolContext,
+  tools: Tool[],
+): Promise<unknown> {
+  const commands = await programText(args.program);
+  const opened = await named(tools, 'open_file').handler({ path: args.data }, ctx) as any;
+  const dataset = opened.result.datasets[0];
+  if (!dataset) throw Object.assign(new Error(`${args.data} contains no dataset`), { code: 'invalid_options' });
+  return named(tools, 'run_commands').handler({
+    session_id: opened.result.session_id,
+    dataset_id: dataset.dataset_id,
+    commands,
+  }, ctx);
+}
