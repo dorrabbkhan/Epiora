@@ -84,6 +84,10 @@ export class AccessPolicy {
     return this.startupRoots.length === 0 && this.clientRoots.length === 0;
   }
 
+  get exactFileMode(): boolean {
+    return this.exactFiles;
+  }
+
   /** Resolve `input` to the real filesystem path after enforcing the
    *  root boundary. Missing write targets are resolved through their
    *  existing parent so a symlinked parent cannot smuggle a write out. */

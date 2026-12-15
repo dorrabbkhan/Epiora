@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { toolsFor } from '@epiora-placeholder/tools';
+import { AccessPolicy, engines, SessionStore, toolsFor } from '@epiora-placeholder/tools';
 import { cliContext } from '../src/main.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -24,6 +24,10 @@ function cliTool(name: string): any {
   const tool = toolsFor('cli').find((t) => t.name === name);
   assert.ok(tool, `tool ${name} is not exposed to the CLI`);
   return tool;
+}
+
+function folderContext(allow: string[]) {
+  return { engines: engines(), sessions: new SessionStore(), access: new AccessPolicy(allow), allowRows: true };
 }
 
 function escapeLink(targetFile: string, linkPath: string): 'symlink' | 'junction' | 'copy' {
@@ -189,4 +193,46 @@ test('prj_companion_database_allowed', () => {
   const names = envelope.result.source.map((row: any) => row.name);
   assert.ok(names.includes('Sample.mdb'));
   assert.ok(!names.includes('SampleDB.db'));
+});
+
+test('run_data_prj_reads_named_companion_database', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'epiora-cli-run-prj-'));
+  const project = path.join(dir, 'Sample.prj');
+  copyFileSync(fx('fixtures/legacy/samples/ei7/Sample/Sample.prj'), project);
+  copyFileSync(fx('fixtures/legacy/samples/ei7/Sample/Sample.mdb'), path.join(dir, 'Sample.mdb'));
+  const program = path.join(dir, 'list.pgm');
+  writeFileSync(program, 'LIST\n');
+
+  const out = runCli(['run', program, '--data', project, '--allow-rows']);
+  assert.equal(out.status, 0, `stdout:\n${out.stdout}\nstderr:\n${out.stderr}`);
+  assert.equal(out.stderr, '');
+  const envelope = JSON.parse(out.stdout);
+  assert.ok(envelope.result.results.some((row: any) => row.status === 'ok'));
+});
+
+test('denied_prj_database_is_refused_not_substituted', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'epiora-cli-denied-prj-'));
+  const dir = path.join(root, 'allowed');
+  const outside = path.join(root, 'outside');
+  mkdirSync(dir);
+  mkdirSync(outside);
+  const project = path.join(dir, 'p.prj');
+  writeFileSync(project, '<Project name="p"><CollectedData><Database connectionString="encrypted" /></CollectedData></Project>');
+  copyFileSync(fx('fixtures/legacy/samples/ei7/Sample/Sample.mdb'), path.join(dir, 'other.mdb'));
+  const target = path.join(outside, 'real.mdb');
+  copyFileSync(fx('fixtures/legacy/samples/ei7/Sample/Sample.mdb'), target);
+  symlinkSync(target, path.join(dir, 'p.mdb'));
+
+  let opened: any;
+  let denied: unknown;
+  try {
+    opened = await cliTool('open_file').handler({ path: project }, folderContext([dir]));
+  } catch (error) {
+    denied = error;
+  }
+  const sourceNames = opened?.result?.source?.map((row: any) => row.name) ?? [];
+  assert.equal(sourceNames.includes('other.mdb'), false, 'other.mdb must never be opened as a substitute');
+  assert.equal((denied as { code?: unknown })?.code, 'path_not_allowed');
+
+  assertPathNotAllowed(runCli(['open', project]));
 });

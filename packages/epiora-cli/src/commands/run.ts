@@ -1,5 +1,5 @@
 import { promises as fs } from 'node:fs';
-import { ToolError } from '@epiora-placeholder/tools';
+import { allowPrjCompanion, ToolError } from '@epiora-placeholder/tools';
 import type { Tool, ToolContext } from '@epiora-placeholder/tools';
 
 function named(tools: Tool[], name: string): Tool {
@@ -24,6 +24,7 @@ export async function runCommand(
   tools: Tool[],
 ): Promise<unknown> {
   const commands = await programText(args.program, ctx);
+  await allowPrjCompanion(args.data, ctx.access);
   const opened = await named(tools, 'open_file').handler({ path: args.data }, ctx) as any;
   const dataset = opened.result.datasets[0];
   if (!dataset) throw Object.assign(new Error(`${args.data} contains no dataset`), { code: 'invalid_options' });

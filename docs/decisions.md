@@ -9627,6 +9627,13 @@ Ambiguities resolved locally and recorded for owner review:
   reproducibility/output channel, text mode marks an R script as present rather than copying the script
   body into the table rendering.
 
+Fix round 2 leaves the companion expansion rule unchanged: the `.prj` rule is evaluated by one shared
+`prj-companion` helper for both `epiora open` and `epiora run --data`. During companion discovery a
+`path_not_allowed` database is skipped only in the CLI exact-file mode when the `.prj` already has a
+unique named database and the refused sibling is not that database; a refused named database, or any
+refused database when the selection is not unique, remains `path_not_allowed`. MCP recursive folder mode
+restores the pre-fix-round-1 behaviour and refuses every denied companion.
+
 No runtime dependency is added by this task. The CLI package depends only on the workspace tool and MCP
 packages; their dependency and licence accounting remains the Task 11 entry.
 
@@ -9665,5 +9672,21 @@ Files outside the Task 12 Files block modified by full path:
   shared recursive folder semantics used by MCP `--allow` and client roots unchanged.
 - `packages/epiora-tools/src/legacy-open.ts` — does not fail `.prj` companion discovery on a database
   sibling the access policy refuses; only the authorised named companion is read.
+
+Fix-round-2 exact file accounting. Files block members modified or created by full path:
+- `packages/epiora-cli/src/commands/open.ts`
+- `packages/epiora-cli/src/commands/run.ts`
+- `packages/epiora-cli/test/access.test.ts`
+
+Files outside the Task 12 Files block modified or created by full path:
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+- `packages/epiora-tools/src/access.ts` — exposes whether the policy uses exact-file roots so legacy
+  companion discovery can distinguish CLI exact-file mode from MCP recursive folder mode.
+- `packages/epiora-tools/src/index.ts` — exports the shared `.prj` companion authorisation helper used by
+  the CLI `open` and `run` commands.
+- `packages/epiora-tools/src/legacy-open.ts` — propagates selection-affecting companion refusals and
+  restores fail-closed companion discovery for MCP folder-mode roots.
+- `packages/epiora-tools/src/prj-companion.ts` — the shared `.prj` naming-rule and companion
+  authorisation helper used by the CLI and by legacy companion discovery.
 
 Supersedes: —

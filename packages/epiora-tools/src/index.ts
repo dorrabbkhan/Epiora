@@ -2,6 +2,7 @@ export { defineTool } from './define.ts';
 export type { Tool, ToolContext, EntryPoint, JsonSchema } from './define.ts';
 export type { Envelope } from './envelope.ts';
 export { AccessPolicy } from './access.ts';
+export { allowPrjCompanion } from './prj-companion.ts';
 export { SessionStore } from './session.ts';
 export { engines } from './engines.ts';
 export { ToolError } from './errors.ts';
