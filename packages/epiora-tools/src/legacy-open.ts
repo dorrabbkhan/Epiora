@@ -6,6 +6,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { dataFileChoice, pushFile, type DataFileChoice, type NamedBytes } from './legacy-eptb.ts';
+import { databaseNamedByPrj } from './prj-companion.ts';
 import { readAllowed } from './fileio.ts';
 import type { ToolContext } from './define.ts';
 import type { DatasetEntry, Session, SourceEdge } from './session.ts';
@@ -134,8 +135,17 @@ async function legacyInputFiles(ctx: ToolContext, first: LegacyInputFile): Promi
   if (!/\.prj$/i.test(first.name) || first.resolved===undefined) return [first];
   const dir = path.dirname(first.resolved);
   const names = await fs.readdir(dir);
+  const selected = databaseNamedByPrj(first.name, first.bytes, names, dir);
   const out: LegacyInputFile[] = [first];
-  for (const name of names.filter((n)=>DATABASE.test(n)).sort()) out.push(await readCompanion(ctx,path.join(dir,name)));
+  for (const name of names.filter((n)=>DATABASE.test(n)).sort()) {
+    try {
+      out.push(await readCompanion(ctx,path.join(dir,name)));
+    } catch (e) {
+      if ((e as { code?: unknown })?.code !== 'path_not_allowed') throw e;
+      if (!ctx.access.exactFileMode) throw e;
+      if (selected === null || name.toLowerCase() === selected.toLowerCase()) throw e;
+    }
+  }
   return out;
 }
 
