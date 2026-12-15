@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["epiora-explain/src/**/*.ts", "epiora-tools/src/**/*.ts", "epiora-tools/test/**/*.ts", "epiora-mcp/src/**/*.ts", "epiora-mcp/test/**/*.ts"]
+  "include": ["epiora-explain/src/**/*.ts", "epiora-tools/src/**/*.ts", "epiora-tools/test/**/*.ts", "epiora-mcp/src/**/*.ts", "epiora-mcp/test/**/*.ts", "epiora-cli/src/**/*.ts", "epiora-cli/test/**/*.ts"]
 }

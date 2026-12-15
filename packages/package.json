@@ -9,10 +9,11 @@
   "workspaces": [
     "epiora-explain",
     "epiora-tools",
-    "epiora-mcp"
+    "epiora-mcp",
+    "epiora-cli"
   ],
   "scripts": {
-    "test": "node --test epiora-tools/test/*.test.ts epiora-mcp/test/*.test.ts",
+    "test": "node --test epiora-tools/test/*.test.ts epiora-mcp/test/*.test.ts epiora-cli/test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
