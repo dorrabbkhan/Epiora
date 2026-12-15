@@ -9590,3 +9590,90 @@ export OMP_NUM_THREADS=4
 Files outside the Task 22 Files block: none.
 
 Supersedes: —
+
+## 2026-12-15 — v1.2 Task 5 logistic regression
+
+Context: v1.2 Task 5 implements unconditional LOGISTIC regression on Task 4's design-matrix interface,
+using `docs/methods/regression.md` as the method contract and the committed Task 3 corpus unchanged. No
+fixture, tolerance class, expected value or decision rule was changed.
+
+Interface and numerical decisions recorded for owner review:
+
+- The consumed design interface is the owner-approved Task 4 form `design(ds: &Dataset, spec: &ModelSpec)`;
+  no new `DatasetView` abstraction was introduced.
+- `logistic.iterations`, `logistic.neg2ll` and the likelihood-family inputs are produced by one
+  deterministic Epiora IRLS run under the owner-reviewed v1.2 rule: intercept-aware start, at most 15
+  counted Newton updates, no ridge retries, separation checked before convergence, and typed
+  `model_not_converged` at the cap. There is no second convergence-classification attempt.
+- `docs/methods/regression.md` deliberately sources coefficient-family oracle values for converged cases
+  from R `glm` (`coef(summary(fit))`, `confint.default`) while sourcing iterations/−2LL from `epiora_irls`.
+  R's coefficient covariance is not a fresh inverse of `X'WX` at the final coefficients: `summary.glm`
+  reads the final working-fit QR through `chol2inv`, so its weights are the pre-update working weights and
+  its coefficient vector is R's own `epsilon = 1e-8` iterate. The implementation therefore computes the
+  coefficient family with a separate R-compatible binomial-logit IRLS/QR fit. This is not a retry of the
+  Epiora convergence decision and does not alter `logistic.iterations`, separation classification,
+  `logistic.neg2ll`, or the LR/score global tests.
+- Logistic outcome recoding follows the owner-approved contract exactly: Boolean TRUE → 1 and FALSE → 0,
+  numeric 0/1 unchanged, numeric 1/2 recoded 1 → event and 2 → non-event, and any other level set is
+  `model_unsupported_option`. Too few complete cases after recoding is `model_too_few_cases`.
+- Every non-aliased coefficient-family leaf of a separated fit is `Undefined { reason: "separation" }`;
+  pivot-dropped terms remain `Undefined { reason: "aliased" }`. The finite stopped-fit iteration,
+  −2 log-likelihood, rank-aware LR/score and `n_used` leaves remain reported. The procedure emits the typed
+  `model_separation` note. Non-convergence is a typed error with no estimates, as the task specifies.
+- Every LOGISTIC registry row is `iterative`, matching the committed corpus class. The empty-results
+  `logistic_nonconvergence` and `logistic_too_few` cases are not covering fixtures because they represent
+  hard typed-error paths rather than reported statistics.
+- Minimal one-step `method.irls_logistic_regression` traces were added only to satisfy the existing
+  engine-wide registry invariant `every_registry_statistic_explains`. The full regression-specific explain
+  decomposition and user-facing narrative remain Task 8 scope.
+
+Files outside the Task 5 Files block, by full path:
+
+- `crates/epiora-core/src/corpus/model.rs` — extends Task 4's compact model-fixture adapter so LOGISTIC's
+  coefficient-family keys preserve each whole final registry term.
+- `crates/epiora-core/src/corpus/run_case.rs` — runs normalized LOGISTIC corpus cases and emits their
+  receipts.
+- `crates/epiora-core/src/corpus/explain_lines.rs` — routes LOGISTIC model fixtures through the public
+  explain API in corpus explain parity.
+- `crates/epiora-core/src/explain/model.rs` — the minimal LOGISTIC method trace described above.
+- `crates/epiora-core/src/explain/mod.rs` — dispatches `explainProcedure("logistic", ...)` and shared
+  run-then-trace support to that trace.
+- `crates/epiora-core/src/explain/path.rs` — treats the LOGISTIC coefficient-family `<term>` as the whole
+  final path component, matching the owner-directed REGRESS rule for terms containing dots or brackets.
+- `crates/epiora-core/src/explain/formulas.rs` — declares `method.irls_logistic_regression`.
+- `crates/epiora-core/src/stats/estimate.rs` — adds the `separation` undefined reason required by the
+  task's separation contract.
+- `crates/epiora-core/src/notes/mod.rs` — declares the required `model_separation` note code.
+- `crates/epiora-core/src/validation.rs` — maps `logistic` to `fixtures/R/model.R` and applies the
+  whole-final-term wildcard rule to both REGRESS and LOGISTIC coefficient-family rows.
+- `crates/epiora-core/tests/explain_support/mod.rs` — routes LOGISTIC through the shared explain sweep.
+- `crates/epiora-core/tests/explain_support/tree.rs` — recognises serialized `separation` undefined
+  leaves.
+- `crates/epiora-core/tests/notes.rs` — extends the existing every-note-code battery with a separated
+  LOGISTIC case; it adds coverage only and weakens no note assertion.
+- `crates/epiora-wasm/bindings/Estimate.ts` — regenerated binding shape for the new undefined reason.
+- `crates/epiora-wasm/bindings/LogisticResult.ts`
+- `crates/epiora-wasm/bindings/LogisticTest.ts`
+
+The two new logistic binding files are generated by the existing `ts-rs` export tests from the
+task-required public `LogisticResult`/`LogisticTest` shapes. They are type surfaces only; Task 6 still
+owns the wasm procedure export, planner, parity and fuzz integration.
+
+- `app/src/explain/notes.ts` — adds the plain-language text required by the exhaustive note-text contract
+  for `model_separation`.
+- `app/src/ui/strings.ts` — adds the screen-reader text for the new generic `separation` undefined reason
+  because the statistics-table lookup is exhaustive over the generated `Estimate` union.
+- `app/src/worker/errors.ts` and `app/src/ui/error-strings.ts` — add `model_not_converged` to the
+  existing RPC error-code inventory and user-message table. These are contract-surface updates only; no
+  worker RPC, command language or regression dialog was added.
+- `packages/epiora-explain/src/templates/methods.ts` — matching method-template text required by the
+  existing formula coverage invariant; it is intentionally minimal and does not implement Task 8's
+  regression explain UI.
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — one additive snapshot entry for the new
+  method template, with the exact `renderExplanation` output used by the package contract; no existing
+  entry changed.
+
+No calculator, wasm procedure surface, planner, fuzz, command-language or app-dialog surface was added;
+those remain their planned later tasks.
+
+Supersedes: —

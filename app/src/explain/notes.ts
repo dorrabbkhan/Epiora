@@ -54,6 +54,14 @@ export const NOTE_TEXT: Record<string, NoteText> = {
     source:
       'Dongarra, Bunch, Moler & Stewart (1979), LINPACK Users’ Guide, Chapter 9; R’s QR pivot/drop convention.',
   },
+  model_separation: {
+    words:
+      'The binary outcome is separated by the model terms, so the affected coefficients are undefined rather than finite numbers.',
+    rule:
+      'Fires when the fixed logistic IRLS update reaches fitted probabilities numerically 0 or 1, or a coefficient jump above 100 — the likelihood then has no finite maximum in that direction.',
+    source:
+      'Albert & Anderson (1984), Biometrika 71(1): 1–10; docs/methods/regression.md.',
+  },
   heterogeneous_strata: {
     words:
       'The stratum odds ratios differ (homogeneity p < 0.05), so the pooled Mantel–Haenszel estimates are suspect — report the stratum-specific estimates.',
