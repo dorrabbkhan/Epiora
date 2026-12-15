@@ -6,6 +6,7 @@ import type { ImportProgress } from './api';
 import {
   cancelScopeRequested,
   clearCancelScope,
+  consumeBridgePreview,
   getBridgePreview,
   registerCancelScope,
   throwWhenCancelled,
@@ -380,17 +381,13 @@ export async function commitBridge(
   try {
     await checkCancel();
     const emit = emitProgress(onProgress);
-    if ('projectId' in target) {
-      return await commitInitial(store, state, target.projectId, checkCancel, emit);
-    }
-    return await commitRefresh(
-      store,
-      state,
-      target.datasetId,
-      acceptSchemaChanges,
-      checkCancel,
-      emit,
-    );
+    const result = await ('projectId' in target
+      ? commitInitial(store, state, target.projectId, checkCancel, emit)
+      : commitRefresh(store, state, target.datasetId, acceptSchemaChanges, checkCancel, emit));
+    // Same lifecycle as commitLegacy: success consumes the preview;
+    // a throw anywhere above leaves it available for retry.
+    consumeBridgePreview(previewId);
+    return result;
   } finally {
     clearCancelScope(previewId);
   }

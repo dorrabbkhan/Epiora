@@ -9,6 +9,7 @@
 
 mod map_redcap;
 mod map_xls;
+mod map_xls_select;
 pub mod records;
 pub mod redcap_dict;
 mod report;

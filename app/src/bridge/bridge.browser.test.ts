@@ -283,4 +283,49 @@ describe('collection bridge re-pull', () => {
     expect(repull.versions).toEqual([]);
     expect(await api.listVersions(first.rootDatasetId)).toHaveLength(1);
   }, 60_000);
+
+  it('successful_commit_consumes_preview_and_failure_keeps_it', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('bridge');
+    const firstPreview = await api.inspectBridge(redcapCsvInput('Age'));
+    const first = await api.commitBridge(
+      firstPreview.previewId,
+      { projectId: project.id },
+      true,
+      () => {},
+    );
+
+    let detail = '';
+    try {
+      await api.commitBridge(firstPreview.previewId, { projectId: project.id }, true, () => {});
+    } catch (error) {
+      detail = (error as { detail?: string }).detail ?? '';
+    }
+    expect(detail).toBe('session_not_found');
+    detail = '';
+    try {
+      await api.discardBridgePreview(firstPreview.previewId);
+    } catch (error) {
+      detail = (error as { detail?: string }).detail ?? '';
+    }
+    expect(detail).toBe('session_not_found');
+
+    const changed = await api.inspectBridge(redcapSchemaInput());
+    detail = '';
+    try {
+      await api.commitBridge(changed.previewId, { datasetId: first.rootDatasetId }, false, () => {});
+    } catch (error) {
+      detail = (error as { detail?: string }).detail ?? '';
+    }
+    expect(detail).toBe('schema_change_unaccepted');
+    const retry = await api.commitBridge(
+      changed.previewId,
+      { datasetId: first.rootDatasetId },
+      true,
+      () => {},
+    );
+    expect(retry.versions).toEqual([
+      expect.objectContaining({ datasetId: first.rootDatasetId, version: 2 }),
+    ]);
+  }, 60_000);
 });

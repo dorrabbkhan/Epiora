@@ -8,7 +8,7 @@ import { readAllowed } from './fileio.ts';
 import type { ToolContext } from './define.ts';
 import type { DatasetEntry, Session, SourceEdge } from './session.ts';
 
-interface NamedBytes {
+export interface NamedBytes {
   name: string;
   bytes: Uint8Array;
   size: number;
@@ -27,7 +27,7 @@ interface FormField {
   choices?: Choice[];
 }
 
-interface FormSpec {
+export interface FormSpec {
   datasets: Array<{ name: string; fields: FormField[] }>;
 }
 
@@ -47,14 +47,14 @@ interface MappedDataset {
   snapshot: number[] | Uint8Array;
 }
 
-interface MappedBridge {
+export interface MappedBridge {
   datasets: MappedDataset[];
   links: BridgeLink[];
   key: { record: string; event: string | null; instance: string | null };
   report: Record<string, unknown>;
 }
 
-interface BridgeWasm {
+export interface BridgeWasm {
   parseXlsform(bytes: Uint8Array): FormSpec;
   parseRedcapDictionary(bytes: Uint8Array): FormSpec;
   mapRecords(
@@ -115,6 +115,22 @@ function mapWithPlatform(
   }) as MappedBridge;
 }
 
+function mapXlsPlatforms(
+  bridge: BridgeWasm,
+  form: FormSpec,
+  data: NamedBytes,
+): { platform: string; mapped: MappedBridge } {
+  let firstError: unknown;
+  for (const platform of ['kobo', 'odk']) {
+    try {
+      return { platform, mapped: mapWithPlatform(bridge, platform, form, data) };
+    } catch (error) {
+      firstError ??= error;
+    }
+  }
+  throw firstError;
+}
+
 function mapBridge(
   bridge: BridgeWasm,
   companionKind: 'form' | 'dictionary',
@@ -127,18 +143,43 @@ function mapBridge(
   }
 
   const form = bridge.parseXlsform(companion.bytes) as FormSpec;
-  let firstError: unknown;
-  for (const platform of ['kobo', 'odk']) {
-    try {
-      return { platform, form, mapped: mapWithPlatform(bridge, platform, form, data) };
-    } catch (error) {
-      firstError ??= error;
-    }
-  }
-  throw firstError;
+  return { form, ...mapXlsPlatforms(bridge, form, data) };
 }
 
-function scalarLinks(links: BridgeLink[]): Array<Record<string, unknown>> {
+/** Re-runs bridge mapping when reproduce knows only the two physical
+ *  files and their receipt order. The companion parser is inferred
+ *  deterministically: XLSForm first; when XLSForm parsing rejects the
+ *  bytes, the companion is parsed as a REDCap dictionary. Platform
+ *  inference is the same strict Kobo/ODK sequence open_file uses. */
+export function inferMapBridge(
+  bridge: BridgeWasm,
+  data: NamedBytes,
+  companion: NamedBytes,
+): { platform: string; form: FormSpec; mapped: MappedBridge } {
+  let xlsParseError: unknown;
+  let xlsForm: FormSpec | undefined;
+  try {
+    xlsForm = bridge.parseXlsform(companion.bytes) as FormSpec;
+  } catch (error) {
+    xlsParseError = error;
+  }
+  if (xlsForm !== undefined) {
+    return { form: xlsForm, ...mapXlsPlatforms(bridge, xlsForm, data) };
+  }
+  let dictionary: FormSpec;
+  try {
+    dictionary = bridge.parseRedcapDictionary(companion.bytes) as FormSpec;
+  } catch {
+    throw xlsParseError;
+  }
+  return {
+    platform: 'redcap',
+    form: dictionary,
+    mapped: mapWithPlatform(bridge, 'redcap', dictionary, data),
+  };
+}
+
+export function scalarLinks(links: BridgeLink[]): Array<Record<string, unknown>> {
   return links
     .filter((link) => link.parent_key.length === 1 && link.child_key.length === 1)
     .map((link) => ({
@@ -177,11 +218,24 @@ export async function openBridgeFile(
   const report = reportWithValueLabels(form, mapped.report);
   const links = scalarLinks(mapped.links);
   const source: SourceEdge[] = [];
+  const pushEdge = (edge: SourceEdge) => {
+    if (
+      !source.some(
+        (existing) =>
+          existing.name === edge.name &&
+          existing.size === edge.size &&
+          existing.sha256 === edge.sha256 &&
+          existing.dataset_hash === edge.dataset_hash,
+      )
+    ) {
+      source.push(edge);
+    }
+  };
   for (const dataset of mapped.datasets) {
-    source.push({ name: data.name, size: data.size, sha256: data.sha256, dataset_hash: dataset.content_hash });
+    pushEdge({ name: data.name, size: data.size, sha256: data.sha256, dataset_hash: dataset.content_hash });
   }
   for (const dataset of mapped.datasets) {
-    source.push({
+    pushEdge({
       name: companion.name,
       size: companion.size,
       sha256: companion.sha256,

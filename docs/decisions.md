@@ -9713,7 +9713,9 @@ certificate roots, is licensed `MIT OR Apache-2.0` as declared by its crate meta
 line is used because reqwest 0.13's rustls feature resolves `webpki-root-certs` 1.x, whose
 `CDLA-Permissive-2.0` licence is outside the desktop cargo-deny allow list; `rustls-tls-native-roots`
 keeps rustls certificate validation without that root bundle. `serde_json` was already a dev-dependency
-of the desktop crate and is only promoted because the bridge API types serialise through IPC.
+of the desktop crate and is only promoted because the bridge API types serialise through IPC. The
+accompanying `app/src-tauri/Cargo.lock` change is part of the planned `app/src-tauri/Cargo.toml` reqwest
+update, not a separate dependency decision.
 `.github/workflows/bridge.yml` reuses the same wasm-pack 0.15.1, wasm-bindgen CLI 0.2.129 and binaryen
 `version_133` downloads as `tools.yml`; their versions, SHA-256 pins and licences were recorded from the
 downloads in the v0.2 Task 10 entry above.
@@ -9781,11 +9783,14 @@ Files outside the Task 17/17a Files block modified or created by full path:
 - `crates/epiora-bridge/src/map_redcap.rs` — canonicalise a non-`record_id` first dictionary key column to
   `record_id` while preserving its source label/name, preventing a duplicate form-field column and matching
   the independent longitudinal golden.
-- `crates/epiora-bridge/src/map_xls.rs`, `crates/epiora-bridge/src/xlsform.rs` and
+- `crates/epiora-bridge/src/map_xls.rs`, `crates/epiora-bridge/src/map_xls_select.rs`,
+  `crates/epiora-bridge/src/lib.rs`, `crates/epiora-bridge/src/xlsform.rs` and
   `crates/epiora-bridge/tests/mapping_fixes.rs` — consume platform select-multiple detail columns as
   booleans with version-absent cells staying missing, accept Kobo's `id_string` form-id spelling, and cover
-  those recorded-export behaviours in crate tests. These are small mapper correctness fixes needed for the
-  recorded pulls and golden equality, not fixture or tolerance changes.
+  those recorded-export behaviours in crate tests. Fix round 1 moves the new select-multiple helpers into
+  `map_xls_select.rs` so `map_xls.rs` returns under the ~400-line single-purpose limit with no behaviour
+  change. These are small mapper correctness fixes needed for the recorded pulls and golden equality, not
+  fixture or tolerance changes.
 - `packages/epiora-tools/src/bridge-open.ts`, `packages/epiora-tools/src/engines.ts`,
   `packages/epiora-tools/src/tools/datasets.ts` and `packages/epiora-tools/test/bridge-open.test.ts` —
   bridge export-file opening. The plan names `packages/epiora-tools/src/tools/open_file.ts`, but no such
@@ -9793,6 +9798,39 @@ Files outside the Task 17/17a Files block modified or created by full path:
   `bridge-open.ts` under the single-purpose rule; `engines.ts` loads the Node bridge wasm; the tests prove
   Kobo/ODK/REDCap golden equality and receipt-v5 edge ordering.
 - `docs/decisions.md` — this required decision/deviation record.
+
+Fix round 1 (review of PR #153): production desktop/perf build lanes now build and, where the lane caches
+wasm outputs, cache `crates/epiora-bridge-wasm/pkg` before any production `vite build`. `reproduce` detects
+a bridge receipt by its two physical source files and per-dataset export+companion edge pairs, treats the
+first edge identity as the export and the other as the companion (the receipt-v5 role order), re-runs the
+same strict XLSForm/REDCap mapper used by `open_file`, and only then compares every `dataset_hash`. Exact
+duplicate bridge source edges are emitted once, matching the legacy opener and the documented receipt
+contract. A successful bridge commit consumes its preview exactly like `commitLegacy`; failures keep the
+preview for retry. No test, tolerance, fixture, golden or fixture byte changed.
+
+Fix-round-1 exact file accounting. Files block members modified or created by full path:
+- `app/src/bridge/bridge.browser.test.ts` — successful-consumption and failed-commit retry lifecycle coverage.
+- `app/src/worker/importer.ts` — exposes the bridge-preview consumption operation used by the commit path.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `.github/workflows/app.yml` — the perf production-build lane builds `epiora-bridge-wasm` before either
+  vite dist build.
+- `.github/workflows/desktop.yml` — the desktop bundle lane caches and builds `epiora-bridge-wasm` with the
+  other four wasm packages.
+- `app/src/worker/bridge-commit.ts` — consumes a preview only after a successful initial or refresh commit.
+- `crates/epiora-bridge/src/lib.rs`, `crates/epiora-bridge/src/map_xls.rs` and
+  `crates/epiora-bridge/src/map_xls_select.rs` — the no-behaviour-change module split described above.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+- `packages/epiora-tools/src/bridge-open.ts` — exact-duplicate receipt source-edge suppression plus the
+  shared deterministic bridge remapping helper used by reproduce.
+- `packages/epiora-tools/src/tools/reproduce.ts` — bridge-aware deterministic re-import before dataset-hash
+  and result comparison.
+- `packages/epiora-tools/test/bridge-open-edges.test.ts` — duplicate-edge coverage using two identically
+  hashed empty repeat-child datasets.
+- `packages/epiora-tools/test/bridge-reproduce.test.ts` — open_file → receipt → reproduce round trips for
+  the Kobo, ODK and REDCap bridge fixtures, including repeat children, plus the altered-export-byte mismatch.
+- `packages/epiora-tools/test/xlsx-testkit.ts` — the dependency-free in-memory XLSX writer shared by the
+  tool-layer bridge tests.
 
 Supersedes: —
 

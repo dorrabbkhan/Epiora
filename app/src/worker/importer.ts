@@ -345,6 +345,13 @@ export function getBridgePreview(previewId: string): BridgePreviewState {
   return state;
 }
 
+/** A successful bridge commit owns the preview's bytes/snapshots now;
+ *  consuming it prevents a duplicate commit and releases worker memory.
+ *  Failed commits deliberately do not call this so the caller can retry. */
+export function consumeBridgePreview(previewId: string): void {
+  bridgePreviews.delete(previewId);
+}
+
 export async function discardBridgePreview(previewId: string): Promise<void> {
   getBridgePreview(previewId);
   bridgePreviews.delete(previewId);
