@@ -178,8 +178,9 @@ export async function openOpfsStore(name: string): Promise<Store> {
     // A pool paused by releaseOpfsPool re-arms on the next open.
     if (pool.isPaused()) await pool.unpauseVfs();
     // The pool's file slots are fixed and persistent across sessions
-    // (default 6, journals included); ensure headroom before opening.
-    await pool.reserveMinimumCapacity(64);
+    // (default 6, journals included). Do not pre-reserve dozens of them:
+    // every slot is a sync access handle this worker must open and hold.
+    // Capacity grows only when a new database actually fills the pool below.
     try {
       db = new pool.OpfsSAHPoolDb(name);
     } catch (e) {

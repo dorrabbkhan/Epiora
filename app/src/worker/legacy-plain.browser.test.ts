@@ -5,12 +5,13 @@ import {
   fixture,
   openHarness,
   spawn,
+  terminateAndCleanSpawned,
   terminateSpawned,
 } from './integration-helpers';
 import { RpcError } from './errors';
 import plainMdbUrl from '../../../fixtures/legacy/samples/ei3/HospitalPoints.mdb?url';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 interface DbExport {
   sqlite3_js_db_export(db: unknown, schema: string): Uint8Array;

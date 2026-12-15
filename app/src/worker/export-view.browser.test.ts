@@ -5,9 +5,9 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ProgramEvent } from './api';
-import { csv, importFile, KEY_ID, spawn, terminateSpawned } from './integration-helpers';
+import { csv, importFile, KEY_ID, spawn, terminateAndCleanSpawned } from './integration-helpers';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 describe('working-view R export', () => {
   it('exports_the_materialized_view_and_recipe', async () => {

@@ -9680,4 +9680,50 @@ owns the wasm procedure export, planner, parity and fuzz integration.
 No calculator, wasm procedure surface, planner, fuzz, command-language or app-dialog surface was added;
 those remain their planned later tasks.
 
+### v1.2 Task 5 fix round 2 — WebKit OPFS test-state cleanup
+
+The macOS WebKit app-test failure is a browser-test lifecycle fault, not a LOGISTIC procedure change.
+sqlite-wasm's sahpool files are persistent inside WebKit's single persistent test profile. The browser
+tests create UUID-named databases and terminate their workers, but previously never unlinked those
+databases; `openOpfsStore` also pre-reserved 64 pool slots, so each later worker opened and held every
+persistent slot. A local Linux WebKit store-opfs run left 64 pool files totalling 150,183,936 bytes
+(33 still database-associated) after `npm --prefix app test -- --project store-opfs --browser.name=webkit`.
+The built `epiora-wasm` artifact comparison required by the fix round was 1,106,342 bytes raw / 403,186
+bytes gzip-9 on main `0d51d96` versus 1,122,315 / 408,926 on this branch (+15,973 raw, +5,740 gzip); it
+is eagerly loaded by data workers, but that small increase does not account for the unbounded OPFS state.
+
+The fix removes the unconditional 64-slot pre-reservation (capacity still grows on demand when actually
+full) and makes the browser-test harness terminate workers and delete their per-test sahpool state. The
+cleanup hook waits for the already documented asynchronous OPFS handle release after worker termination;
+it does not retry a test or assertion. No test timeout, test retry, skip, project split, browser selection
+or bail setting changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — removes the unconditional 64-slot sahpool pre-reservation while retaining
+  the existing on-demand capacity growth for genuinely exhausted pools.
+- `app/src/worker/integration-helpers.ts` — adds the shared worker-termination/OPFS-pool cleanup hook
+  used by browser tests.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — regression coverage that one store uses the initial
+  pool rather than dozens of slots and that cleanup removes its OPFS state.
+- `app/src/store/conformance/opfs.browser.test.ts` — terminates conformance harness workers and cleans
+  the shared conformance database pool after that suite.
+- `app/src/legacy/sqlserver.browser.test.ts` — cleans the pool after terminating the production data
+  worker used by the provenance test.
+- `app/src/worker/export-view.browser.test.ts` — uses the cleanup hook after each test.
+- `app/src/worker/integration.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/integration-sessions.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-cancel.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-plain.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-provenance.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/tab-lock.browser.test.ts` — uses the cleanup hook after each test; the in-test pool
+  release path remains exercised before worker death.
+
 Supersedes: —

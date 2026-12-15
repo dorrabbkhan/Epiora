@@ -141,6 +141,45 @@ export function terminateSpawned(): void {
   while (workers.length > 0) workers.pop()!.terminate();
 }
 
+interface DirectoryValues {
+  values(): AsyncIterableIterator<FileSystemDirectoryHandle | FileSystemFileHandle>;
+}
+
+async function emptyDirectory(dir: FileSystemDirectoryHandle): Promise<void> {
+  for await (const entry of (dir as unknown as DirectoryValues).values()) {
+    if (entry.kind === 'directory') await emptyDirectory(entry as FileSystemDirectoryHandle);
+    await dir.removeEntry(entry.name);
+  }
+}
+
+/** Deletes the sqlite-wasm sahpool test state once its workers are dead.
+ *  Worker termination and OPFS handle release are not the same tick, so the
+ *  deletion waits for the handles instead of leaking state into later files. */
+export async function cleanOpfsSahPool(): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  let last: unknown = null;
+  for (let i = 0; i < 100; i++) {
+    try {
+      const pool = await root.getDirectoryHandle('.opfs-sahpool');
+      await emptyDirectory(pool);
+      await root.removeEntry(pool.name);
+      return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'NotFoundError') return;
+      last = e;
+      await sleep(100);
+    }
+  }
+  throw last;
+}
+
+/** afterEach form of `terminateSpawned`: kill every tracked worker, then
+ *  remove its per-test OPFS pool so the next browser file starts empty. */
+export async function terminateAndCleanSpawned(): Promise<void> {
+  terminateSpawned();
+  await cleanOpfsSahPool();
+}
+
 /** Retries an RPC while a previous worker's sahpool is still closing. */
 export async function untilStore<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; i < 100; i++) {
