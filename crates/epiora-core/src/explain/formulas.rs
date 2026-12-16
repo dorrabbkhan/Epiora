@@ -238,6 +238,7 @@ pub const FORMULAS: &[&str] = &[
     "method.matched_midp_p",
     "method.matched_fisher_1t",
     "method.matched_fisher_2t",
+    "method.irls_logistic_regression",
     "method.random_numbers",
     "method.qr_linear_regression",
 ];

@@ -21,6 +21,7 @@ import {
   openHarness,
   spawn,
   TABLES_OPTIONS,
+  terminateAndCleanSpawned,
   terminateSpawned,
   untilStore,
 } from './integration-helpers';
@@ -32,7 +33,7 @@ import type { ImportSettings } from '@import-types/ImportSettings';
 import utf8CommaUrl from '../../../fixtures/import/utf8_comma/input.csv?url';
 import raggedUrl from '../../../fixtures/import/ragged_row_error/input.csv?url';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 describe('data worker integration', () => {
   it('import_creates_version_1_with_matching_hash', async () => {

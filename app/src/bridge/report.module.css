@@ -1,0 +1,19 @@
+.tableWrap {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tableWrap:focus-visible {
+  outline: var(--focus-ringWidth) var(--focus-ringStyle) var(--color-focus);
+  outline-offset: var(--focus-ringOffset);
+}
+
+.hash {
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.sampleChange {
+  overflow-wrap: anywhere;
+}

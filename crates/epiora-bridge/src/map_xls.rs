@@ -2,6 +2,7 @@
 //! root dataset; repeat sheets or zip members become child datasets and
 //! carry their parent record key under the canonical key column.
 
+use crate::map_xls_select::{choice_detail_column, unavailable_versions, version_value};
 use crate::records::{
     all_rows, build_dataset, column_report_name, is_system_header, present_cells, system_field,
     ColumnBuild,
@@ -251,11 +252,24 @@ fn map_xls_table(
                     .get(source)
                     .cloned()
                     .unwrap_or_else(|| (vec![None; rows.len()], false));
+                let detail = choice_detail_column(table, spec, source, code);
+                if let Some(index) = detail {
+                    used.insert(index);
+                }
+                let unavailable = detail
+                    .and_then(|index| unavailable_versions(table, &rows, index))
+                    .unwrap_or_default();
                 original
                     .iter()
-                    .map(|raw| {
-                        if !found {
+                    .enumerate()
+                    .map(|(row, raw)| {
+                        if !found || unavailable.contains(version_value(table, row).as_str()) {
                             None
+                        } else if let Some(index) = detail {
+                            let detail = table.cell(row, index).trim().to_ascii_lowercase();
+                            let selected =
+                                matches!(detail.as_str(), "1" | "true" | "yes" | "checked");
+                            Some(if selected { "true" } else { "false" }.to_string())
                         } else {
                             let selected = raw
                                 .as_deref()

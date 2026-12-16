@@ -285,6 +285,18 @@ pub fn run_case(
                 Some(receipt_of(&output)?),
             )
         }
+        "logistic" => {
+            let ds = dataset(fixture, datasets)?
+                .ok_or_else(|| corpus(format!("{id}: logistic fixture needs inputs.dataset")))?;
+            let spec: crate::model::ModelSpec =
+                serde_json::from_value(fixture["inputs"]["spec"].clone())
+                    .map_err(|e| corpus(format!("{id}: inputs.spec is not a ModelSpec: {e}")))?;
+            let output = crate::procedures::logistic::run(ds, &spec, &ctx())?;
+            out(
+                serde_json::to_value(&output.result).map_err(|e| corpus(e.to_string()))?,
+                Some(receipt_of(&output)?),
+            )
+        }
         "means" => {
             let ds = dataset(fixture, datasets)?
                 .ok_or_else(|| corpus(format!("{id}: means fixture needs inputs.dataset")))?;

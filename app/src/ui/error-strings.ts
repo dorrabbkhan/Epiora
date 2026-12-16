@@ -28,6 +28,7 @@ export const errorStrings = {
     invalid_options: 'The analysis options are not valid.',
     model_too_few_cases: 'The model does not have enough complete observations to fit.',
     model_unsupported_option: 'That regression option is not supported.',
+    model_not_converged: 'The regression did not converge within the allowed iterations.',
     corpus_format: 'The corpus file is not valid.',
     snapshot_decode: 'The stored dataset snapshot cannot be read.',
     not_numeric_variable: 'That variable is not numeric.',

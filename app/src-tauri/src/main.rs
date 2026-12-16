@@ -49,6 +49,10 @@ fn main() {
             commands::store_tx_rollback,
             commands::legacy_sqlserver_tables,
             commands::legacy_sqlserver_batches,
+            commands::bridge_set_secret,
+            commands::bridge_forget,
+            commands::bridge_list_forms,
+            commands::bridge_pull,
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

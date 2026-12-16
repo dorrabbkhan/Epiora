@@ -12,16 +12,19 @@ import engineWasmUrl from '@engine/epiora_wasm_bg.wasm?url';
 import importWasmUrl from '@import/epiora_import_wasm_bg.wasm?url';
 import legacyWasmUrl from '@legacy/epiora_legacy_wasm_bg.wasm?url';
 import langWasmUrl from '@lang/epiora_lang_wasm_bg.wasm?url';
+import bridgeWasmUrl from '@bridge/epiora_bridge_wasm_bg.wasm?url';
 
 export type Engine = typeof engineWasm;
 export type Importer = typeof import('@import/epiora_import_wasm');
 export type Legacy = typeof import('@legacy/epiora_legacy_wasm');
 export type Lang = typeof import('@lang/epiora_lang_wasm');
+export type Bridge = typeof import('@bridge/epiora_bridge_wasm');
 
 let enginePromise: Promise<Engine> | null = null;
 let importerPromise: Promise<Importer> | null = null;
 let legacyPromise: Promise<Legacy> | null = null;
 let langPromise: Promise<Lang> | null = null;
+let bridgePromise: Promise<Bridge> | null = null;
 
 /** The initialised epiora-wasm module (spec §5.1 exports). */
 export function engine(): Promise<Engine> {
@@ -74,4 +77,19 @@ export function lang(): Promise<Lang> {
       throw e;
     });
   return langPromise;
+}
+
+/** The initialised epiora-bridge-wasm module, loaded on first use
+ *  (v1.2 Task 17a). */
+export function bridge(): Promise<Bridge> {
+  bridgePromise ??= import('@bridge/epiora_bridge_wasm')
+    .then(async (m) => {
+      await m.default(bridgeWasmUrl);
+      return m;
+    })
+    .catch((e: unknown) => {
+      bridgePromise = null;
+      throw e;
+    });
+  return bridgePromise;
 }

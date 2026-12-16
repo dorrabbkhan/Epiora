@@ -43,6 +43,9 @@ pub enum UndefinedReason {
     /// A model column is linearly dependent on earlier columns and was
     /// pivot-dropped (v1.2 regression).
     Aliased,
+    /// Logistic regression fitted values reached the separation
+    /// boundary before convergence (v1.2 regression).
+    Separation,
 }
 
 impl UndefinedReason {
@@ -62,6 +65,7 @@ impl UndefinedReason {
             UndefinedReason::InfiniteSampleSize => "infinite_sample_size",
             UndefinedReason::ZeroExpected => "zero_expected",
             UndefinedReason::Aliased => "aliased",
+            UndefinedReason::Separation => "separation",
         }
     }
 
@@ -83,6 +87,7 @@ impl UndefinedReason {
             "infinite_sample_size" => UndefinedReason::InfiniteSampleSize,
             "zero_expected" => UndefinedReason::ZeroExpected,
             "aliased" => UndefinedReason::Aliased,
+            "separation" => UndefinedReason::Separation,
             _ => return None,
         })
     }
@@ -95,7 +100,7 @@ impl UndefinedReason {
     derive(ts_rs::TS),
     ts(
         export,
-        type = "number | { \"undefined\": \"zero_cell\" | \"zero_margin\" | \"empty_table\" | \"not_bracketed\" | \"no_convergence\" | \"unbounded\" | \"too_few\" | \"zero_variance\" | \"out_of_range\" | \"too_large\" | \"infinite_sample_size\" | \"zero_expected\" | \"aliased\" }"
+        type = "number | { \"undefined\": \"zero_cell\" | \"zero_margin\" | \"empty_table\" | \"not_bracketed\" | \"no_convergence\" | \"unbounded\" | \"too_few\" | \"zero_variance\" | \"out_of_range\" | \"too_large\" | \"infinite_sample_size\" | \"zero_expected\" | \"aliased\" | \"separation\" }"
     )
 )]
 pub enum Estimate {

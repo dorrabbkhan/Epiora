@@ -49,6 +49,9 @@ export const t = {
   },
   import: {
     title: 'Import data',
+    sourceTabs: 'Import source',
+    dataFileTab: 'CSV, TSV or spreadsheet',
+    bridgeTab: 'Kobo, ODK or REDCap',
     choosePrompt: 'Choose a CSV, TSV, xlsx, xls or ods file to import.',
     chooseFile: 'Choose file',
     importInto: 'Import into',
@@ -285,6 +288,7 @@ export const t = {
     },
     undefinedReason: {
       aliased: 'the model term is aliased',
+      separation: 'the logistic fit is separated',
       zero_cell: 'a table cell is zero',
       zero_margin: 'a table margin is zero',
       empty_table: 'the table is empty',

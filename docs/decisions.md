@@ -9713,5 +9713,484 @@ The minimised `recipe_text_any` crash input is
 parsing and the recipe round-trip path no longer panic.
 
 Files outside the Task 24 Files block: crates/epiora-lang/src/functions/date.rs — callers switched to the checked wrappers so out-of-range dates evaluate as missing (allowed by the plan's Global Constraints).
+### v1.2 Task 17a — collection bridge logic and unit tests
+
+Decision: the owner's 2026-12-15 split applies. This PR covers the non-UI half of the Task 17 Files block:
+the desktop Rust bridge modules and commands, the token store, `bridge-client.ts` and its unit tests, the
+worker bridge-wasm inspect/diff/commit path, bridge export-file support in `open_file`, `.github/workflows/bridge.yml`,
+and the named Rust/browser/tool tests. It deliberately contains no Connect UI component, UI strings, route change
+or e2e/a11y/keyboard spec; those remain 17b.
+
+Owner decision (2026-12-15, first-use secret route): `BridgeSource` remains exactly
+`{ platform, base_url, account, remember }`. The added command is
+`bridge_set_secret(source: BridgeSource, secret: String) -> Result<(), BridgeError>`. The secret crosses IPC
+once, is never returned, echoed, logged or serialised, and is stored through `TokenStore` in the OS keychain
+(service `org.epiora.app`, key `bridge:<platform>:<host>:<account>`) when `remember` is true or in process
+memory for the session when false. `bridge_list_forms` and `bridge_pull` read only through the token store
+and return `bridge_auth` when no secret exists; `forget(source)` clears both keychain and memory. ODK's
+default remains `remember=false`; Kobo/REDCap default to `remember=true`.
+
+Dependency licence: the one new direct Rust dependency, `reqwest` 0.12.28 with rustls and native
+certificate roots, is licensed `MIT OR Apache-2.0` as declared by its crate metadata. The maintained 0.12
+line is used because reqwest 0.13's rustls feature resolves `webpki-root-certs` 1.x, whose
+`CDLA-Permissive-2.0` licence is outside the desktop cargo-deny allow list; `rustls-tls-native-roots`
+keeps rustls certificate validation without that root bundle. `serde_json` was already a dev-dependency
+of the desktop crate and is only promoted because the bridge API types serialise through IPC. The
+accompanying `app/src-tauri/Cargo.lock` change is part of the planned `app/src-tauri/Cargo.toml` reqwest
+update, not a separate dependency decision.
+`.github/workflows/bridge.yml` reuses the same wasm-pack 0.15.1, wasm-bindgen CLI 0.2.129 and binaryen
+`version_133` downloads as `tools.yml`; their versions, SHA-256 pins and licences were recorded from the
+downloads in the v0.2 Task 10 entry above.
+
+Owner decision (2026-12-15, report-only select-multiple labels): dataset label sets are stored and hashed
+only for `select_one` fields. A `select_multiple` original may report its choice labels in the import report
+and golden `value_labels`, but those labels do not become dataset label sets. The Kobo golden root content
+hash remains exactly `6dd95f13c26eb833970f7fbaea54ff43e3fbbb1ffd610c9ffbcd5f9b30c4f68a`; no fixture or
+golden bytes changed in this PR.
+
+Implementation resolutions inside the plan's ambiguity:
+
+- The owner-approved `forget(source)` TokenStore operation is exposed as the small `bridge_forget(source)`
+  command in 17a because 17b's Files block contains no Rust files, while the spec's visible Connect forget
+  action needs a desktop IPC path. It carries only `BridgeSource`; no secret or key material crosses it.
+- Re-pull row identity uses the bridge `RecordKeySpec` (`record`, optional `event`, optional `instance`).
+  XLS repeat children inherit the parent canonical record id, so that spec alone is duplicated inside a
+  repeat sheet. For a repeat child only, the worker therefore appends the platform's repeat-row system key —
+  ODK `KEY` when present, otherwise Kobo `_index` — to the RecordKeySpec. Root datasets and REDCap datasets
+  use exactly the RecordKeySpec; no link column values or row values are written into the import report.
+- A child dataset absent from the new export is a structural re-pull change even though Epiora never deletes
+  its committed rows. If it is the only difference, no dataset version or `imports` row can be written, so the
+  commit records the missing members in the metadata-only report journal and returns `unchanged: false` with
+  an empty `versions` list.
+- Snapshot-v2 form metadata participates in re-pull equality because the pulled form itself changed even
+  when no record value changed. Label-set changes enter the canonical content hash; prompt changes do not
+  (the v1.1 hash rule excludes them), but they do change the stored snapshot bytes. A metadata-only change
+  therefore creates a new version with zero insert/update/delete entries; row-level counts in the diff
+  remain zero.
+- The existing v1.1 `dataset_links` table stores scalar key column names and only the legacy link kinds.
+  Single-column XLS repeat links are therefore stored there as grid links; composite REDCap event/instance
+  links are preserved complete in bridge settings and the import report but are not lossily flattened into
+  that table or the tool layer's scalar `links` view. No store schema migration is part of 17a.
+- `open_file` infers Kobo versus ODK for XLSForm companions by attempting the strict platform mapper because
+  the interface has no platform argument. REDCap is selected by `dictionary_path`. Malformed form metadata
+  still fails before either platform guess.
+- Kobo synchronous exports require a saved export-setting resource server-side. Because the bridge is
+  read-only, the pull never creates that resource: it uses an existing setting only when it advertises
+  `data_url_xlsx` and has the mapper/golden export shape (`lang` `_xml`, all fields and form versions,
+  `multiple_select` `both`, XML group separator, no media URLs or type-as-text coercion). Otherwise it
+  returns `bridge_not_found`. It does not hard-code the fixture's `epiora-task16` setting name.
+- The desktop replay harness leaves file-export bodies byte-for-byte intact. It rewrites only the redacted
+  origin to the self-hosted base under test and the recorder's deliberate `limit=2`/`$top=2` page-size
+  spellings in request/pagination URLs to the production page size 1000; the multi-page response sequence
+  still exercises pagination. Fixture files themselves are unchanged.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+
+- `app/src-tauri/build.rs` and `app/src-tauri/src/main.rs` — the headless replay tests compile the library
+  with `--no-default-features`; Tauri codegen and the desktop binary stay behind the explicit default
+  `desktop` feature so Linux test machines need no GUI development headers. The commands are registered in
+  the pre-existing binary entry point (`main.rs`); `lib.rs` exposes the testable bridge modules.
+- `app/src-tauri/tests/bridge.rs` and `app/src-tauri/tests/bridge_support/mod.rs` — the required replay,
+  pagination, secret-hygiene and self-hosted URL tests plus their recording harness; the Files block names
+  the tests but not these test paths.
+- `app/src/worker/api.ts` and `app/src/worker/client.ts` — typed worker RPC exposure and error/proxy
+  wrapping for `inspectBridge`, `diffBridge`, `commitBridge` and `discardBridgePreview`.
+- `app/src/worker/bridge-types.ts`, `app/src/worker/bridge-records.ts`, `app/src/worker/bridge-write.ts`
+  and `app/src/worker/bridge-commit.ts` — the bridge worker implementation split out of `importer.ts`
+  under the repository's single-purpose/~400-line rule. `importer.ts` retains preview construction and the
+  shared cancellation/session plumbing.
+- `app/src/worker/engines.ts`, `app/tsconfig.json`, `app/vite.config.ts`, `app/vitest.config.ts` and
+  `scripts/check-app.sh` — the `@bridge` wasm alias, lazy loader and check-time `epiora-bridge-wasm` build;
+  `crates/*/pkg` is a gitignored build artifact, so typecheck and browser tests cannot otherwise resolve it.
+- `crates/epiora-bridge/src/map_redcap.rs` — canonicalise a non-`record_id` first dictionary key column to
+  `record_id` while preserving its source label/name, preventing a duplicate form-field column and matching
+  the independent longitudinal golden.
+- `crates/epiora-bridge/src/map_xls.rs`, `crates/epiora-bridge/src/map_xls_select.rs`,
+  `crates/epiora-bridge/src/lib.rs`, `crates/epiora-bridge/src/xlsform.rs` and
+  `crates/epiora-bridge/tests/mapping_fixes.rs` — consume platform select-multiple detail columns as
+  booleans with version-absent cells staying missing, accept Kobo's `id_string` form-id spelling, and cover
+  those recorded-export behaviours in crate tests. Fix round 1 moves the new select-multiple helpers into
+  `map_xls_select.rs` so `map_xls.rs` returns under the ~400-line single-purpose limit with no behaviour
+  change. These are small mapper correctness fixes needed for the recorded pulls and golden equality, not
+  fixture or tolerance changes.
+- `packages/epiora-tools/src/bridge-open.ts`, `packages/epiora-tools/src/engines.ts`,
+  `packages/epiora-tools/src/tools/datasets.ts` and `packages/epiora-tools/test/bridge-open.test.ts` —
+  bridge export-file opening. The plan names `packages/epiora-tools/src/tools/open_file.ts`, but no such
+  file exists on main: `open_file` is implemented in `tools/datasets.ts`. The bridge mapper is split into
+  `bridge-open.ts` under the single-purpose rule; `engines.ts` loads the Node bridge wasm; the tests prove
+  Kobo/ODK/REDCap golden equality and receipt-v5 edge ordering.
+- `docs/decisions.md` — this required decision/deviation record.
+
+Fix round 1 (review of PR #153): production desktop/perf build lanes now build and, where the lane caches
+wasm outputs, cache `crates/epiora-bridge-wasm/pkg` before any production `vite build`. `reproduce` detects
+a bridge receipt by its two physical source files and per-dataset export+companion edge pairs, treats the
+first edge identity as the export and the other as the companion (the receipt-v5 role order), re-runs the
+same strict XLSForm/REDCap mapper used by `open_file`, and only then compares every `dataset_hash`. Exact
+duplicate bridge source edges are emitted once, matching the legacy opener and the documented receipt
+contract. A successful bridge commit consumes its preview exactly like `commitLegacy`; failures keep the
+preview for retry. No test, tolerance, fixture, golden or fixture byte changed.
+
+Fix-round-1 exact file accounting. Files block members modified or created by full path:
+- `app/src/bridge/bridge.browser.test.ts` — successful-consumption and failed-commit retry lifecycle coverage.
+- `app/src/worker/importer.ts` — exposes the bridge-preview consumption operation used by the commit path.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `.github/workflows/app.yml` — the perf production-build lane builds `epiora-bridge-wasm` before either
+  vite dist build.
+- `.github/workflows/desktop.yml` — the desktop bundle lane caches and builds `epiora-bridge-wasm` with the
+  other four wasm packages.
+- `app/src/worker/bridge-commit.ts` — consumes a preview only after a successful initial or refresh commit.
+- `crates/epiora-bridge/src/lib.rs`, `crates/epiora-bridge/src/map_xls.rs` and
+  `crates/epiora-bridge/src/map_xls_select.rs` — the no-behaviour-change module split described above.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+- `packages/epiora-tools/src/bridge-open.ts` — exact-duplicate receipt source-edge suppression plus the
+  shared deterministic bridge remapping helper used by reproduce.
+- `packages/epiora-tools/src/tools/reproduce.ts` — bridge-aware deterministic re-import before dataset-hash
+  and result comparison.
+- `packages/epiora-tools/test/bridge-open-edges.test.ts` — duplicate-edge coverage using two identically
+  hashed empty repeat-child datasets.
+- `packages/epiora-tools/test/bridge-reproduce.test.ts` — open_file → receipt → reproduce round trips for
+  the Kobo, ODK and REDCap bridge fixtures, including repeat children, plus the altered-export-byte mismatch.
+- `packages/epiora-tools/test/xlsx-testkit.ts` — the dependency-free in-memory XLSX writer shared by the
+  tool-layer bridge tests.
+
+Fix round 2 (review of PR #153): bridge re-pull keying and field comparison now decode canonical record JSON
+without passing integer literals through JavaScript `Number`, so i64 values above `Number.MAX_SAFE_INTEGER`
+remain distinct in composite keys and in changed-value detection; update change entries serialise those exact
+integers back as JSON numbers. The bridge RPC registrations/interface moved into `api-bridge.ts`, and the
+REDCap record/system-column identity context moved into `map_redcap_record.rs`; both splits are mechanical
+and have no behaviour change. No fixture, golden, tolerance or existing assertion changed.
+
+Fix-round-2 exact file accounting. Files block members modified or created by full path:
+- `app/src/bridge/bridge.browser.test.ts` — `repull_detects_change_above_max_safe_integer` and
+  `repull_keys_distinct_above_max_safe_integer` beside the existing re-pull integration tests.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `app/src/worker/canonical-json.ts` — the exact canonical JSON parser/serialiser shared by bridge row
+  diffing and the canonical update-entry write path.
+- `app/src/worker/bridge-records.ts` and `app/src/worker/commit-version.ts` — use that exact representation
+  for composite keys, compared values and serialised update entries.
+- `app/src/worker/api-bridge.ts` — the bridge RPC interface/method registrations split out of `api.ts`.
+- `app/src/worker/api.ts` — re-exports the bridge types, extends the split interface and spreads the split
+  implementation.
+- `app/src/worker/api-types.ts` — receives the pre-existing `RunRecord` API type so `api.ts` stays within the
+  under-400-line limit without compressing its type exports.
+- `crates/epiora-bridge/src/map_redcap_record.rs` — the REDCap record/system-column identity context split
+  out of `map_redcap.rs` with no behaviour change.
+- `crates/epiora-bridge/src/lib.rs` and `crates/epiora-bridge/src/map_redcap.rs` — module registration and
+  use of that split.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+
+Fix round 3 (owner-approved review of PR #153): credentialed GET byte downloads now follow at most
+`MAX_REDIRECT_HOPS` redirects, one hop at a time. Every resolved target must be an absolute HTTP(S) URL,
+HTTPS never downgrades to HTTP, and authorization headers are dropped permanently when a chain leaves the
+configured source origin. Credential-bearing POSTs still use the single-send path, so a redirect there remains
+`bridge_network`. The replay harness synthesizes the recorded Kobo export redirect from `effective_url`
+without editing fixture bytes. ODK OData validation now crawls navigation links recursively, including links
+nested inside row structure objects, resolves service-root-relative links against the service document root,
+follows `@odata.nextLink` at every level, and uses a visited-page set plus the named `MAX_ODATA_DEPTH` and
+`MAX_ODATA_PAGES` bounds. No fixture, golden, tolerance or existing assertion changed; the Kobo golden root
+hash remains `6dd95f13c26eb833970f7fbaea54ff43e3fbbb1ffd610c9ffbcd5f9b30c4f68a`.
+
+Fix-round-3 exact file accounting. Files block members modified or created by full path:
+- `app/src-tauri/src/bridge/mod.rs` — carries response headers across the internal HTTP abstraction and
+  routes only GET byte downloads through the bounded redirect walker; POSTs keep the existing single-send
+  error mapping.
+- `app/src-tauri/src/bridge/kobo.rs`, `app/src-tauri/src/bridge/odk.rs` and
+  `app/src-tauri/src/bridge/redcap.rs` — pass the configured source origin into byte downloads; ODK also
+  recursively crawls nested repeat navigation links with the bounds described above.
+
+Files outside the Task 17/17a Files block modified or created by full path:
+- `app/src-tauri/src/bridge/redirect.rs` — the bounded redirect walker, target validation, HTTPS downgrade
+  rejection, hop limit and cross-origin authorization stripping.
+- `app/src-tauri/tests/bridge.rs` — updates its one manual replay route for the harness's response-header
+  field.
+- `app/src-tauri/tests/bridge_support/mod.rs` — synthesizes a recorded GET redirect as 302 at the request
+  URL plus the recorded body at `effective_url` (URL-normalising the redacted target exactly as the client
+  must before sending it), and records request headers in memory so focused tests can assert same-origin
+  retention and cross-origin stripping of authorization.
+- `app/src-tauri/tests/bridge_support/redirect_tests.rs` — `kobo_export_follows_recorded_redirect`,
+  `redirect_to_other_origin_drops_credentials`, `https_to_http_redirect_is_bridge_network` and
+  `redirect_hop_limit_is_bridge_network`.
+- `app/src-tauri/tests/bridge_support/nested_repeat_tests.rs` — synthetic two-page root → repeat → nested
+  repeat crawls covering `odk_nested_repeat_paginates_all_levels` and
+  `odk_nested_repeat_failed_page_creates_no_version` without fixture edits.
+- `docs/decisions.md` — this fix-round decision and file-accounting entry.
+
+Supersedes: —
+
+### v1.2 Task 17b — collection bridge Connect UI and e2e
+
+Decision: the owner's 2026-12-15 split reserves the UI half of the Task 17 Files block for the later 17b PR:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings/component tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. This 17a PR contains none
+of those files or UI changes.
+## 2026-12-15 — v1.2 Task 5 logistic regression
+
+Context: v1.2 Task 5 implements unconditional LOGISTIC regression on Task 4's design-matrix interface,
+using `docs/methods/regression.md` as the method contract and the committed Task 3 corpus unchanged. No
+fixture, tolerance class, expected value or decision rule was changed.
+
+Interface and numerical decisions recorded for owner review:
+
+- The consumed design interface is the owner-approved Task 4 form `design(ds: &Dataset, spec: &ModelSpec)`;
+  no new `DatasetView` abstraction was introduced.
+- `logistic.iterations`, `logistic.neg2ll` and the likelihood-family inputs are produced by one
+  deterministic Epiora IRLS run under the owner-reviewed v1.2 rule: intercept-aware start, at most 15
+  counted Newton updates, no ridge retries, separation checked before convergence, and typed
+  `model_not_converged` at the cap. There is no second convergence-classification attempt.
+- `docs/methods/regression.md` deliberately sources coefficient-family oracle values for converged cases
+  from R `glm` (`coef(summary(fit))`, `confint.default`) while sourcing iterations/−2LL from `epiora_irls`.
+  R's coefficient covariance is not a fresh inverse of `X'WX` at the final coefficients: `summary.glm`
+  reads the final working-fit QR through `chol2inv`, so its weights are the pre-update working weights and
+  its coefficient vector is R's own `epsilon = 1e-8` iterate. The implementation therefore computes the
+  coefficient family with a separate R-compatible binomial-logit IRLS/QR fit. This is not a retry of the
+  Epiora convergence decision and does not alter `logistic.iterations`, separation classification,
+  `logistic.neg2ll`, or the LR/score global tests.
+- Logistic outcome recoding follows the owner-approved contract exactly: Boolean TRUE → 1 and FALSE → 0,
+  numeric 0/1 unchanged, numeric 1/2 recoded 1 → event and 2 → non-event, and any other level set is
+  `model_unsupported_option`. Too few complete cases after recoding is `model_too_few_cases`.
+- Every non-aliased coefficient-family leaf of a separated fit is `Undefined { reason: "separation" }`;
+  pivot-dropped terms remain `Undefined { reason: "aliased" }`. The finite stopped-fit iteration,
+  −2 log-likelihood, rank-aware LR/score and `n_used` leaves remain reported. The procedure emits the typed
+  `model_separation` note. Non-convergence is a typed error with no estimates, as the task specifies.
+- Every LOGISTIC registry row is `iterative`, matching the committed corpus class. The empty-results
+  `logistic_nonconvergence` and `logistic_too_few` cases are not covering fixtures because they represent
+  hard typed-error paths rather than reported statistics.
+- Minimal one-step `method.irls_logistic_regression` traces were added only to satisfy the existing
+  engine-wide registry invariant `every_registry_statistic_explains`. The full regression-specific explain
+  decomposition and user-facing narrative remain Task 8 scope.
+
+Files outside the Task 5 Files block, by full path:
+
+- `crates/epiora-core/src/corpus/model.rs` — extends Task 4's compact model-fixture adapter so LOGISTIC's
+  coefficient-family keys preserve each whole final registry term.
+- `crates/epiora-core/src/corpus/run_case.rs` — runs normalized LOGISTIC corpus cases and emits their
+  receipts.
+- `crates/epiora-core/src/corpus/explain_lines.rs` — routes LOGISTIC model fixtures through the public
+  explain API in corpus explain parity.
+- `crates/epiora-core/src/explain/model.rs` — the minimal LOGISTIC method trace described above.
+- `crates/epiora-core/src/explain/mod.rs` — dispatches `explainProcedure("logistic", ...)` and shared
+  run-then-trace support to that trace.
+- `crates/epiora-core/src/explain/path.rs` — treats the LOGISTIC coefficient-family `<term>` as the whole
+  final path component, matching the owner-directed REGRESS rule for terms containing dots or brackets.
+- `crates/epiora-core/src/explain/formulas.rs` — declares `method.irls_logistic_regression`.
+- `crates/epiora-core/src/stats/estimate.rs` — adds the `separation` undefined reason required by the
+  task's separation contract.
+- `crates/epiora-core/src/notes/mod.rs` — declares the required `model_separation` note code.
+- `crates/epiora-core/src/validation.rs` — maps `logistic` to `fixtures/R/model.R` and applies the
+  whole-final-term wildcard rule to both REGRESS and LOGISTIC coefficient-family rows.
+- `crates/epiora-core/tests/explain_support/mod.rs` — routes LOGISTIC through the shared explain sweep.
+- `crates/epiora-core/tests/explain_support/tree.rs` — recognises serialized `separation` undefined
+  leaves.
+- `crates/epiora-core/tests/notes.rs` — extends the existing every-note-code battery with a separated
+  LOGISTIC case; it adds coverage only and weakens no note assertion.
+- `crates/epiora-core/tests/model_logistic_outcome_types.rs` — fix-round regression coverage for the
+  owner-approved LOGISTIC outcome-type contract: two-valued Date/Time/DateTime outcomes are typed errors,
+  while a Date predictor and a REGRESS Date outcome keep the shared design behaviour. It is separate
+  because adding these cases to `model_logistic.rs` would push that file past the ~400-line rule.
+- `crates/epiora-wasm/bindings/Estimate.ts` — regenerated binding shape for the new undefined reason.
+- `crates/epiora-wasm/bindings/LogisticResult.ts`
+- `crates/epiora-wasm/bindings/LogisticTest.ts`
+
+The two new logistic binding files are generated by the existing `ts-rs` export tests from the
+task-required public `LogisticResult`/`LogisticTest` shapes. They are type surfaces only; Task 6 still
+owns the wasm procedure export, planner, parity and fuzz integration.
+
+- `app/src/explain/notes.ts` — adds the plain-language text required by the exhaustive note-text contract
+  for `model_separation`.
+- `app/src/ui/strings.ts` — adds the screen-reader text for the new generic `separation` undefined reason
+  because the statistics-table lookup is exhaustive over the generated `Estimate` union.
+- `app/src/worker/errors.ts` and `app/src/ui/error-strings.ts` — add `model_not_converged` to the
+  existing RPC error-code inventory and user-message table. These are contract-surface updates only; no
+  worker RPC, command language or regression dialog was added.
+- `packages/epiora-explain/src/templates/methods.ts` — matching method-template text required by the
+  existing formula coverage invariant; it is intentionally minimal and does not implement Task 8's
+  regression explain UI.
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — one additive snapshot entry for the new
+  method template, with the exact `renderExplanation` output used by the package contract; no existing
+  entry changed.
+
+No calculator, wasm procedure surface, planner, fuzz, command-language or app-dialog surface was added;
+those remain their planned later tasks.
+
+### v1.2 Task 5 fix round 2 — WebKit OPFS test-state cleanup
+
+The macOS WebKit app-test failure is a browser-test lifecycle fault, not a LOGISTIC procedure change.
+sqlite-wasm's sahpool files are persistent inside WebKit's single persistent test profile. The browser
+tests create UUID-named databases and terminate their workers, but previously never unlinked those
+databases; `openOpfsStore` also pre-reserved 64 pool slots, so each later worker opened and held every
+persistent slot. A local Linux WebKit store-opfs run left 64 pool files totalling 150,183,936 bytes
+(33 still database-associated) after `npm --prefix app test -- --project store-opfs --browser.name=webkit`.
+The built `epiora-wasm` artifact comparison required by the fix round was 1,106,342 bytes raw / 403,186
+bytes gzip-9 on main `0d51d96` versus 1,122,315 / 408,926 on this branch (+15,973 raw, +5,740 gzip); it
+is eagerly loaded by data workers, but that small increase does not account for the unbounded OPFS state.
+
+The fix removes the unconditional 64-slot pre-reservation (capacity still grows on demand when actually
+full) and makes the browser-test harness terminate workers and delete their per-test sahpool state. The
+cleanup hook waits for the already documented asynchronous OPFS handle release after worker termination;
+it does not retry a test or assertion. No test timeout, test retry, skip, project split, browser selection
+or bail setting changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — removes the unconditional 64-slot sahpool pre-reservation while retaining
+  the existing on-demand capacity growth for genuinely exhausted pools.
+- `app/src/worker/integration-helpers.ts` — adds the shared worker-termination/OPFS-pool cleanup hook
+  used by browser tests.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — regression coverage that one store uses the initial
+  pool rather than dozens of slots and that cleanup removes its OPFS state.
+- `app/src/store/conformance/opfs.browser.test.ts` — terminates conformance harness workers and cleans
+  the shared conformance database pool after that suite.
+- `app/src/legacy/sqlserver.browser.test.ts` — cleans the pool after terminating the production data
+  worker used by the provenance test.
+- `app/src/worker/export-view.browser.test.ts` — uses the cleanup hook after each test.
+- `app/src/worker/integration.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/integration-sessions.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-cancel.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-plain.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-provenance.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/tab-lock.browser.test.ts` — uses the cleanup hook after each test; the in-test pool
+  release path remains exercised before worker death.
+
+Supersedes: —
+
+### v1.2 Task 5 fix round 3 — bounded OPFS sahpool headroom
+
+The owner approved this third fix round on 2026-12-15 and chose bounded on-demand headroom rather than
+restoring the fixed 64-slot reservation. Round 2 had removed write-time headroom: when a database
+constructor took the pool's last free slot, the next journal-writing transaction failed with
+`SQLITE_CANTOPEN`, and reopening that database could never trigger the constructor-failure growth path.
+`openOpfsStore` now ensures at least the bounded number of free sahpool slots needed for journal/temp
+files of open databases (`SAHPOOL_HEADROOM = 4`) both before constructing the database and again after
+construction consumes its slot, growing with `addCapacity` only by the shortfall. The existing
+grow-and-retry path for a constructor failure remains in place, and no fixed dozens-slot reservation returns.
+
+The regression coverage uses a test-only sqlite-wasm worker to seed a fresh six-slot pool: five
+persistent databases for the new-sixth-database write case, and six for the already-full-pool reopen
+case. It opens through the real product path, performs a journal-writing transaction, and verifies
+close/reopen. The pool assertion requires at least the headroom and bounds capacity at file count plus
+headroom plus the constructor retry growth step, so the WebKit sync-access-handle fix continues to hold. The round-2 test-side OPFS cleanup and the existing opfs-cleanup regression test stay.
+No test timeout, retry, skip, only or project configuration changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — replaces round 2's constructor-failure-only growth with bounded on-demand
+  sahpool headroom before and after database construction while retaining constructor grow-and-retry.
+- `app/src/worker/integration-helpers.ts` — shares the sahpool slot/file-count inspection helper and
+  adds a no-retry conformance-harness open used only where a deterministic open failure must not be hidden.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — uses the shared sahpool inspection helper; the existing
+  cleanup regression test remains.
+- `app/src/worker/opfs-headroom.browser.test.ts` — regression coverage for a write transaction after the
+  sixth database consumes a fresh pool's last slot, for close/reopen of that database, and for bounded
+  pool capacity.
+- `app/src/worker/opfs-pool-seed.worker.ts` — test-only sqlite-wasm worker that seeds the persistent
+  full-pool precondition without going through the headroom policy under test, then pauses the VFS so its
+  handles do not leak.
+
+Supersedes: the capacity-growth decision in v1.2 Task 5 fix round 2; its WebKit OPFS test-state cleanup
+remains in force.
+### v1.2 Task 23 — first-install update toast
+
+Decision: a waiting service worker is treated as an update only when its registration has both `waiting`
+and `active` workers. The workbox `waiting` path and the registration-state fallback share the same
+`isUpdate` predicate, so a first install does not prompt while a real update still does. Reload behaviour is
+unchanged: the page never swaps silently, Reload sends `SKIP_WAITING`, and activation reloads the page.
+
+Ambiguity resolved locally and recorded for owner review: `virtual:pwa-register` is not resolvable by the
+app's Vitest config, so a unit test in the task's Files block cannot load `UpdatePrompt.tsx` while that
+virtual specifier remains there. To keep the required faked-registration unit tests in the allowed files
+without editing `app/vitest.config.ts` (outside the Files block), `UpdatePrompt` composes the same
+prompt-mode registration directly from `workbox-window` — the dependency the virtual registration module
+itself uses — with the same `/sw.js` URL derived from `import.meta.env.BASE_URL`, immediate registration,
+`waiting` event, controllerchange reload and `messageSkipWaiting` behaviour. No dependency was added.
+
+Files outside the Task 23 Files block: none.
+
+Supersedes: —
+
+### v1.2 Task 17b — collection bridge Connect UI and e2e
+
+Decision: the owner's 2026-12-15 split applies. This 17b PR covers the UI half of the Task 17 Files block:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings and tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. Browser file imports and
+desktop API pulls are normalized into the same worker bridge inspect/diff/commit path; React keeps only report
+and progress metadata, never mapped source rows. The owner-approved component-test files are
+`app/src/bridge/ConnectFlow.test.tsx`, `app/src/bridge/SourcePicker.test.tsx` and
+`app/src/bridge/ImportReportView.test.tsx`; they are inside the owner-approved 17b scope even though the
+plan's abbreviated `*.test.ts` glob does not literally match `.tsx` paths.
+
+Implementation resolutions inside the plan's ambiguity:
+
+- Manual refresh is the Connect flow's `Import into` target choice because Task 17's Files block has no dataset
+  route. Only existing bridge root datasets for the selected platform are offered; child members share the root
+  settings shape and are not independent targets. A failed refresh diff discards the worker preview and returns
+  to the source step without a partial write.
+- The Playwright desktop leg is a renderer-level desktop test with Tauri `invoke` mocked because the web e2e
+  runner does not launch the Tauri shell. The real desktop file-input path is covered by the added
+  `app/desktop-e2e/smoke.spec.mjs` Kobo leg.
+- A non-empty desktop secret crosses IPC only through `bridge_set_secret` before `bridge_list_forms`; the
+  controlled input and React state are cleared on submit, and list/pull/forget calls carry only `BridgeSource`
+  or `FormRef` identities. A blank secret means "use the saved secret". ODK's remember default is false;
+  Kobo/REDCap default to true. Bridge error rendering maps stable error codes to fixed copy rather than
+  displaying raw backend/IPC messages, so even a defective backend error cannot echo a token or password.
+
+17a defect fix: `TokenStore::get` originally chose process memory or the OS keychain from the current
+`source.remember` flag. That flag is a write preference, not part of the credential identity
+(`bridge:<platform>:<host>:<account>`), so a memory-only secret stored with `remember=false` could be missed by
+a later source carrying `remember=true`. Lookup now checks process memory first and then the keychain regardless
+of `remember`; `set` and `forget` semantics are unchanged. The regression test is
+`token_lookup_reads_memory_regardless_of_the_remember_flag`.
+
+Fix round 1 (2026-12-16):
+
+- `TokenStore` now uses the plan's `KeySource`-style backend seam: production persistent operations go through
+  `OsKeychainBackend`, while integration tests drive the same TokenStore logic through a deterministic in-memory
+  `KeychainBackend`. Credential lookup semantics are unchanged. The mock distinguishes an empty keychain miss
+  (`Ok(None)`) from keychain failure (`bridge_auth`), and `forget` coverage asserts that both memory and the
+  keychain entry are cleared without depending on a host OS keychain.
+- ODK form selection uses a composite project+form key because `xmlFormId` is unique only within a project.
+  The picker shows the ODK project id beside each form and the exact selected `FormRef` is passed to
+  `bridge_pull`; `odk_same_form_id_in_two_projects_stays_distinct` covers duplicate ids in two projects.
+- The desktop smoke's `Rash` assertions are scoped to the root `symptoms` row and the repeat-child
+  `member_symptoms` row in the Choice labels table, requiring exactly one matching label cell in each.
+
+Fix round 2 (2026-12-16):
+
+- Every report table is contained in a focusable, labelled `ReportTable` horizontal scroll region. The content-hash
+  cell uses `overflow-wrap: anywhere` with a bounded minimum width, so the 64-character hash wraps rather than
+  widening the document; wider tables scroll inside their regions, and the shared
+  `app/src/ui/components/Table.module.css` is unchanged. Re-pull sample lines use the same wrapping for long record
+  ids and old/new values, with the rendering extracted to `ReportSamples` to keep `ImportReportView.tsx` within the
+  file-size rule.
+- `app/e2e/a11y.spec.ts` now drives the real Kobo form/export files to the populated report and asserts both
+  `document.documentElement.scrollWidth <= window.innerWidth` and zero axe violations at 320px and at 200% zoom,
+  in light and dark; the spec runs that matrix in Chromium, Firefox and WebKit. The new describe blocks service
+  workers so the unrelated asynchronous update toast cannot intercept the file picker; service-worker update
+  behaviour remains covered in `app/e2e/offline.spec.ts`.
+
+Files outside the Files block:
+
+- `app/desktop-e2e/smoke.spec.mjs` — the real desktop smoke leg for `kobo_file_import_shows_report`.
+- `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix and its keychain-backend seam.
+- `app/src-tauri/tests/bridge_support/mod.rs` — registration of the deterministic token-backend test module.
+- `app/src-tauri/tests/bridge_support/token_tests.rs` — new fix-round file: mock-keychain TokenStore regression tests,
+  including `token_lookup_reads_memory_regardless_of_the_remember_flag`.
+- `app/src/bridge/form-key.ts` — new fix-round file: composite ODK project+form selection identity.
+- `app/src/bridge/ConnectFlow.odk.test.tsx` — new fix-round file: duplicate-xmlFormId ODK component regression test.
+- `app/src/bridge/ReportTable.tsx` — new fix-round-2 file: labelled, focusable horizontal scroll region around each
+  report table.
+- `app/src/bridge/ReportSamples.tsx` — new fix-round-2 file: re-pull sample rendering with long-value wrapping.
+- `app/src/bridge/report.module.css` — new fix-round-2 file: report-only scroll-region and wrapping styles.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+
+No fixture, golden, tolerance or decision-rule bytes changed.
 
 Supersedes: —

@@ -107,13 +107,39 @@ interface RemoteStore {
   close(): Promise<void>;
 }
 
-/** Opens the conformance harness worker on `db`, retrying while the
- *  terminated data worker's sahpool handles are still dying. */
-export async function openHarness(db: string): Promise<Store> {
+function spawnHarness(): Worker {
   const worker = new Worker(new URL('../store/conformance/harness.worker.ts', import.meta.url), {
     type: 'module',
   });
   workers.push(worker);
+  return worker;
+}
+
+function wrapHarnessStore(worker: Worker, remote: RemoteStore): Store {
+  return {
+    exec: (sql, params) => call(remote.exec(sql, params)),
+    query: (sql, params) => call(remote.query(sql, params)) as Promise<Row[]>,
+    transaction: (fn) => call(remote.transaction(Comlink.proxy(fn))) as Promise<never>,
+    close: async () => {
+      await call(remote.close());
+      worker.terminate();
+    },
+  };
+}
+
+/** Opens the conformance harness once, without hiding a deterministic open
+ *  failure behind the handle-release retry loop. */
+export async function openHarnessOnce(db: string): Promise<Store> {
+  const worker = spawnHarness();
+  const api = Comlink.wrap<HarnessApi>(worker);
+  const remote = (await call(api.open(db))) as unknown as RemoteStore;
+  return wrapHarnessStore(worker, remote);
+}
+
+/** Opens the conformance harness worker on `db`, retrying while the
+ *  terminated data worker's sahpool handles are still dying. */
+export async function openHarness(db: string): Promise<Store> {
+  const worker = spawnHarness();
   const api = Comlink.wrap<HarnessApi>(worker);
   let remote: RemoteStore | null = null;
   for (let i = 0; i < 100 && remote === null; i++) {
@@ -124,21 +150,82 @@ export async function openHarness(db: string): Promise<Store> {
     if (remote === null) await sleep(100);
   }
   if (remote === null) throw new Error('harness store did not open');
-  const r = remote;
-  return {
-    exec: (sql, params) => call(r.exec(sql, params)),
-    query: (sql, params) => call(r.query(sql, params)) as Promise<Row[]>,
-    transaction: (fn) => call(r.transaction(Comlink.proxy(fn))) as Promise<never>,
-    close: async () => {
-      await call(r.close());
-      worker.terminate();
-    },
-  };
+  return wrapHarnessStore(worker, remote);
 }
 
 /** Terminates the workers the test spawned so far (sahpool holder). */
 export function terminateSpawned(): void {
   while (workers.length > 0) workers.pop()!.terminate();
+}
+
+interface DirectoryValues {
+  values(): AsyncIterableIterator<FileSystemDirectoryHandle | FileSystemFileHandle>;
+}
+
+async function emptyDirectory(dir: FileSystemDirectoryHandle): Promise<void> {
+  for await (const entry of (dir as unknown as DirectoryValues).values()) {
+    if (entry.kind === 'directory') await emptyDirectory(entry as FileSystemDirectoryHandle);
+    await dir.removeEntry(entry.name);
+  }
+}
+
+export interface OpfsSahPoolStats {
+  capacity: number;
+  fileCount: number;
+  bytes: number;
+}
+
+/** Counts sqlite-wasm sahpool slots and the subset still associated with
+ *  client-visible files (databases plus any journal/temp file not yet
+ *  disassociated). Associated paths start with '/', so byte zero of the
+ *  sahpool metadata is non-zero; unused slots are zeroed there. */
+export async function opfsSahPoolStats(): Promise<OpfsSahPoolStats | null> {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const pool = await root.getDirectoryHandle('.opfs-sahpool');
+    const opaque = await pool.getDirectoryHandle('.opaque');
+    const stats = { capacity: 0, fileCount: 0, bytes: 0 };
+    for await (const entry of opaque.values()) {
+      if (entry.kind !== 'file') continue;
+      const file = await entry.getFile();
+      stats.capacity += 1;
+      stats.bytes += file.size;
+      const header = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+      if (header[0] !== 0) stats.fileCount += 1;
+    }
+    return stats;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'NotFoundError') return null;
+    throw e;
+  }
+}
+
+/** Deletes the sqlite-wasm sahpool test state once its workers are dead.
+ *  Worker termination and OPFS handle release are not the same tick, so the
+ *  deletion waits for the handles instead of leaking state into later files. */
+export async function cleanOpfsSahPool(): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  let last: unknown = null;
+  for (let i = 0; i < 100; i++) {
+    try {
+      const pool = await root.getDirectoryHandle('.opfs-sahpool');
+      await emptyDirectory(pool);
+      await root.removeEntry(pool.name);
+      return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'NotFoundError') return;
+      last = e;
+      await sleep(100);
+    }
+  }
+  throw last;
+}
+
+/** afterEach form of `terminateSpawned`: kill every tracked worker, then
+ *  remove its per-test OPFS pool so the next browser file starts empty. */
+export async function terminateAndCleanSpawned(): Promise<void> {
+  terminateSpawned();
+  await cleanOpfsSahPool();
 }
 
 /** Retries an RPC while a previous worker's sahpool is still closing. */

@@ -3,6 +3,7 @@
 //! every emitted statistic is registered in `validation::REGISTRY`.
 
 mod freq;
+pub mod logistic;
 mod means;
 pub mod regress;
 mod tables;

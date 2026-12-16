@@ -7,10 +7,11 @@
 // to the same database so close/reopen semantics are actually exercised.
 
 import * as Comlink from 'comlink';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { storeConformance } from './suite';
 import { StoreError, type SqlValue, type Store, type Tx } from '../types';
 import type { HarnessApi } from './harness.worker';
+import { cleanOpfsSahPool } from '../../worker/integration-helpers';
 
 const DB_NAME = `conformance-${crypto.randomUUID()}`;
 
@@ -45,9 +46,18 @@ async function call<T>(p: Promise<T>): Promise<T> {
   }
 }
 
+const harnessWorkers: Worker[] = [];
+
 function spawnHarness(): Worker {
-  return new Worker(new URL('./harness.worker.ts', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./harness.worker.ts', import.meta.url), { type: 'module' });
+  harnessWorkers.push(worker);
+  return worker;
 }
+
+afterAll(async () => {
+  while (harnessWorkers.length > 0) harnessWorkers.pop()!.terminate();
+  await cleanOpfsSahPool();
+});
 
 async function openRemoteOpfsStore(): Promise<Store> {
   const worker = spawnHarness();
