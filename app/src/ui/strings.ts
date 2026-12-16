@@ -49,6 +49,9 @@ export const t = {
   },
   import: {
     title: 'Import data',
+    sourceTabs: 'Import source',
+    dataFileTab: 'CSV, TSV or spreadsheet',
+    bridgeTab: 'Kobo, ODK or REDCap',
     choosePrompt: 'Choose a CSV, TSV, xlsx, xls or ods file to import.',
     chooseFile: 'Choose file',
     importInto: 'Import into',

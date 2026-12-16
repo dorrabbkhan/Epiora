@@ -9899,9 +9899,44 @@ Supersedes: —
 
 ### v1.2 Task 17b — collection bridge Connect UI and e2e
 
-Decision: the owner's 2026-12-15 split reserves the UI half of the Task 17 Files block for the later 17b PR:
-`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings/component tests, import-route
-integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. This 17a PR contains none
-of those files or UI changes.
+Decision: the owner's 2026-12-15 split applies. This 17b PR covers the UI half of the Task 17 Files block:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings and tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. Browser file imports and
+desktop API pulls are normalized into the same worker bridge inspect/diff/commit path; React keeps only report
+and progress metadata, never mapped source rows. The owner-approved component-test files are
+`app/src/bridge/ConnectFlow.test.tsx`, `app/src/bridge/SourcePicker.test.tsx` and
+`app/src/bridge/ImportReportView.test.tsx`; they are inside the owner-approved 17b scope even though the
+plan's abbreviated `*.test.ts` glob does not literally match `.tsx` paths.
+
+Implementation resolutions inside the plan's ambiguity:
+
+- Manual refresh is the Connect flow's `Import into` target choice because Task 17's Files block has no dataset
+  route. Only existing bridge root datasets for the selected platform are offered; child members share the root
+  settings shape and are not independent targets. A failed refresh diff discards the worker preview and returns
+  to the source step without a partial write.
+- The Playwright desktop leg is a renderer-level desktop test with Tauri `invoke` mocked because the web e2e
+  runner does not launch the Tauri shell. The real desktop file-input path is covered by the added
+  `app/desktop-e2e/smoke.spec.mjs` Kobo leg.
+- A non-empty desktop secret crosses IPC only through `bridge_set_secret` before `bridge_list_forms`; the
+  controlled input and React state are cleared on submit, and list/pull/forget calls carry only `BridgeSource`
+  or `FormRef` identities. A blank secret means "use the saved secret". ODK's remember default is false;
+  Kobo/REDCap default to true. Bridge error rendering maps stable error codes to fixed copy rather than
+  displaying raw backend/IPC messages, so even a defective backend error cannot echo a token or password.
+
+17a defect fix: `TokenStore::get` originally chose process memory or the OS keychain from the current
+`source.remember` flag. That flag is a write preference, not part of the credential identity
+(`bridge:<platform>:<host>:<account>`), so a memory-only secret stored with `remember=false` could be missed by
+a later source carrying `remember=true`. Lookup now checks process memory first and then the keychain regardless
+of `remember`; `set` and `forget` semantics are unchanged. The regression test is
+`token_lookup_reads_memory_regardless_of_the_remember_flag`.
+
+Files outside the Files block:
+
+- `app/desktop-e2e/smoke.spec.mjs` — the real desktop smoke leg for `kobo_file_import_shows_report`.
+- `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix above.
+- `app/src-tauri/tests/bridge.rs` — the regression test for that defect.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+
+No fixture, golden, tolerance or decision-rule bytes changed.
 
 Supersedes: —

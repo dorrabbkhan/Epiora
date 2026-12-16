@@ -275,3 +275,87 @@ test('keyboard path: guide to a calculator result', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Results' })).toBeVisible();
   await expectNoA11yViolations(page, 'guide to result (keyboard path)');
 });
+
+const KOBO_FORM = readFileSync(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/kobo_v2.xlsx', import.meta.url),
+);
+const KOBO_EXPORT = readFileSync(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/export.xlsx', import.meta.url),
+);
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+test('keyboard path: Kobo bridge import', async ({ page }) => {
+  // v1.2 Task 17b: create/open a project and import one Kobo export
+  // with the keyboard only; the OS file chooser remains the same
+  // Playwright exception as the CSV path.
+  test.setTimeout(90_000);
+  await page.goto('/');
+
+  // Create and open the project with the keyboard as well; only the OS
+  // file chooser is outside the keyboard-driven page path.
+  const create = page.getByRole('button', { name: 'New project' });
+  await tabTo(page, create, 'New project button');
+  await page.keyboard.press('Enter');
+  const nameInput = page.getByRole('textbox', { name: 'Project name' });
+  await expect(nameInput).toBeFocused();
+  await assertFocusVisible(page, 'bridge project name input');
+  await page.keyboard.type('Keyboard bridge');
+  const createSubmit = page.getByRole('button', { name: 'Create' });
+  await tabTo(page, createSubmit, 'Create button');
+  await page.keyboard.press('Enter');
+
+  const projects = page.getByRole('grid', { name: 'Projects' });
+  await tabInto(page, projects, 'projects grid');
+  const projectLink = page.getByRole('link', { name: 'Keyboard bridge' });
+  await arrowTo(page, projectLink, 'ArrowRight', 'bridge project link');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Keyboard bridge' }),
+  ).toBeVisible();
+  const importLink = page.getByRole('link', { name: 'Import data' });
+  await tabTo(page, importLink, 'Import data link');
+  await page.keyboard.press('Enter');
+
+  const tablist = page.getByRole('tablist', { name: 'Import source' });
+  await tabInto(page, tablist, 'import source tabs');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Connect a collection source' }),
+  ).toBeVisible();
+
+  const chooseForm = page.getByRole('button', { name: 'Choose form or dictionary' });
+  await tabTo(page, chooseForm, 'Choose form or dictionary button');
+  const formChooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await formChooser).setFiles({
+    name: 'kobo_v2.xlsx',
+    mimeType: XLSX_MIME,
+    buffer: KOBO_FORM,
+  });
+
+  const chooseExport = page.getByRole('button', { name: 'Choose data export' });
+  await tabTo(page, chooseExport, 'Choose data export button');
+  const exportChooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await exportChooser).setFiles({
+    name: 'export.xlsx',
+    mimeType: XLSX_MIME,
+    buffer: KOBO_EXPORT,
+  });
+
+  const readFiles = page.getByRole('button', { name: 'Read export files' });
+  await tabTo(page, readFiles, 'Read export files button');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Import report' })).toBeVisible();
+  await expectNoA11yViolations(page, 'bridge import report (keyboard path)');
+
+  const importButton = page.getByRole('button', { name: 'Import', exact: true });
+  await tabTo(page, importButton, 'bridge Import button');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Bridge import complete' }),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('2 dataset versions written.')).toBeVisible();
+  await expectNoA11yViolations(page, 'bridge import done (keyboard path)');
+});

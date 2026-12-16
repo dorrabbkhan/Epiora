@@ -13,8 +13,9 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ImportSettings } from '@import-types/ImportSettings';
 import type { ValueType } from '@import-types/ValueType';
-import { Button } from '../components';
+import { Button, Tab, TabList, TabPanel, Tabs } from '../components';
 import { useDatasets } from '../queries';
+import { ConnectFlow } from '../../bridge/ConnectFlow';
 import { ChooseFile } from '../screens/import/ChooseFile';
 import { Confirm } from '../screens/import/Confirm';
 import { DiffReview } from '../screens/import/DiffReview';
@@ -213,98 +214,113 @@ export function ImportScreen() {
   return (
     <div className={styles.page}>
       <h1>{t.import.title}</h1>
-      {state.step === 'choose' && (
-        <ChooseFile
-          state={state}
-          datasets={datasets.data ?? []}
-          onFile={onFile}
-        />
-      )}
-      {state.step === 'preview' && (
-        <Preview state={state} onTypeChange={onTypeChange} />
-      )}
-      {state.step === 'settings' && (
-        <Settings state={state} onEdit={onEdit} />
-      )}
-      {state.step === 'diff' && (
-        <DiffReview
-          state={state}
-          onAccept={(accept) => dispatch({ type: 'acceptSchema', accept })}
-        />
-      )}
-      {state.step === 'confirm' && (
-        <Confirm
-          state={state}
-          datasetName={reimportName}
-          busy={state.pending !== null}
-          onImport={() => dispatch({ type: 'next' })}
-        />
-      )}
-      {state.step === 'progress' && (
-        <Progress state={state} onCancel={onCancel} />
-      )}
-      {state.step === 'done' && (
-        <section>
-          <h2>{t.import.doneTitle}</h2>
-          <p>
-            {state.result?.version === null
-              ? t.import.doneNoVersion
-              : t.import.doneVersion(state.result?.version ?? 0)}
-          </p>
-          <div className={styles.actions}>
-            {state.result !== null && (
-              <Link
-                to="/p/$project/d/$dataset"
-                params={{ project, dataset: state.result.datasetId }}
-              >
-                {t.import.viewDataset}
-              </Link>
-            )}
-            <Link to="/p/$project" params={{ project }}>
-              {t.import.backToProject}
-            </Link>
-          </div>
-        </section>
-      )}
-      {state.step === 'error' && (
-        <section>
-          <h2>{t.import.errorTitle}</h2>
-          <div role="alert">
-            <p>
-              {(t.errors as Record<string, string>)[
-                state.error?.detail ?? 'internal_error'
-              ] ?? t.errors.internal_error}
-            </p>
-            <p>{state.error?.message}</p>
-          </div>
-          <div className={styles.actions}>
-            <Button onPress={onRestart}>{t.import.startOver}</Button>
-            <Link to="/p/$project" params={{ project }}>
-              {t.import.backToProject}
-            </Link>
-          </div>
-        </section>
-      )}
-      {(showBack || showNext) && (
-        <div className={styles.actions}>
-          {showBack && (
-            <Button
-              onPress={() => dispatch({ type: 'back' })}
-              isDisabled={state.pending !== null}
-            >
-              {t.import.back}
-            </Button>
+      <Tabs>
+        <TabList aria-label={t.import.sourceTabs}>
+          <Tab id="file">{t.import.dataFileTab}</Tab>
+          <Tab id="bridge">{t.import.bridgeTab}</Tab>
+        </TabList>
+        <TabPanel id="file">
+          {state.step === 'choose' && (
+            <ChooseFile
+              state={state}
+              datasets={datasets.data ?? []}
+              onFile={onFile}
+            />
           )}
-          {showNext && (
-            <Button
-              onPress={() => dispatch({ type: 'next' })}
-              isDisabled={!canAdvance(state)}
-            >
-              {t.import.next}
-            </Button>
+          {state.step === 'preview' && (
+            <Preview state={state} onTypeChange={onTypeChange} />
           )}
-        </div>
-      )}
+          {state.step === 'settings' && (
+            <Settings state={state} onEdit={onEdit} />
+          )}
+          {state.step === 'diff' && (
+            <DiffReview
+              state={state}
+              onAccept={(accept) => dispatch({ type: 'acceptSchema', accept })}
+            />
+          )}
+          {state.step === 'confirm' && (
+            <Confirm
+              state={state}
+              datasetName={reimportName}
+              busy={state.pending !== null}
+              onImport={() => dispatch({ type: 'next' })}
+            />
+          )}
+          {state.step === 'progress' && (
+            <Progress state={state} onCancel={onCancel} />
+          )}
+          {state.step === 'done' && (
+            <section>
+              <h2>{t.import.doneTitle}</h2>
+              <p>
+                {state.result?.version === null
+                  ? t.import.doneNoVersion
+                  : t.import.doneVersion(state.result?.version ?? 0)}
+              </p>
+              <div className={styles.actions}>
+                {state.result !== null && (
+                  <Link
+                    to="/p/$project/d/$dataset"
+                    params={{ project, dataset: state.result.datasetId }}
+                  >
+                    {t.import.viewDataset}
+                  </Link>
+                )}
+                <Link to="/p/$project" params={{ project }}>
+                  {t.import.backToProject}
+                </Link>
+              </div>
+            </section>
+          )}
+          {state.step === 'error' && (
+            <section>
+              <h2>{t.import.errorTitle}</h2>
+              <div role="alert">
+                <p>
+                  {(t.errors as Record<string, string>)[
+                    state.error?.detail ?? 'internal_error'
+                  ] ?? t.errors.internal_error}
+                </p>
+                <p>{state.error?.message}</p>
+              </div>
+              <div className={styles.actions}>
+                <Button onPress={onRestart}>{t.import.startOver}</Button>
+                <Link to="/p/$project" params={{ project }}>
+                  {t.import.backToProject}
+                </Link>
+              </div>
+            </section>
+          )}
+          {(showBack || showNext) && (
+            <div className={styles.actions}>
+              {showBack && (
+                <Button
+                  onPress={() => dispatch({ type: 'back' })}
+                  isDisabled={state.pending !== null}
+                >
+                  {t.import.back}
+                </Button>
+              )}
+              {showNext && (
+                <Button
+                  onPress={() => dispatch({ type: 'next' })}
+                  isDisabled={!canAdvance(state)}
+                >
+                  {t.import.next}
+                </Button>
+              )}
+            </div>
+          )}
+        </TabPanel>
+        <TabPanel id="bridge">
+          <ConnectFlow
+            projectId={project}
+            datasets={datasets.data ?? []}
+            onCommitted={() => void qc.invalidateQueries()}
+          />
+        </TabPanel>
+      </Tabs>
     </div>
   );
 }

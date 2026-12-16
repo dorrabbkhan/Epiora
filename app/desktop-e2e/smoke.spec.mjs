@@ -19,6 +19,13 @@ const FIXTURE =
   fileURLToPath(
     new URL('../../fixtures/import/utf8_comma/input.csv', import.meta.url),
   );
+const KOBO_FORM = fileURLToPath(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/kobo_v2.xlsx', import.meta.url),
+);
+const KOBO_EXPORT = fileURLToPath(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/export.xlsx', import.meta.url),
+);
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const DB_FILE = join(
   process.env.EPIORA_APP_DATA_DIR ??
     join(process.env.HOME ?? '', '.local', 'share', 'org.epiora.app'),
@@ -71,11 +78,13 @@ async function pick(label, option) {
   await clickText('*[@role="option"]', option);
 }
 
-/** Chooses `path` in the wizard's file input. Prefers the WebDriver
- *  file-dialog path (element send keys); falls back to injecting the
- *  bytes when the driver cannot set files. */
-async function chooseFile(path) {
-  const input = await waitFor($('input[type=file]'), 'file input');
+/** Chooses `path` in one file input. Prefers the WebDriver file-dialog
+ *  path (element send keys); falls back to injecting the bytes when the
+ *  driver cannot set files. */
+async function chooseFileAt(path, index, name, mime) {
+  const inputs = await $$('input[type=file]');
+  const input = inputs[index];
+  assert.ok(input !== undefined, `no file input ${index}`);
   let viaDriver = false;
   try {
     await input.setValue(path);
@@ -85,23 +94,33 @@ async function chooseFile(path) {
     viaDriver = false;
   }
   if (viaDriver) {
-    say('file input set via webdriver path');
+    say(`file input ${index} set via webdriver path`);
     return;
   }
   const base64 = readFileSync(path).toString('base64');
-  const count = await browser.execute((payload, name) => {
-    const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
-    const file = new File([bytes], name, { type: 'text/csv' });
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    const el = document.querySelector('input[type=file]');
-    if (el === null) return 0;
-    el.files = transfer.files;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    return el.files.length;
-  }, base64, 'input.csv');
-  assert.equal(count, 1, 'could not set the wizard file input');
-  say('file input set via in-page injection');
+  const count = await browser.execute(
+    (payload, fileName, fileMime, inputIndex) => {
+      const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
+      const file = new File([bytes], fileName, { type: fileMime });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      const el = document.querySelectorAll('input[type=file]')[inputIndex];
+      if (el === undefined) return 0;
+      el.files = transfer.files;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return el.files.length;
+    },
+    base64,
+    name,
+    mime,
+    index,
+  );
+  assert.equal(count, 1, `could not set file input ${index}`);
+  say(`file input ${index} set via in-page injection`);
+}
+
+function chooseFile(path) {
+  return chooseFileAt(path, 0, 'input.csv', 'text/csv');
 }
 
 describe('Epiora desktop', () => {
@@ -187,5 +206,44 @@ describe('Epiora desktop', () => {
       'database file has a plaintext SQLite header',
     );
     say('database file is encrypted');
+  });
+
+  it('kobo_file_import_shows_report', async () => {
+    // v1.2 Task 17b: the desktop leg of the plan's named e2e. It uses
+    // the project created by the prior smoke test and drives the real
+    // desktop file-input path; no API credential is needed for files.
+    await waitForApp();
+    await clickText('a', 'Epiora');
+    await clickText('a', 'Smoke');
+    await clickText('a', 'Import data');
+    await clickText('*[@role="tab"]', 'Kobo, ODK or REDCap');
+    await waitFor(
+      $('//h2[normalize-space()="Connect a collection source"]'),
+      'bridge connect flow',
+    );
+
+    await chooseFileAt(KOBO_FORM, 0, 'kobo_v2.xlsx', XLSX_MIME);
+    await chooseFileAt(KOBO_EXPORT, 1, 'export.xlsx', XLSX_MIME);
+    await clickText('button', 'Read export files');
+    await waitFor(
+      $('//h2[normalize-space()="Import report"]'),
+      'bridge import report',
+    );
+    await waitFor(
+      byText('td', 'repeat group emitted as a linked child dataset'),
+      'repeat-group report entry',
+    );
+    await waitFor(byText('td', 'Rash'), 'select-multiple choice label');
+
+    await clickText('button', 'Import');
+    await waitFor(
+      $('//h2[normalize-space()="Bridge import complete"]'),
+      'bridge import done',
+    );
+    await waitFor(
+      byText('p', '2 dataset versions written.'),
+      'bridge versions note',
+    );
+    say('bridge import report shown in the desktop app');
   });
 });

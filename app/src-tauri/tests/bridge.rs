@@ -13,7 +13,7 @@ use bridge_support::{
     kobo_form, kobo_replay, kobo_source, odk_form, odk_replay, odk_source, redcap_form,
     redcap_replay, redcap_source, ReplayHttp, Route, KOBO_TOKEN, ODK_PASSWORD, REDCAP_TOKEN,
 };
-use epiora_app::bridge::tokens::MemoryTokenStore;
+use epiora_app::bridge::tokens::{MemoryTokenStore, TokenBackend, TokenStore};
 use epiora_app::bridge::{list_forms, pull};
 use epiora_bridge::{records, redcap_dict, xlsform, FieldKind, FormSpec, RecordSource};
 use serde_json::Value as Json;
@@ -277,6 +277,19 @@ async fn missing_stored_secret_is_bridge_auth_before_any_request() {
     .unwrap_err();
     assert_eq!(err.code(), "bridge_auth");
     assert_eq!(http.requests().len(), 0);
+}
+
+#[test]
+fn token_lookup_reads_memory_regardless_of_the_remember_flag() {
+    let tokens = TokenStore::new();
+    let mut source = kobo_source("https://bridge.test");
+    source.account = format!("memory-lookup-{}", std::process::id());
+    source.remember = false;
+    tokens.set(&source, KOBO_TOKEN).unwrap();
+
+    source.remember = true;
+    assert_eq!(tokens.get(&source).unwrap(), Some(KOBO_TOKEN.to_string()));
+    tokens.forget(&source).unwrap();
 }
 
 #[test]

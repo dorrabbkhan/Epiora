@@ -66,18 +66,22 @@ impl Default for TokenStore {
 impl TokenBackend for TokenStore {
     fn get(&self, source: &BridgeSource) -> Result<Option<String>, BridgeError> {
         let key = token_key(source)?;
-        if source.remember {
-            match keychain_entry(source)?.get_password() {
-                Ok(secret) => Ok(Some(secret)),
-                Err(keyring::Error::NoEntry) => Ok(None),
-                Err(_) => Err(BridgeError::auth()),
-            }
-        } else {
-            Ok(memory()
-                .lock()
-                .map_err(|_| BridgeError::auth())?
-                .get(&key)
-                .cloned())
+        // `remember` chooses where `set` writes; it is not part of the
+        // credential identity. A later Connect session may carry the
+        // platform-default flag, so lookup checks the session memory and
+        // then the keychain for the same logical source.
+        if let Some(secret) = memory()
+            .lock()
+            .map_err(|_| BridgeError::auth())?
+            .get(&key)
+            .cloned()
+        {
+            return Ok(Some(secret));
+        }
+        match keychain_entry(source)?.get_password() {
+            Ok(secret) => Ok(Some(secret)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(_) => Err(BridgeError::auth()),
         }
     }
 

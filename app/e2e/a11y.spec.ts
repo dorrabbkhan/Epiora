@@ -96,3 +96,53 @@ for (const colorScheme of ['light', 'dark'] as const) {
     );
   });
 }
+
+// v1.2 Task 17b: the collection-bridge Connect flow is a tab state of
+// the import route, not a URL of its own. Cover its initial source step
+// in every engine, both colour schemes, at 320px and at 200% zoom.
+async function openConnectFlow(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/');
+  const projectId = await page.evaluate(async () =>
+    (await window.dataApi.createProject('Bridge axe')).id,
+  );
+  await page.goto(`/p/${projectId}/import`);
+  await page.getByRole('tab', { name: 'Kobo, ODK or REDCap' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Connect a collection source' }),
+  ).toBeVisible();
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    await expectNoA11yViolations(page, `connect flow (${colorScheme})`);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow at 320px in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expectNoA11yViolations(page, `connect flow 320px (${colorScheme})`);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow at 200% zoom in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = '2';
+    });
+    const widths = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(widths.scrollWidth).toBeLessThanOrEqual(widths.innerWidth);
+    await expectNoA11yViolations(page, `connect flow 200% zoom (${colorScheme})`);
+  });
+}
