@@ -10093,3 +10093,82 @@ itself uses — with the same `/sw.js` URL derived from `import.meta.env.BASE_UR
 Files outside the Task 23 Files block: none.
 
 Supersedes: —
+
+### v1.2 Task 17b — collection bridge Connect UI and e2e
+
+Decision: the owner's 2026-12-15 split applies. This 17b PR covers the UI half of the Task 17 Files block:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings and tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. Browser file imports and
+desktop API pulls are normalized into the same worker bridge inspect/diff/commit path; React keeps only report
+and progress metadata, never mapped source rows. The owner-approved component-test files are
+`app/src/bridge/ConnectFlow.test.tsx`, `app/src/bridge/SourcePicker.test.tsx` and
+`app/src/bridge/ImportReportView.test.tsx`; they are inside the owner-approved 17b scope even though the
+plan's abbreviated `*.test.ts` glob does not literally match `.tsx` paths.
+
+Implementation resolutions inside the plan's ambiguity:
+
+- Manual refresh is the Connect flow's `Import into` target choice because Task 17's Files block has no dataset
+  route. Only existing bridge root datasets for the selected platform are offered; child members share the root
+  settings shape and are not independent targets. A failed refresh diff discards the worker preview and returns
+  to the source step without a partial write.
+- The Playwright desktop leg is a renderer-level desktop test with Tauri `invoke` mocked because the web e2e
+  runner does not launch the Tauri shell. The real desktop file-input path is covered by the added
+  `app/desktop-e2e/smoke.spec.mjs` Kobo leg.
+- A non-empty desktop secret crosses IPC only through `bridge_set_secret` before `bridge_list_forms`; the
+  controlled input and React state are cleared on submit, and list/pull/forget calls carry only `BridgeSource`
+  or `FormRef` identities. A blank secret means "use the saved secret". ODK's remember default is false;
+  Kobo/REDCap default to true. Bridge error rendering maps stable error codes to fixed copy rather than
+  displaying raw backend/IPC messages, so even a defective backend error cannot echo a token or password.
+
+17a defect fix: `TokenStore::get` originally chose process memory or the OS keychain from the current
+`source.remember` flag. That flag is a write preference, not part of the credential identity
+(`bridge:<platform>:<host>:<account>`), so a memory-only secret stored with `remember=false` could be missed by
+a later source carrying `remember=true`. Lookup now checks process memory first and then the keychain regardless
+of `remember`; `set` and `forget` semantics are unchanged. The regression test is
+`token_lookup_reads_memory_regardless_of_the_remember_flag`.
+
+Fix round 1 (2026-12-16):
+
+- `TokenStore` now uses the plan's `KeySource`-style backend seam: production persistent operations go through
+  `OsKeychainBackend`, while integration tests drive the same TokenStore logic through a deterministic in-memory
+  `KeychainBackend`. Credential lookup semantics are unchanged. The mock distinguishes an empty keychain miss
+  (`Ok(None)`) from keychain failure (`bridge_auth`), and `forget` coverage asserts that both memory and the
+  keychain entry are cleared without depending on a host OS keychain.
+- ODK form selection uses a composite project+form key because `xmlFormId` is unique only within a project.
+  The picker shows the ODK project id beside each form and the exact selected `FormRef` is passed to
+  `bridge_pull`; `odk_same_form_id_in_two_projects_stays_distinct` covers duplicate ids in two projects.
+- The desktop smoke's `Rash` assertions are scoped to the root `symptoms` row and the repeat-child
+  `member_symptoms` row in the Choice labels table, requiring exactly one matching label cell in each.
+
+Fix round 2 (2026-12-16):
+
+- Every report table is contained in a focusable, labelled `ReportTable` horizontal scroll region. The content-hash
+  cell uses `overflow-wrap: anywhere` with a bounded minimum width, so the 64-character hash wraps rather than
+  widening the document; wider tables scroll inside their regions, and the shared
+  `app/src/ui/components/Table.module.css` is unchanged. Re-pull sample lines use the same wrapping for long record
+  ids and old/new values, with the rendering extracted to `ReportSamples` to keep `ImportReportView.tsx` within the
+  file-size rule.
+- `app/e2e/a11y.spec.ts` now drives the real Kobo form/export files to the populated report and asserts both
+  `document.documentElement.scrollWidth <= window.innerWidth` and zero axe violations at 320px and at 200% zoom,
+  in light and dark; the spec runs that matrix in Chromium, Firefox and WebKit. The new describe blocks service
+  workers so the unrelated asynchronous update toast cannot intercept the file picker; service-worker update
+  behaviour remains covered in `app/e2e/offline.spec.ts`.
+
+Files outside the Files block:
+
+- `app/desktop-e2e/smoke.spec.mjs` — the real desktop smoke leg for `kobo_file_import_shows_report`.
+- `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix and its keychain-backend seam.
+- `app/src-tauri/tests/bridge_support/mod.rs` — registration of the deterministic token-backend test module.
+- `app/src-tauri/tests/bridge_support/token_tests.rs` — new fix-round file: mock-keychain TokenStore regression tests,
+  including `token_lookup_reads_memory_regardless_of_the_remember_flag`.
+- `app/src/bridge/form-key.ts` — new fix-round file: composite ODK project+form selection identity.
+- `app/src/bridge/ConnectFlow.odk.test.tsx` — new fix-round file: duplicate-xmlFormId ODK component regression test.
+- `app/src/bridge/ReportTable.tsx` — new fix-round-2 file: labelled, focusable horizontal scroll region around each
+  report table.
+- `app/src/bridge/ReportSamples.tsx` — new fix-round-2 file: re-pull sample rendering with long-value wrapping.
+- `app/src/bridge/report.module.css` — new fix-round-2 file: report-only scroll-region and wrapping styles.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+
+No fixture, golden, tolerance or decision-rule bytes changed.
+
+Supersedes: —

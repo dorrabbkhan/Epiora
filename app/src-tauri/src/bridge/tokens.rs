@@ -43,49 +43,105 @@ fn memory() -> &'static Mutex<BTreeMap<String, String>> {
     MEMORY.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
-fn keychain_entry(source: &BridgeSource) -> Result<keyring::Entry, BridgeError> {
-    keyring::Entry::new(SERVICE, &token_key(source)?).map_err(|_| BridgeError::auth())
+fn keychain_entry(key: &str) -> keyring::Result<keyring::Entry> {
+    keyring::Entry::new(SERVICE, key)
 }
 
-/// Production token store backed by the OS keychain plus process memory.
-pub struct TokenStore;
+/// The persistent credential backend behind `TokenStore`. The trait
+/// mirrors `keystore.rs`'s `KeySource` seam: production uses the OS
+/// keychain, while integration tests drive the same TokenStore logic
+/// with a deterministic mock. `Ok(None)` is specifically an absent
+/// entry; any backend error is unavailable/failure territory.
+pub trait KeychainBackend {
+    /// Backend-specific failure; `TokenStore` deliberately collapses it
+    /// to `bridge_auth` without carrying platform detail or secrets.
+    type Error;
 
-impl TokenStore {
-    /// Constructs the stateless store handle.
-    pub fn new() -> Self {
-        Self
+    /// Reads one secret, or `None` when the keychain has no entry.
+    fn get(&self, key: &str) -> Result<Option<String>, Self::Error>;
+    /// Writes one secret.
+    fn set(&self, key: &str, secret: &str) -> Result<(), Self::Error>;
+    /// Deletes one secret. A missing entry is success.
+    fn delete(&self, key: &str) -> Result<(), Self::Error>;
+}
+
+/// The OS-keychain backend used by the desktop app.
+pub struct OsKeychainBackend;
+
+impl KeychainBackend for OsKeychainBackend {
+    type Error = keyring::Error;
+
+    fn get(&self, key: &str) -> Result<Option<String>, Self::Error> {
+        match keychain_entry(key)?.get_password() {
+            Ok(secret) => Ok(Some(secret)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn set(&self, key: &str, secret: &str) -> Result<(), Self::Error> {
+        keychain_entry(key)?.set_password(secret)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), Self::Error> {
+        match keychain_entry(key)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(error) => Err(error),
+        }
     }
 }
 
-impl Default for TokenStore {
+/// Production token store backed by a keychain backend plus process memory.
+pub struct TokenStore<K = OsKeychainBackend> {
+    keychain: K,
+}
+
+impl TokenStore<OsKeychainBackend> {
+    /// Constructs the store handle backed by the OS keychain.
+    pub fn new() -> Self {
+        Self {
+            keychain: OsKeychainBackend,
+        }
+    }
+}
+
+impl<K: KeychainBackend> TokenStore<K> {
+    /// Constructs the same store logic over another keychain backend.
+    /// Integration tests use this seam; production commands use `new`.
+    pub fn with_keychain(keychain: K) -> Self {
+        Self { keychain }
+    }
+}
+
+impl Default for TokenStore<OsKeychainBackend> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl TokenBackend for TokenStore {
+impl<K: KeychainBackend> TokenBackend for TokenStore<K> {
     fn get(&self, source: &BridgeSource) -> Result<Option<String>, BridgeError> {
         let key = token_key(source)?;
-        if source.remember {
-            match keychain_entry(source)?.get_password() {
-                Ok(secret) => Ok(Some(secret)),
-                Err(keyring::Error::NoEntry) => Ok(None),
-                Err(_) => Err(BridgeError::auth()),
-            }
-        } else {
-            Ok(memory()
-                .lock()
-                .map_err(|_| BridgeError::auth())?
-                .get(&key)
-                .cloned())
+        // `remember` chooses where `set` writes; it is not part of the
+        // credential identity. A later Connect session may carry the
+        // platform-default flag, so lookup checks the session memory and
+        // then the keychain for the same logical source.
+        if let Some(secret) = memory()
+            .lock()
+            .map_err(|_| BridgeError::auth())?
+            .get(&key)
+            .cloned()
+        {
+            return Ok(Some(secret));
         }
+        self.keychain.get(&key).map_err(|_| BridgeError::auth())
     }
 
     fn set(&self, source: &BridgeSource, secret: &str) -> Result<(), BridgeError> {
         let key = token_key(source)?;
         if source.remember {
-            keychain_entry(source)?
-                .set_password(secret)
+            self.keychain
+                .set(&key, secret)
                 .map_err(|_| BridgeError::auth())?;
             memory()
                 .lock()
@@ -100,9 +156,7 @@ impl TokenBackend for TokenStore {
             // A source whose remember flag was turned off must not keep a
             // persistent copy. Deletion is best-effort because an
             // unavailable keychain cannot have been written in this run.
-            if let Ok(entry) = keychain_entry(source) {
-                let _ = entry.delete_credential();
-            }
+            let _ = self.keychain.delete(&key);
             Ok(())
         }
     }
@@ -113,10 +167,7 @@ impl TokenBackend for TokenStore {
             .lock()
             .map_err(|_| BridgeError::auth())?
             .remove(&key);
-        match keychain_entry(source)?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(_) => Err(BridgeError::auth()),
-        }
+        self.keychain.delete(&key).map_err(|_| BridgeError::auth())
     }
 }
 

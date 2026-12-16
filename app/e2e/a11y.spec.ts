@@ -1,7 +1,8 @@
 // axe on every route, light and dark (spec §9.3, Task 7 Step 2).
 // v1.0 Task 24: `/validation` is in ROUTES, so the loop below covers
 // the dossier in every project (three engines) and both schemes.
-import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './helpers/axe';
 import { ROUTES } from './routes';
 import { walkToPreview } from './helpers/legacy';
@@ -96,3 +97,120 @@ for (const colorScheme of ['light', 'dark'] as const) {
     );
   });
 }
+
+// v1.2 Task 17b: the collection-bridge Connect flow is a tab state of
+// the import route, not a URL of its own. Cover its initial source step
+// in every engine, both colour schemes, at 320px and at 200% zoom.
+async function openConnectFlow(page: Page): Promise<void> {
+  await page.goto('/');
+  const projectId = await page.evaluate(async () =>
+    (await window.dataApi.createProject('Bridge axe')).id,
+  );
+  await page.goto(`/p/${projectId}/import`);
+  await page.getByRole('tab', { name: 'Kobo, ODK or REDCap' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Connect a collection source' }),
+  ).toBeVisible();
+}
+
+const KOBO_FORM = readFileSync(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/kobo_v2.xlsx', import.meta.url),
+);
+const KOBO_EXPORT = readFileSync(
+  new URL('../../fixtures/bridge/kobo/epiora_bridge_kobo/export.xlsx', import.meta.url),
+);
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+async function chooseBridgeFile(
+  page: Page,
+  buttonLabel: string,
+  name: string,
+  buffer: Buffer,
+): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: buttonLabel }).click();
+  await (await chooser).setFiles({ name, mimeType: XLSX_MIME, buffer });
+}
+
+async function openPopulatedKoboReport(page: Page): Promise<void> {
+  await openConnectFlow(page);
+  await chooseBridgeFile(page, 'Choose form or dictionary', 'kobo_v2.xlsx', KOBO_FORM);
+  await chooseBridgeFile(page, 'Choose data export', 'export.xlsx', KOBO_EXPORT);
+  await page.getByRole('button', { name: 'Read export files' }).click();
+  await expect(page.getByRole('heading', { name: 'Import report' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Datasets to import' })).toContainText(
+    'epiora_bridge_kobo',
+  );
+}
+
+async function expectNoDocumentHorizontalScroll(page: Page): Promise<void> {
+  const widths = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(widths.scrollWidth).toBeLessThanOrEqual(widths.innerWidth);
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    await expectNoA11yViolations(page, `connect flow (${colorScheme})`);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow at 320px in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expectNoA11yViolations(page, `connect flow 320px (${colorScheme})`);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`connect flow at 200% zoom in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await openConnectFlow(page);
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = '2';
+    });
+    const widths = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(widths.scrollWidth).toBeLessThanOrEqual(widths.innerWidth);
+    await expectNoA11yViolations(page, `connect flow 200% zoom (${colorScheme})`);
+  });
+}
+
+test.describe('populated bridge report', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`populated bridge report at 320px in ${colorScheme} has no axe violations`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.emulateMedia({ colorScheme });
+      await openPopulatedKoboReport(page);
+      await expectNoDocumentHorizontalScroll(page);
+      await expectNoA11yViolations(page, `populated bridge report 320px (${colorScheme})`);
+    });
+  }
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`populated bridge report at 200% zoom in ${colorScheme} has no axe violations`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      await openPopulatedKoboReport(page);
+      await page.evaluate(() => {
+        document.documentElement.style.zoom = '2';
+      });
+      await expectNoDocumentHorizontalScroll(page);
+      await expectNoA11yViolations(page, `populated bridge report 200% zoom (${colorScheme})`);
+    });
+  }
+});
