@@ -10194,3 +10194,60 @@ Files outside the Files block:
 No fixture, golden, tolerance or decision-rule bytes changed.
 
 Supersedes: —
+
+### v1.2 Task 6 — epiora-model-wasm interface and file accounting
+
+Decision: the model binding's `ctx_json` carries a required binding-level `dataset: {id, version}`
+sidecar in addition to the `RunContext` fields. Canonical snapshot bytes deliberately omit dataset
+identity, while the receipt contract requires the same dataset stamp `means` builds; the worker,
+parity harness and future tool layer pass the sidecar explicitly, and a missing or malformed one is
+`invalid_options` rather than a guessed receipt identity. This is an implementation resolution of the
+Task 6 interface, not a change to `RunContext` or the receipt schema.
+
+`Action::Regress` and `Action::Logistic` use the planner's existing struct-variant shape
+`{ line, spec, may_differ }` rather than tuple variants: the plan's `Action::Regress(ModelSpec)` /
+`Action::Logistic(ModelSpec)` names the typed payload, while source lines and the unsupported-input
+provenance flag are required by the planner/event contract shared with FREQ/TABLES/MEANS. Parsed
+out-of-scope regression options plan as `Action::Unsupported` whose command is the option word and
+whose optional serialized `error_code` is `model_unsupported_option`; the field is skipped for every
+pre-existing unsupported command, so old serialized plans stay byte-compatible.
+
+Regression parsing lives in `pgm/parser/regression.rs`, dispatched from `pgm/parser.rs`, rather than
+inside the already near-limit `pgm/parser/commands.rs`. The regression fuzz implementation likewise
+lives in `fuzz_model.rs` and is re-exported through `fuzz_harness::model_any`, keeping every target's
+public harness path uniform; only that re-export touches the already over-limit `fuzz_harness.rs`. The EI7
+parity/comparison loader matches a direct table name against `metaFields` `DataTableName` + `ViewId`
+rows and converts field type 11 (YesNo) byte columns to Boolean: direct `.mdb` bytes carry 0/1
+integers, while Epi Info models the project type. Worker routing executes planner `Regress`/`Logistic`
+actions through the lazily loaded module
+and stores their runs; regression dialogs, result rendering, explain and R export remain Tasks 8–9
+as planned.
+
+Files outside the Task 6 Files block added or changed, by full path:
+
+- `Cargo.lock` — workspace-member lockfile update for `epiora-model-wasm` and the `epiora-lang` dev-dependency edge.
+- `app/src/worker/api-types.ts` — widens `RunRecord` to the regression procedures, `ModelSpec` options and model results produced by the worker route.
+- `app/src/worker/contract.types.ts` — keeps the type-level API/binding contract assertions aligned with that widened `RunRecord`.
+- `app/src/worker/engines.test.ts` — regression coverage that the model module is not loaded at worker start and is loaded on first use.
+- `app/src/worker/integration-sessions.browser.test.ts` — real-worker regression coverage for REGRESS/LOGISTIC routing and receipt v4.
+- `app/src/worker/lang-session.ts` — dispatches planner regression actions to the model runner.
+- `app/src/worker/lang-model.ts` — new worker helper: model command spelling, working-view stamp sharing and regression run execution; separate to keep `lang-session.ts` under the file-size rule.
+- `app/tsconfig.json` — `@model` type/package alias.
+- `app/vite.config.ts` — `@model` application alias.
+- `app/vitest.config.ts` — matching `@model` Vitest alias (Vitest does not read `vite.config.ts`).
+- `crates/epiora-core/fuzz/Cargo.toml` — cargo-fuzz `[[bin]]` registration for `model_any`.
+- `crates/epiora-core/src/fuzz_harness.rs` — uniform public re-export `fuzz_harness::model_any`.
+- `crates/epiora-core/src/lib.rs` — feature-gated `fuzz_model` module export.
+- `crates/epiora-core/src/fuzz_model.rs` — new file implementing the byte-driven singular/separated regression designs.
+- `crates/epiora-core/tests/fuzz_regressions.rs` — replay/smoke coverage for the new target.
+- `crates/epiora-lang/Cargo.toml` — dev-dependency on `epiora-model-wasm` so the parity test invokes the exact native wrapper surface.
+- `crates/epiora-lang/src/pgm/parser.rs` — dispatch of REGRESS/LOGISTIC to the regression parser module.
+- `crates/epiora-lang/src/pgm/parser/regression.rs` — new parser implementation substituted for the plan's `commands.rs` location because of the file-size rule.
+- `crates/epiora-lang/tests/pgm/plan.rs` — existing unsupported-command expectations updated because LOGISTIC is now supported; COXPH remains the v1.5 example.
+- `crates/epiora-lang/tests/pgm_regression/support.rs` — shared fixture/parity/EI7 helpers kept out of the required test file for the file-size rule.
+- `scripts/check-app.sh` — builds `epiora-model-wasm` before TypeScript, Vitest and Vite need the git-ignored package.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+
+No fixture, tolerance, budget or decision-rule bytes changed. `epiora-model-wasm` is reported but not gated; no dependency outside the existing `wasm-bindgen`/`js-sys`/`serde`/`serde_json` binding stack was added.
+
+Supersedes: —

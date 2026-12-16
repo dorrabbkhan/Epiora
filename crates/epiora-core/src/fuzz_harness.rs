@@ -20,6 +20,10 @@ use arbitrary::{Arbitrary, Result, Unstructured};
 use serde::Serialize;
 use serde_json::Value as Json;
 
+/// Regression designs live in `fuzz_model.rs` for the file-size
+/// rule; the public harness path stays uniform across targets.
+pub use crate::fuzz_model::model_any;
+
 // Bounds keep one fuzz unit small enough for libFuzzer to stay fast;
 // they are truncation caps on decoded data, not rejection rules.
 const MAX_COLUMNS: usize = 8;
