@@ -8,7 +8,6 @@ import {
   Cell,
   Column,
   Row,
-  Table,
   TableBody,
   TableHeader,
   Checkbox,
@@ -22,9 +21,11 @@ import type {
   ImportProgress,
 } from '../worker/api';
 import type { SchemaChanges } from '../worker/bridge-types';
-import { canonicalJson, parseCanonicalJson } from '../worker/canonical-json';
 import type { ConnectBusy } from './SourcePicker';
+import { ReportSamples } from './ReportSamples';
+import { ReportTable } from './ReportTable';
 import { bridgeT } from './strings';
+import reportStyles from './report.module.css';
 import styles from '../ui/screens/import/import.module.css';
 
 function objectRows(value: unknown): Record<string, unknown>[] {
@@ -83,45 +84,6 @@ function schemaParts(schema: SchemaChanges): string[] {
   return parts;
 }
 
-interface SampleChange {
-  record_id: string;
-  old: unknown;
-  new: unknown;
-}
-
-function isSampleChange(value: unknown): value is SampleChange {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const row = value as { record_id?: unknown; old?: unknown; new?: unknown };
-  return typeof row.record_id === 'string' && 'old' in row && 'new' in row;
-}
-
-function sampleFields(samples: Record<string, unknown[]>) {
-  return Object.entries(samples)
-    .map(([field, changes]) => ({ field, changes: changes.filter(isSampleChange) }))
-    .filter(({ changes }) => changes.length > 0);
-}
-
-function sampleValue(value: unknown): string {
-  if (value === null) return '—';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'bigint') return value.toString();
-  if (typeof value === 'object') return canonicalJson(value);
-  return String(value);
-}
-
-function sampleRecordId(id: string): string {
-  return id
-    .split('\u0000')
-    .map((part) => {
-      try {
-        return sampleValue(parseCanonicalJson(part));
-      } catch {
-        return part;
-      }
-    })
-    .join(' + ');
-}
-
 export function ImportReportView({
   inspection,
   diff,
@@ -144,10 +106,6 @@ export function ImportReportView({
     ].join(', '),
     schema: schemaParts(dataset.schema).join('; '),
   }));
-  const sampleDatasets = (diff?.datasets ?? [])
-    .map((dataset) => ({ name: dataset.name, fields: sampleFields(dataset.samples) }))
-    .filter((dataset) => dataset.fields.length > 0);
-
   return (
     <section className={styles.section} aria-labelledby="bridge-report-heading">
       <h2 id="bridge-report-heading">{bridgeT.reportTitle}</h2>
@@ -155,7 +113,7 @@ export function ImportReportView({
 
       {diff?.unchanged === true && <p>{bridgeT.unchanged}</p>}
       {diff !== null && diff.datasets.length > 0 && (
-        <Table caption={bridgeT.diffCaption} aria-label={bridgeT.diffCaption}>
+        <ReportTable label={bridgeT.diffCaption}>
           <TableHeader>
             <Column isRowHeader>{bridgeT.datasetColumn}</Column>
             <Column>{bridgeT.statusColumn}</Column>
@@ -172,27 +130,11 @@ export function ImportReportView({
               </Row>
             )}
           </TableBody>
-        </Table>
+        </ReportTable>
       )}
-      {sampleDatasets.map((dataset) => (
-        <div key={`samples-${dataset.name}`} className={styles.section}>
-          <h3>{bridgeT.sampleDatasetTitle(dataset.name)}</h3>
-          {dataset.fields.map(({ field, changes }) => (
-            <div key={`${dataset.name}-${field}`} className={styles.stage}>
-              <p className={styles.warning}>{field}</p>
-              <ul>
-                {changes.map((change, index) => (
-                  <li key={`${change.record_id}-${index}`}>
-                    {sampleRecordId(change.record_id)}: {sampleValue(change.old)} → {sampleValue(change.new)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ))}
+      <ReportSamples diff={diff} />
 
-      <Table caption={bridgeT.datasetsCaption} aria-label={bridgeT.datasetsCaption}>
+      <ReportTable label={bridgeT.datasetsCaption}>
         <TableHeader>
           <Column isRowHeader>{bridgeT.datasetColumn}</Column>
           <Column>{bridgeT.rowsColumn}</Column>
@@ -203,14 +145,14 @@ export function ImportReportView({
             <Row id={dataset.id}>
               <Cell>{dataset.name}</Cell>
               <Cell>{dataset.rowCount}</Cell>
-              <Cell>{dataset.contentHash}</Cell>
+              <Cell className={reportStyles.hash ?? ''}>{dataset.contentHash}</Cell>
             </Row>
           )}
         </TableBody>
-      </Table>
+      </ReportTable>
 
       {linkRows.length > 0 && (
-        <Table caption={bridgeT.linksCaption} aria-label={bridgeT.linksCaption}>
+        <ReportTable label={bridgeT.linksCaption}>
           <TableHeader>
             <Column isRowHeader>{bridgeT.parentColumn}</Column>
             <Column>{bridgeT.childColumn}</Column>
@@ -229,13 +171,13 @@ export function ImportReportView({
               </Row>
             )}
           </TableBody>
-        </Table>
+        </ReportTable>
       )}
 
       {entries.length === 0 ? (
         <p>{bridgeT.noEntries}</p>
       ) : (
-        <Table caption={bridgeT.entriesCaption} aria-label={bridgeT.entriesCaption}>
+        <ReportTable label={bridgeT.entriesCaption}>
           <TableHeader>
             <Column isRowHeader>{bridgeT.kindColumn}</Column>
             <Column>{bridgeT.datasetColumn}</Column>
@@ -252,11 +194,11 @@ export function ImportReportView({
               </Row>
             )}
           </TableBody>
-        </Table>
+        </ReportTable>
       )}
 
       {columns.length > 0 && (
-        <Table caption={bridgeT.columnsCaption} aria-label={bridgeT.columnsCaption}>
+        <ReportTable label={bridgeT.columnsCaption}>
           <TableHeader>
             <Column isRowHeader>{bridgeT.tableColumn}</Column>
             <Column>{bridgeT.datasetColumn}</Column>
@@ -275,11 +217,11 @@ export function ImportReportView({
               </Row>
             )}
           </TableBody>
-        </Table>
+        </ReportTable>
       )}
 
       {valueLabels.length > 0 && (
-        <Table caption={bridgeT.valueLabelsCaption} aria-label={bridgeT.valueLabelsCaption}>
+        <ReportTable label={bridgeT.valueLabelsCaption}>
           <TableHeader>
             <Column isRowHeader>{bridgeT.datasetColumn}</Column>
             <Column>{bridgeT.fieldColumn}</Column>
@@ -296,7 +238,7 @@ export function ImportReportView({
               </Row>
             )}
           </TableBody>
-        </Table>
+        </ReportTable>
       )}
     </section>
   );

@@ -109,6 +109,37 @@ describe('ImportReportView', () => {
     expect(screen.getByText(/uuid-1: 160 → 165/)).toBeInTheDocument();
   });
 
+  it('report_tables_are_in_labelled_keyboard_scroll_regions', () => {
+    const diff: BridgeDiff = {
+      unchanged: false,
+      datasets: [
+        {
+          name: 'epiora_bridge_kobo',
+          datasetId: 'root-1',
+          status: 'changed',
+          added: 0,
+          removed: 0,
+          changed: 1,
+          schema: { added_columns: [], removed_columns: [], type_changes: [] },
+          unchanged: false,
+          samples: {},
+        },
+      ],
+    };
+    render(<ImportReportView inspection={inspectionFixture} diff={diff} />);
+
+    const grids = screen.getAllByRole('grid');
+    expect(grids).toHaveLength(6);
+    for (const grid of grids) {
+      const label = grid.getAttribute('aria-label');
+      expect(label).not.toBeNull();
+      const region = grid.closest('[role="region"]');
+      expect(region).not.toBeNull();
+      expect(region).toHaveAttribute('tabindex', '0');
+      expect(region).toHaveAccessibleName(label!);
+    }
+  });
+
   it('unchanged_repull_report_says_no_version_will_be_created', () => {
     render(
       <ImportReportView

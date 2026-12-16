@@ -9943,15 +9943,33 @@ Fix round 1 (2026-12-16):
 - The desktop smoke's `Rash` assertions are scoped to the root `symptoms` row and the repeat-child
   `member_symptoms` row in the Choice labels table, requiring exactly one matching label cell in each.
 
+Fix round 2 (2026-12-16):
+
+- Every report table is contained in a focusable, labelled `ReportTable` horizontal scroll region. The content-hash
+  cell uses `overflow-wrap: anywhere` with a bounded minimum width, so the 64-character hash wraps rather than
+  widening the document; wider tables scroll inside their regions, and the shared
+  `app/src/ui/components/Table.module.css` is unchanged. Re-pull sample lines use the same wrapping for long record
+  ids and old/new values, with the rendering extracted to `ReportSamples` to keep `ImportReportView.tsx` within the
+  file-size rule.
+- `app/e2e/a11y.spec.ts` now drives the real Kobo form/export files to the populated report and asserts both
+  `document.documentElement.scrollWidth <= window.innerWidth` and zero axe violations at 320px and at 200% zoom,
+  in light and dark; the spec runs that matrix in Chromium, Firefox and WebKit. The new describe blocks service
+  workers so the unrelated asynchronous update toast cannot intercept the file picker; service-worker update
+  behaviour remains covered in `app/e2e/offline.spec.ts`.
+
 Files outside the Files block:
 
 - `app/desktop-e2e/smoke.spec.mjs` — the real desktop smoke leg for `kobo_file_import_shows_report`.
 - `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix and its keychain-backend seam.
-- `app/src-tauri/tests/bridge.rs` — the regression tests for that defect.
 - `app/src-tauri/tests/bridge_support/mod.rs` — registration of the deterministic token-backend test module.
-- `app/src-tauri/tests/bridge_support/token_tests.rs` — new fix-round file: mock-keychain TokenStore regression tests.
+- `app/src-tauri/tests/bridge_support/token_tests.rs` — new fix-round file: mock-keychain TokenStore regression tests,
+  including `token_lookup_reads_memory_regardless_of_the_remember_flag`.
 - `app/src/bridge/form-key.ts` — new fix-round file: composite ODK project+form selection identity.
 - `app/src/bridge/ConnectFlow.odk.test.tsx` — new fix-round file: duplicate-xmlFormId ODK component regression test.
+- `app/src/bridge/ReportTable.tsx` — new fix-round-2 file: labelled, focusable horizontal scroll region around each
+  report table.
+- `app/src/bridge/ReportSamples.tsx` — new fix-round-2 file: re-pull sample rendering with long-value wrapping.
+- `app/src/bridge/report.module.css` — new fix-round-2 file: report-only scroll-region and wrapping styles.
 - `docs/decisions.md` — this implementation and file-accounting entry.
 
 No fixture, golden, tolerance or decision-rule bytes changed.
