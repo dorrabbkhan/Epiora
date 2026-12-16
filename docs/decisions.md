@@ -10223,8 +10223,12 @@ EI7_SUMMARY model_commands=6 utility_steps=11 values_checked=148 mismatches=15 d
 EI7_DERIVED_COMPARISON regress.f_test=engine_t_squared values=9 note=Epi prints per-term F; Epiora's registry stores the equivalent t statistic
 EI7_KEY_ALIAS SMK=TRUE => SMK values_compared=7 reason=raw YesNo integer 0/1 term is continuous in Epiora; numerically identical to one 0/1 dummy but spelled without =TRUE
 EI7_KEY_ALIAS VANILLA=TRUE => VANILLA values_compared=19 reason=raw YesNo integer 0/1 term is continuous in Epiora; numerically identical to one 0/1 dummy but spelled without =TRUE
-R_MODEL_SUMMARY cases=21 typed_error_cases=3 values_checked=576 mismatches=0
+R_MODEL_SUMMARY cases=21 typed_error_cases=3 result_values=576 numeric_comparisons=535 undefined_reason_comparisons=41 mismatches=0
 ```
+
+In the R-corpus summary, 576 result values = 535 numeric R-oracle comparisons + 41 undefined-reason
+comparisons, plus 3 typed-error cases. The typed-error cases are empty-results fixtures checked by error
+code rather than result leaves.
 
 The `regress.f_test` rows are a representation difference, not a numerical method mismatch: Epi prints a
 per-term F formed as the squared coefficient t statistic, while Epiora's registry stores `regress.t.<term>`.

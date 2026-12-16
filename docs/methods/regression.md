@@ -541,10 +541,10 @@ temporary, uncommitted scratch integration test. Its full source, exact command 
 Task 7 PR body. The replay used the same raw `.mdb` tables as the reference programs through `epiora-mdb`
 and `epiora-legacy::decode_batch`, with the v1.1 raw-read typing. Its output reports six replayed model
 commands and 148 Epi-display comparisons: every REGRESS command summary reports zero mismatches, while the
-two LOGISTIC commands report eight and seven mismatches. It also reports 21 `fixtures/model` cases, three
-typed-error cases, 576 numeric R-oracle comparisons and zero mismatches. Nine Epi per-term `regress.f_test`
-pins were compared as the square of Epiora's `regress.t` value; that is a representation mapping, not a
-separate model statistic.
+two LOGISTIC commands report eight and seven mismatches. It also reports 21 `fixtures/model` cases: 576
+result values = 535 numeric R-oracle comparisons + 41 undefined-reason comparisons, plus 3 typed-error
+cases, with zero mismatches. Nine Epi per-term `regress.f_test` pins were compared as the square of Epiora's
+`regress.t` value; that is a representation mapping, not a separate model statistic.
 
 The only Epi-display failures are in the LOGISTIC coefficient/Wald family: coefficients, one standard error,
 Wald z statistics, odds ratios and Wald odds-ratio limits. No failure is in iterations, −2 log-likelihood,
