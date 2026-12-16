@@ -15,6 +15,7 @@ import {
 } from '../ui/components';
 import type { BridgePlatform, DatasetInfo } from '../worker/api';
 import type { FormRef } from './bridge-client';
+import { formKey } from './form-key';
 import { bridgeT } from './strings';
 import styles from '../ui/screens/import/import.module.css';
 
@@ -180,6 +181,14 @@ export function FilePick({
   );
 }
 
+function formOptionLabel(platform: BridgePlatform, form: FormRef): string {
+  const versioned = form.version == null || form.version === ''
+    ? form.name
+    : `${form.name} (${form.version})`;
+  if (platform !== 'odk' || form.project_id == null) return versioned;
+  return `${versioned} — ${bridgeT.projectLabel(form.project_id)}`;
+}
+
 export function ApiConnect({
   platform,
   secret,
@@ -252,13 +261,14 @@ export function ApiConnect({
         <section className={styles.section}>
           <RadioGroup value={selectedForm ?? ''} onChange={onSelectForm} isDisabled={busy !== null}>
             <Label>{bridgeT.formsLabel}</Label>
-            {forms.map((form) => (
-              <Radio key={form.id} value={form.id}>
-                {form.version == null || form.version === ''
-                  ? form.name
-                  : `${form.name} (${form.version})`}
-              </Radio>
-            ))}
+            {forms.map((form) => {
+              const key = formKey(form);
+              return (
+                <Radio key={key} value={key}>
+                  {formOptionLabel(platform, form)}
+                </Radio>
+              );
+            })}
           </RadioGroup>
           <div className={styles.actions}>
             <Button onPress={onPull} isDisabled={busy !== null || selectedForm === null}>

@@ -2,6 +2,7 @@
 
 pub mod nested_repeat_tests;
 pub mod redirect_tests;
+pub mod token_tests;
 
 use std::path::PathBuf;
 use std::sync::Mutex;

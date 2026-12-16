@@ -9930,11 +9930,28 @@ a later source carrying `remember=true`. Lookup now checks process memory first 
 of `remember`; `set` and `forget` semantics are unchanged. The regression test is
 `token_lookup_reads_memory_regardless_of_the_remember_flag`.
 
+Fix round 1 (2026-12-16):
+
+- `TokenStore` now uses the plan's `KeySource`-style backend seam: production persistent operations go through
+  `OsKeychainBackend`, while integration tests drive the same TokenStore logic through a deterministic in-memory
+  `KeychainBackend`. Credential lookup semantics are unchanged. The mock distinguishes an empty keychain miss
+  (`Ok(None)`) from keychain failure (`bridge_auth`), and `forget` coverage asserts that both memory and the
+  keychain entry are cleared without depending on a host OS keychain.
+- ODK form selection uses a composite project+form key because `xmlFormId` is unique only within a project.
+  The picker shows the ODK project id beside each form and the exact selected `FormRef` is passed to
+  `bridge_pull`; `odk_same_form_id_in_two_projects_stays_distinct` covers duplicate ids in two projects.
+- The desktop smoke's `Rash` assertions are scoped to the root `symptoms` row and the repeat-child
+  `member_symptoms` row in the Choice labels table, requiring exactly one matching label cell in each.
+
 Files outside the Files block:
 
 - `app/desktop-e2e/smoke.spec.mjs` — the real desktop smoke leg for `kobo_file_import_shows_report`.
-- `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix above.
-- `app/src-tauri/tests/bridge.rs` — the regression test for that defect.
+- `app/src-tauri/src/bridge/tokens.rs` — the 17a credential-lookup defect fix and its keychain-backend seam.
+- `app/src-tauri/tests/bridge.rs` — the regression tests for that defect.
+- `app/src-tauri/tests/bridge_support/mod.rs` — registration of the deterministic token-backend test module.
+- `app/src-tauri/tests/bridge_support/token_tests.rs` — new fix-round file: mock-keychain TokenStore regression tests.
+- `app/src/bridge/form-key.ts` — new fix-round file: composite ODK project+form selection identity.
+- `app/src/bridge/ConnectFlow.odk.test.tsx` — new fix-round file: duplicate-xmlFormId ODK component regression test.
 - `docs/decisions.md` — this implementation and file-accounting entry.
 
 No fixture, golden, tolerance or decision-rule bytes changed.

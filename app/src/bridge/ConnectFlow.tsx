@@ -22,6 +22,7 @@ import type {
   ImportProgress,
 } from '../worker/api';
 import type { BridgeSource, FormRef } from './bridge-client';
+import { formKey } from './form-key';
 import { ImportDone, ImportReportView, ImportReviewActions } from './ImportReportView';
 import {
   ApiConnect,
@@ -32,7 +33,6 @@ import {
   type SourceSelection,
 } from './SourcePicker';
 import { bridgeErrorText, bridgeT } from './strings';
-
 
 function inDesktopShell(): boolean {
   return typeof window !== 'undefined' && window.__TAURI_INTERNALS__ !== undefined;
@@ -211,7 +211,7 @@ export function ConnectFlow({
         const listed = await client.bridgeListForms(source);
         setApiSource(source);
         setForms(listed);
-        setSelectedForm(listed[0]?.id ?? null);
+        setSelectedForm(listed[0] === undefined ? null : formKey(listed[0]));
         if (listed.length === 0) setNotice(bridgeT.noForms);
       } catch (e) {
         setError(bridgeErrorText(e));
@@ -256,7 +256,7 @@ export function ConnectFlow({
 
   const pullSelected = useCallback(async () => {
     if (apiSource === null || selectedForm === null) return;
-    const form = forms.find((candidate) => candidate.id === selectedForm);
+    const form = forms.find((candidate) => formKey(candidate) === selectedForm);
     if (form === undefined) return;
     setBusy('pull');
     setError(null);

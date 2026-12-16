@@ -39,6 +39,7 @@ export const bridgeT = {
   forget: 'Forget saved credentials',
   forgotten: 'Saved credentials forgotten.',
   formsLabel: 'Forms',
+  projectLabel: (projectId: string) => `Project ${projectId}`,
   noForms: 'No forms are available for that account.',
   missingSource: 'Enter the server URL and account before forgetting credentials.',
   pullForm: 'Pull form',

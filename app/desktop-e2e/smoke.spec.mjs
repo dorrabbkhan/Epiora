@@ -38,6 +38,23 @@ const say = (msg) => console.log(`[smoke] ${msg}`);
 const byText = (tag, text) =>
   $(`//${tag}[normalize-space()='${text}']`);
 
+/** Waits for exactly one label cell in the row for one dataset/field in
+ *  the Choice labels table. Root and repeat fields can reuse both field
+ *  labels and choice labels, so a document-wide cell selector is ambiguous. */
+async function waitForChoiceLabel(dataset, field, label) {
+  const selector =
+    `//table[@aria-label='Choice labels']` +
+    `//tr[td[1][normalize-space()='${dataset}'] and td[2][normalize-space()='${field}']]` +
+    `/td[4][normalize-space()='${label}']`;
+  await browser.waitUntil(
+    async () => (await $$(selector)).length === 1,
+    {
+      timeout: TIMEOUT,
+      timeoutMsg: `no unique ${field} choice label ${label}`,
+    },
+  );
+}
+
 async function waitFor(el, what = 'element') {
   await el.waitForExist({ timeout: TIMEOUT, timeoutMsg: `no ${what}` });
   return el;
@@ -233,7 +250,8 @@ describe('Epiora desktop', () => {
       byText('td', 'repeat group emitted as a linked child dataset'),
       'repeat-group report entry',
     );
-    await waitFor(byText('td', 'Rash'), 'select-multiple choice label');
+    await waitForChoiceLabel('epiora_bridge_kobo', 'symptoms', 'Rash');
+    await waitForChoiceLabel('members', 'member_symptoms', 'Rash');
 
     await clickText('button', 'Import');
     await waitFor(
