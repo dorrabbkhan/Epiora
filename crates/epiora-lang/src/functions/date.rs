@@ -2,28 +2,29 @@
 //! they share lives in [`super::calendar`].
 
 use super::calendar::{
-    civil_from_days, civil_from_secs, days_from_civil_checked, mmwr_start, secs_from_civil_checked,
+    civil_from_days_checked, civil_from_secs_checked, days_from_civil_checked, mmwr_start,
+    secs_from_civil_checked,
 };
 use crate::expr::eval::Ctx;
 use crate::expr::missing::{coerce_f64, ei_to_string, EV};
 
-/// Civil `(y, m, d)` of a `Date`/`DateTime` operand.
+/// Civil `(y, m, d)` of a `Date`/`DateTime` operand in the .NET range.
 fn civil(v: &EV) -> Option<(i32, u32, u32)> {
     match v {
-        EV::Date(d) => Some(civil_from_days(*d)),
+        EV::Date(d) => civil_from_days_checked(*d),
         EV::DateTime(s) => {
-            let (y, m, d, ..) = civil_from_secs(*s);
+            let (y, m, d, ..) = civil_from_secs_checked(*s)?;
             Some((y, m, d))
         }
         _ => None,
     }
 }
 
-/// Epoch-seconds of a `Date`/`DateTime` operand (`is DateTime`).
+/// Epoch-seconds of a `Date`/`DateTime` operand (`is DateTime`) in the .NET range.
 fn secs(v: &EV) -> Option<i64> {
     match v {
-        EV::Date(d) => Some(i64::from(*d) * 86_400),
-        EV::DateTime(s) => Some(*s),
+        EV::Date(d) => civil_from_days_checked(*d).map(|_| i64::from(*d) * 86_400),
+        EV::DateTime(s) => civil_from_secs_checked(*s).map(|_| *s),
         _ => None,
     }
 }
@@ -49,8 +50,7 @@ pub(crate) fn hour(v: &EV) -> EV {
         EV::Time(t) => EV::Int(i64::from(t / 3600)),
         _ => match v {
             EV::DateTime(_) | EV::Date(_) => {
-                let s = secs(v).unwrap_or(0);
-                EV::Int(s.rem_euclid(86_400) / 3600)
+                secs(v).map_or(EV::Missing, |s| EV::Int(s.rem_euclid(86_400) / 3600))
             }
             _ => EV::Missing,
         },
@@ -207,7 +207,7 @@ fn parse_ei_datetime(s: &str, ctx: &Ctx) -> Option<i64> {
     let (date_part, time_part) = split_datetime(s);
     if let Some(days) = parse_ei_date(date_part) {
         let (h, mi, sec) = time_part.map_or(Some((0, 0, 0)), parse_ei_time)?;
-        let (y, m, d) = civil_from_days(days);
+        let (y, m, d) = civil_from_days_checked(days)?;
         return secs_from_civil_checked(y, m, d, h, mi, sec);
     }
     // Bare time on the as-of date.
@@ -302,11 +302,18 @@ pub(crate) fn epiweek(v: &[EV]) -> EV {
     let fdw = if v.len() >= 2 {
         // `int.TryParse`: a non-integer leaves the default (0=Sunday);
         // the parsed value shifts by one with no range check.
-        coerce_int(&v[1]).map_or(0, |n| (n - 1) as i32)
+        coerce_int(&v[1])
+            .and_then(|n| n.checked_sub(1))
+            .and_then(|n| i32::try_from(n).ok())
+            .unwrap_or(0)
     } else {
         0
     };
-    let days = (d.div_euclid(86_400)) as i32;
-    let start = mmwr_start(days, fdw);
+    let Ok(days) = i32::try_from(d.div_euclid(86_400)) else {
+        return EV::Missing;
+    };
+    let Some(start) = mmwr_start(days, fdw) else {
+        return EV::Missing;
+    };
     EV::Int(i64::from((days - start) / 7 + 1))
 }
