@@ -19,16 +19,41 @@ edition.workspace = true
 license.workspace = true
 build = "build.rs"
 
+[[bin]]
+name = "epiora-app"
+path = "src/main.rs"
+required-features = ["desktop"]
+
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }
 
+[features]
+# The production desktop shell keeps Tauri's default runtime. Making those
+# defaults explicit lets headless logic tests run with
+# `--no-default-features` on machines that do not carry the Linux GUI
+# development headers; CI desktop builds still use the default feature set.
+default = ["desktop"]
+desktop = [
+  "tauri/wry",
+  "tauri/compression",
+  "tauri/common-controls-v6",
+  "tauri/dynamic-acl",
+  "tauri/x11",
+  "tauri/dbus",
+  "tauri-plugin-dialog/gtk3",
+]
+
 [dependencies]
-tauri = { version = "2.12.5", features = [] }
-tauri-plugin-dialog = { version = "2.8.4" }
+tauri = { version = "2.12.5", default-features = false, features = [], optional = true }
+tauri-plugin-dialog = { version = "2.8.4", default-features = false, features = [], optional = true }
 epiora-store-native = { path = "store" }
 keyring = "4.2.0"
 getrandom = "0.4.3"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# v1.2 Task 17: collection-bridge API pulls. rustls keeps the desktop
+# bridge free of OpenSSL; invalid certificates are never bypassed.
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-native-roots"] }
 # v1.1 Task 9 (spec §4.1): the desktop-only SQL Server reader. 0.13.0
 # (crates.io 2026-11-20, the latest release) is required: its rustls
 # 0.23 / tokio-rustls 0.26 stack resolves RUSTSEC-2026-0104 and
@@ -45,8 +70,9 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-serde_json = "1"
 epiora-legacy = { path = "../../crates/epiora-legacy" }
+epiora-bridge = { path = "../../crates/epiora-bridge" }
+epiora-core = { path = "../../crates/epiora-core" }
 
 [patch.crates-io]
 libsqlite3-sys = { path = "vendor/libsqlite3-sys" }

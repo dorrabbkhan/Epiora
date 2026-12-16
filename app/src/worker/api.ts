@@ -8,13 +8,8 @@
 
 import type { Explanation } from '@engine-types/Explanation';
 import type { FreqOptions } from '@engine-types/FreqOptions';
-import type { FreqResult } from '@engine-types/FreqResult';
 import type { MeansOptions } from '@engine-types/MeansOptions';
-import type { MeansResult } from '@engine-types/MeansResult';
-import type { Receipt } from '@engine-types/Receipt';
 import type { TablesOptions } from '@engine-types/TablesOptions';
-import type { TablesResult } from '@engine-types/TablesResult';
-import type { Note } from '@engine-types/Note';
 import type { DiffSummary } from '@import-types/DiffSummary';
 import type { ImportSettings } from '@import-types/ImportSettings';
 import type { Inspection } from '@import-types/Inspection';
@@ -49,8 +44,25 @@ import * as projects from '../store/repo/projects';
 import * as versions from '../store/repo/versions';
 import type { Project } from '../store/repo/projects';
 
-import type { CommandRegister, ImportProgress, StorageEstimate } from './api-types';
-export type { CommandRegister, ImportProgress, RegisterEntry, StorageEstimate } from './api-types';
+import { bridgeApi, type BridgeDataApi } from './api-bridge';
+import type {
+  CommandRegister, ImportProgress, RunRecord, StorageEstimate,
+} from './api-types';
+export type {
+  CommandRegister, ImportProgress, RegisterEntry, RunRecord, StorageEstimate,
+} from './api-types';
+export type {
+  BridgeCommitResult,
+  BridgeCommitTarget,
+  BridgeDatasetDiff,
+  BridgeDiff,
+  BridgeFileInput,
+  BridgeInspection,
+  BridgeLink,
+  BridgePlatform,
+  BridgeVersionWrite,
+  RecordKeySpec,
+} from './api-bridge';
 export type { Project };
 export type { LegacyProjectInfo, MovedSession } from './api-legacy';
 export type { ProgramCheck, ProgramWarning } from './session-inspect';
@@ -95,28 +107,6 @@ export interface CommitResult {
   version: number | null;
 }
 
-export interface RunRecord {
-  id: string;
-  projectId: string;
-  datasetId: string;
-  version: number;
-  procedure: 'freq' | 'tables' | 'means';
-  options: FreqOptions | TablesOptions | MeansOptions;
-  result: FreqResult | TablesResult | MeansResult;
-  receipt: Receipt;
-  receiptSha256: string;
-  /** The equivalent Epi Info command (v1.0 Task 15, spec §7.3):
-   *  stored for new runs; generated on load by `epiInfoCommand` for
-   *  rows written before store schema v2 — never written back. */
-  command: string;
-  /** The run's assumption notes (v1.0 Task 23, spec §6.1): stored at
-   *  insert for new runs; `[]` on rows written before store schema
-   *  v3 — the notes side channel did not exist when they ran. */
-  notes: Note[];
-  createdAt: string;
-  newerVersion: number | null;
-}
-
 export type {
   DatasetVersion,
   LegacyPreview,
@@ -128,7 +118,7 @@ export type {
   SessionState,
 };
 
-export interface DataApi extends LegacyDataApi {
+export interface DataApi extends LegacyDataApi, BridgeDataApi {
   listProjects(): Promise<Project[]>;
   createProject(name: string): Promise<Project>;
   renameProject(id: string, name: string): Promise<void>;
@@ -309,6 +299,7 @@ export const api: DataApi = {
   ),
   cancelImport: wire((sessionId) => importer.cancelImport(sessionId)),
   discardSession: wire((sessionId) => importer.discardSession(sessionId)),
+  ...bridgeApi,
   ...legacyApi,
   openSession: wire((projectId, datasetId, version) =>
     withStore((s) => langWorker.openSession(s, projectId, datasetId, version)),

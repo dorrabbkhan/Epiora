@@ -60,6 +60,15 @@ export function wrapDataApi(worker: Worker): Remote<DataApi> {
     },
     cancelImport: (sessionId) => call(r.cancelImport(sessionId)),
     discardSession: (sessionId) => call(r.discardSession(sessionId)),
+    inspectBridge: (input) => call(r.inspectBridge(input)),
+    diffBridge: (previewId, datasetId) => call(r.diffBridge(previewId, datasetId)),
+    commitBridge: (previewId, target, acceptSchemaChanges, onProgress) => {
+      void navigator.storage?.persist?.();
+      return call(
+        r.commitBridge(previewId, target, acceptSchemaChanges, Comlink.proxy(onProgress)),
+      );
+    },
+    discardBridgePreview: (previewId) => call(r.discardBridgePreview(previewId)),
     inspectLegacy: (files, codePage) => call(r.inspectLegacy(files, codePage)),
     inspectLegacySqlServer: (tables) => call(r.inspectLegacySqlServer(tables)),
     getLegacyProject: (projectId) => call(r.getLegacyProject(projectId)),

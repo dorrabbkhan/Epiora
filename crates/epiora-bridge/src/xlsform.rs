@@ -52,7 +52,9 @@ impl Settings {
             })
         };
         Self {
-            form_id: get("form_id"),
+            // Kobo's API-generated workbook spells the same setting
+            // `id_string`; owner-authored XLSForms use `form_id`.
+            form_id: get("form_id").or_else(|| get("id_string")),
             version: get("version"),
             default_language: get("default_language").map(|s| language_code(&s)),
         }

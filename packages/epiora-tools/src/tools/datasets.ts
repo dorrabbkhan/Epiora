@@ -8,6 +8,7 @@ import { snapshotFields, gridPage } from '../snapshot.ts';
 import { sha256Hex } from '../canonical.ts';
 import { ToolError } from '../errors.ts';
 import { openLegacyFile } from '../legacy-open.ts';
+import { openBridgeFile } from '../bridge-open.ts';
 
 function csvText(bytes: Uint8Array): string {
   const page = gridPage(bytes,0,Number.MAX_SAFE_INTEGER); const esc=(s:string|null)=>s===null?'':/[",\n]/.test(s)?`"${s.replaceAll('"','""')}"`:s;
@@ -26,6 +27,15 @@ export function datasetTools(): Tool[] {
           datasets:opened.datasets.map((d)=>({dataset_id:d.datasetId,name:d.name,row_count:d.rowCount,content_hash:d.contentHash})),
           source:opened.source,
           import_report:opened.importReport,
+        });
+      }
+      const bridgeOpened = await openBridgeFile(ctx,input,f,session);
+      if (bridgeOpened !== null) {
+        return metadataEnvelope({
+          session_id:session.sessionId,
+          datasets:bridgeOpened.datasets.map((d)=>({dataset_id:d.datasetId,name:d.name,row_count:d.rowCount,content_hash:d.contentHash})),
+          source:bridgeOpened.source,
+          import_report:bridgeOpened.importReport,
         });
       }
       if (!/\.(csv|tsv|xls|xlsx|ods)$/i.test(f.name)) throw Object.assign(new Error(`unsupported file type ${path.extname(f.name)}`),{code:'invalid_settings'});
