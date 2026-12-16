@@ -10194,3 +10194,259 @@ Files outside the Files block:
 No fixture, golden, tolerance or decision-rule bytes changed.
 
 Supersedes: —
+### v1.2 Task 7 — regression method choices
+
+Decision: the choices below are recommendations for OWNER REVIEW, not owner approvals. The owner-approved
+v1.2 Task 2 contract remains in force unless the owner explicitly chooses otherwise here. No product code,
+test, tolerance, fixture, golden file or decision rule changed in this task.
+
+Task 6 is being implemented in parallel and its `pgm_regression.rs`/`ei7_comparison` test is not on main,
+so this entry uses the temporary, uncommitted scratch integration test required by the conductor. The PR
+body pastes the complete scratch source, the exact command
+`cargo test -p epiora-lang --test task7_scratch -- --nocapture`, and its complete output. The scratch test
+replays every REGRESS/LOGISTIC command in `fixtures/ei7/v12/regress.json` and
+`fixtures/ei7/v12/logistic.json` on the same raw `.mdb` tables through `epiora-mdb` plus
+`epiora-legacy::decode_batch`, using the v1.1 raw-read typing already used by the reference-program corpus;
+it also runs every committed `fixtures/model` R case. Once Task 6 merges, its `ei7_comparison` test re-checks
+this list against the committed implementation.
+
+The scratch output's summary lines are:
+
+```text
+EI7_COMMAND_SUMMARY case=regress:L8 REGRESS AGE = VANILLA kind=regress values_checked=22 mismatches=0
+EI7_COMMAND_SUMMARY case=regress:L9 REGRESS AGE = (SEX) VANILLA kind=regress values_checked=28 mismatches=0
+EI7_COMMAND_SUMMARY case=regress:L11 REGRESS Birthweight = Estriol kind=regress values_checked=22 mismatches=0
+EI7_COMMAND_SUMMARY case=regress:L13 REGRESS WeightPounds = HeightInches kind=regress values_checked=22 mismatches=0
+EI7_COMMAND_SUMMARY case=logistic:L7 LOGISTIC ILL = VANILLA kind=logistic values_checked=20 mismatches=8
+EI7_COMMAND_SUMMARY case=logistic:L9 LOGISTIC CHD = AGE CHL SMK kind=logistic values_checked=34 mismatches=7
+EI7_SUMMARY model_commands=6 utility_steps=11 values_checked=148 mismatches=15 derived_regress_f_test_values=9
+EI7_DERIVED_COMPARISON regress.f_test=engine_t_squared values=9 note=Epi prints per-term F; Epiora's registry stores the equivalent t statistic
+EI7_KEY_ALIAS SMK=TRUE => SMK values_compared=7 reason=raw YesNo integer 0/1 term is continuous in Epiora; numerically identical to one 0/1 dummy but spelled without =TRUE
+EI7_KEY_ALIAS VANILLA=TRUE => VANILLA values_compared=19 reason=raw YesNo integer 0/1 term is continuous in Epiora; numerically identical to one 0/1 dummy but spelled without =TRUE
+R_MODEL_SUMMARY cases=21 typed_error_cases=3 values_checked=576 mismatches=0
+```
+
+The `regress.f_test` rows are a representation difference, not a numerical method mismatch: Epi prints a
+per-term F formed as the squared coefficient t statistic, while Epiora's registry stores `regress.t.<term>`.
+The scratch comparison therefore compares Epi's pinned F with the square of the engine t statistic. All
+those derived comparisons pass at `ei7_display`.
+
+The key aliases are likewise structural rather than numeric evidence. In the raw-read replay, the legacy
+YesNo predictors are integer columns with values 0/1. A bare integer predictor is continuous under the
+owner-approved type-only rule, while Epi's displayed registry key names the equivalent binary dummy
+`<var>=TRUE`. For these binary columns the continuous 0/1 column and the single dummy column are the same
+design column numerically; the alias lines exist so the comparison does not mistake a spelling/coding
+contract question for a numeric regression error.
+
+Every value differing beyond `ei7_display` in the scratch run is listed below. Engine values are copied
+verbatim from the pasted output. The EI7 values are the keys of the same statistic/term names in
+`fixtures/ei7/v12/logistic.json` (step line 7 or step line 9 as named in the case). No committed
+`fixtures/model` R case uses these `.mdb` tables, so the R column is `n/a` for these rows; the separate
+R-corpus measurement is the zero-mismatch summary above.
+
+| case | statistic | term | engine | EI7 | R |
+|---|---|---|---:|---:|---|
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `coef` | `(intercept)` | -1.7917594692280046 | -1.7916 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `coef` | `VANILLA=TRUE` | 3.155064312122876 | 3.1549 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `or` | `VANILLA=TRUE` | 23.454545454536753 | 23.4501 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `or_ci_lower` | `VANILLA=TRUE` | 5.8411921504465605 | 5.8405 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `or_ci_upper` | `VANILLA=TRUE` | 94.17866906447756 | 94.1541 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `se` | `VANILLA=TRUE` | 0.709262727136953 | 0.7092 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `z` | `(intercept)` | -2.873207561852827 | -2.8731 | n/a |
+| logistic:L7 `LOGISTIC ILL = VANILLA` | `z` | `VANILLA=TRUE` | 4.448371797089597 | 4.4483 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `coef` | `(intercept)` | -7.027948739579595 | -7.0277 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `coef` | `SMK=TRUE` | 0.851305372404171 | 0.8512 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `or` | `SMK=TRUE` | 2.342702956605391 | 2.3424 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `or_ci_lower` | `SMK=TRUE` | 1.2986570339261967 | 1.2985 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `or_ci_upper` | `SMK=TRUE` | 4.226102041964946 | 4.2255 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `z` | `(intercept)` | -6.3502110500083075 | -6.3501 | n/a |
+| logistic:L9 `LOGISTIC CHD = AGE CHL SMK` | `z` | `SMK=TRUE` | 2.8281346476812548 | 2.8278 | n/a |
+
+No REGRESS value appears in the mismatch list, and no LOGISTIC `iterations`, `neg2ll`, `lr`, `score`,
+`n_used`, or p-value row appears in it. The measured incompatibility is concentrated in the coefficient,
+standard-error/z and Wald odds-ratio family. That pattern is consistent with the pinned-source convergence
+difference documented in `docs/methods/regression.md`: Epi exits its small-improvement branch after restoring
+the previous coefficient vector, while Epiora's coefficient family follows the converged R `glm` coefficient
+path. It is not evidence for changing fixtures or tolerances.
+
+#### 1. Dummy reference level and bare binary predictors
+
+- **Epi Info 7:** parentheses force a term to be discrete. LOGISTIC also promotes a bare string predictor or
+  a bare predictor with at most two distinct non-empty values in the current table; REGRESS promotes a bare
+  `System.Byte` predictor. The reference level is the first non-missing level in .NET `DataTable` ascending
+  order, so the effective text ordering is platform/collation-dependent.
+- **R / Epiora:** R makes the coding explicit in the model formula and factor level order. Epiora's
+  owner-approved rule is explicit and data-independent: `(x)` is categorical, bare Text and Boolean terms are
+  categorical, numeric and temporal bare terms are continuous, and reference ordering is deterministic by
+  type. The scratch run exposes one migration consequence: raw YesNo predictors are integer 0/1 in the v1.1
+  raw-read representation, so bare `VANILLA` and `SMK` are continuous in Epiora even though Epi spells the
+  corresponding rows `VANILLA=TRUE` and `SMK=TRUE`; the scratch output counts the key aliases above. Because
+  those columns are binary 0/1, the design column is numerically identical either way.
+- **Proposed choice:** keep the explicit, deterministic Epiora rule. Do not copy data-dependent promotion.
+  For a legacy binary YesNo predictor written bare, the migration comparison may treat the numeric value as
+  comparable with the `=TRUE` row only after recording the term-coding note; it must not silently hide the
+  spelling/coding difference.
+- **App display:** term rows use the canonical registry spelling (`x` for a continuous column, `x=level` for
+  a dummy). A categorical term label or caption names its reference level; a bare binary numeric predictor is
+  labelled as continuous, with a note suggesting `(x)` when the user intended categorical dummy coding.
+- **Migration report:** the REGRESS/LOGISTIC validation entry names this method choice. Saved-output
+  comparisons that need the `VANILLA=TRUE`/`VANILLA`-style alias show the alias and reason in the method or
+  comparison note rather than counting it as an unexplained numeric mismatch.
+- **Owner options:**
+  - **A. Keep Epiora's explicit type-only classification and deterministic reference ordering** — recommended.
+  - **B. Copy Epi's type/data-dependent automatic promotions and .NET ordering** — maximizes incidental legacy
+    spelling compatibility but makes the model depend on observed data and locale-like ordering behaviour.
+  - **C. Keep the engine explicit but automatically rewrite migrated legacy bare binary predictors to
+    categorical terms** — closer legacy output spelling, but a hidden program rewrite whose legacy type
+    metadata is not always preserved in the raw-read representation.
+
+#### 2. Aliased terms
+
+- **Epi Info 7:** exact collinearity reaches a matrix-tolerance failure path; the command reports an error
+  rather than a partial coefficient table.
+- **R / Epiora:** R pivot-drops later aliased columns and reports the estimable coefficients. Epiora follows
+  that rule: the dropped term remains visible with `Undefined { reason: "aliased" }`, while estimable terms
+  and rank-aware model statistics are reported. The R corpus agrees with the engine everywhere in the scratch
+  run. For example, `fixtures/model/regress_exact_collinearity.json` key `regress.coef.x_copy` is
+  `{"undefined":"aliased"}` while `regress.anova.regression.df` is 2; in
+  `fixtures/model/logistic_exact_collinearity.json`, key `logistic.coef.x_copy` is
+  `{"undefined":"aliased"}`, `logistic.score.df` is 1 and `logistic.iterations` is 4.
+- **Proposed choice:** keep R-style pivot-drop with explicit `aliased` undefined cells.
+- **App display:** keep the affected term row visible and render the reason (`aliased`) in each
+  coefficient-family cell, with a plain-language note naming the duplicate/dependent term. Do not fabricate a
+  coefficient, zero, or blank cell.
+- **Migration report:** when legacy output is Epi's matrix-tolerance error but Epiora reports an estimable
+  fit, show that as a documented method difference. When both sides run, compare the estimable values
+  numerically and show the aliased row as intentionally undefined.
+- **Owner options:**
+  - **A. Keep R-style pivot-drop and `aliased` cells** — recommended.
+  - **B. Match Epi's hard matrix-tolerance error** — closer legacy control flow but less informative and not
+    the R oracle's model.
+  - **C. Offer both behaviours as a user option** — more surface area and two valid answers for the same
+    command; not recommended for v1.2.
+
+#### 3. Separation output
+
+- **Epi Info 7:** there is no explicit complete/quasi-separation attribution; separation surfaces through
+  matrix-tolerance, divergence or non-convergence behaviour.
+- **R / Epiora:** R `glm` may return finite but unstable coefficients with warnings rather than a stable
+  undefined value. Epiora's owner-approved contract is stricter and clearer: after separation is detected,
+  every non-aliased coefficient-family estimate is `Undefined { reason: "separation" }`, while the stopped
+  iteration/likelihood and global-test rows remain numeric when finite. In
+  `fixtures/model/logistic_complete_separation.json`, keys `logistic.coef.x` and
+  `logistic.coef.(intercept)` are `{"undefined":"separation"}` while `logistic.iterations` is 5,
+  `logistic.neg2ll` is 0.577792959290549 and `logistic.n_used` is 22. In
+  `fixtures/model/logistic_quasi_separation.json`, the same coefficient keys are undefined while
+  `logistic.iterations` is 8, `logistic.neg2ll` is 5.555405925578383 and `logistic.n_used` is 22.
+- **Proposed choice:** keep Epiora's explicit `separation` undefined output and retain the finite
+  iteration/likelihood/global-test rows as diagnostics of the stopped fit.
+- **App display:** coefficient-family cells render `separation` as the reason, not as a number; the result
+  carries a prominent warning that the coefficient table is not estimable. The iteration, −2
+  log-likelihood, LR/score and cases rows are labelled as belonging to the stopped fit.
+- **Migration report:** report the difference explicitly: Epi may error or print an unstable finite table,
+  while Epiora intentionally marks the coefficient family undefined. An intentional undefined cell is not a
+  missing implementation or a numeric mismatch.
+- **Owner options:**
+  - **A. Keep explicit `separation` undefined coefficient cells plus finite global diagnostics** — recommended.
+  - **B. Report R-style finite inflated coefficients with a warning** — closer to raw `glm`, but easier for a
+    user to mistake as a stable estimate.
+  - **C. Match Epi's undiagnosed matrix/non-convergence behaviour** — maximum legacy similarity, minimum
+    explainability.
+
+#### 4. Convergence and the coefficient vector actually displayed
+
+- **Epi Info 7:** the pinned unconditional IRLS path has a small-improvement exit that restores the previous
+  coefficient vector and decrements the displayed iteration count. Decreases beyond tolerance can be retried
+  with a ridge-inflated diagonal without consuming a counted iteration, and a failed first start can be
+  retried from zero.
+- **R / Epiora:** R `glm` uses its own tighter iterative criterion and reports the converged coefficient
+  vector. Epiora's coefficient-family oracle is that R path. Separately, `logistic.iterations` and the
+  likelihood rows use Epiora's documented stricter IRLS rule: counted Newton updates, no ridge retry, no
+  second start, convergence only on a non-negative small improvement, and typed `model_not_converged` when
+  the rule fails.
+- **Measurement:** the table above is the direct evidence. All mismatches are in the coefficient/Wald family;
+  the LOGISTIC iteration, likelihood, LR/score, cases and p-value rows pass at display precision in the same
+  two commands. This is exactly the family expected to move when the displayed coefficient vector and
+  covariance are taken at a different stopping point. `fixtures/model/logistic_nonconvergence.json` has an
+  empty `results` object and its `r.call` names the typed error `model_not_converged`;
+  `fixtures/model/logistic_too_few.json` likewise names `model_too_few_cases`. The scratch run counted both
+  typed-error paths among its three typed-error cases and found no R-corpus mismatch.
+- **Proposed choice:** keep the current hybrid contract: R-converged coefficient-family estimates, and
+  Epiora's strict documented iteration/likelihood rule. Do not restore an earlier coefficient vector merely
+  to reproduce Epi's displayed digits.
+- **App display:** label the coefficient table as converged R-method estimates and label the iteration count
+  as Epiora's IRLS rule, not as an R `glm` iteration count. A typed non-convergence result is an error with
+  the iteration count and no coefficient table.
+- **Migration report:** classify the coefficient/Wald rows above as documented convergence-method differences,
+  not as defects to be tolerance-absorbed. The report should still show both numeric values so the user can
+  see the magnitude.
+- **Owner options:**
+  - **A. Keep R-converged coefficients plus Epiora's strict iteration/likelihood rule** — recommended.
+  - **B. Copy Epi's restore/ridge/retry path for compatibility** — closer displayed digits in these reference
+    programs, but deliberately reports a pre-convergence coefficient vector and diverges further from R.
+  - **C. Use R `glm` semantics for every logistic output, including iteration and likelihood rows** — simpler
+    provenance to one implementation, but discards the owner-approved Epiora stopping contract and the rows
+    that currently agree with the Epi references at display precision.
+
+#### 5. Score test form
+
+- **Epi Info 7:** the output table prints a chi-square Score test beside the likelihood-ratio test. The
+  pinned statistic is formed during the first Newton step from the null/start score and information matrix;
+  its displayed degrees of freedom use coefficient-count/intercept bookkeeping rather than R's pivot-rank
+  object.
+- **R / Epiora:** Epiora uses the manual Rao score statistic against the intercept-only null for an
+  intercept model, and the fixed zero-coefficient null for `NOINTERCEPT`; only pivot-selected estimable
+  columns enter the score vector and information matrix, and the df is estimable rank minus any intercept
+  dimension. For a full-rank intercept model this is the same form as the corresponding R Rao test.
+- **Measurement:** there is no score mismatch in the reference programs. Epi pins
+  `fixtures/ei7/v12/logistic.json` step line 7 key `logistic.score.stat` at 27.2225 with
+  `logistic.score.df` 1, and step line 9 key `logistic.score.stat` at 25.3949 with `logistic.score.df` 3;
+  neither key appears in the scratch mismatch list. In a rank-deficient R case,
+  `fixtures/model/logistic_exact_collinearity.json` key `logistic.score.stat` is 15.4945262828896 and
+  `logistic.score.df` is 1.
+- **Proposed choice:** keep Epiora's rank-aware Rao score form.
+- **App display:** label it `Score test (Rao)` and show the null being tested; the df caption should make
+  clear that aliased columns do not add degrees of freedom.
+- **Migration report:** full-rank matching rows compare numerically as usual. Rank-deficient differences are
+  documented as the aliasing/score-df method choice rather than silently forcing Epi's coefficient-count df.
+- **Owner options:**
+  - **A. Keep the rank-aware Rao score test and estimable-rank df** — recommended.
+  - **B. Reproduce Epi's first-step statistic and coefficient-count bookkeeping exactly** — legacy-shaped, but
+    ill-defined under pivot-selected aliasing and not the R oracle.
+  - **C. Report both forms** — possible diagnostic value, but duplicates a global test and expands the output
+    contract for little migration benefit.
+
+#### 6. Wald versus profile-likelihood logistic confidence limits
+
+- **Epi Info 7:** logistic odds-ratio confidence limits are Wald limits formed on the log-odds scale and
+  exponentiated; the pinned display also clips an extreme upper exponent to a large finite display value.
+- **R / Epiora:** R exposes both the Wald path (`confint.default`) and the profile-likelihood path
+  (`confint`) for a `glm`. Epiora's owner-approved v1.2 output uses the Wald path, matching
+  `confint.default`, and does not copy Epi's display clip.
+- **Measurement:** the only v12 odds-ratio-limit rows beyond display precision are the four rows in the
+  mismatch table (`or_ci_lower`/`or_ci_upper` for `VANILLA=TRUE` and `SMK=TRUE`). They occur together with
+  coefficient, SE and z differences in the same convergence-sensitive family; the scratch run provides no
+  evidence of a separate interval-form disagreement. The R-corpus comparison, which uses the Wald oracle,
+  has zero mismatches.
+- **Proposed choice:** keep Wald limits as the single v1.2 logistic interval output. Profile-likelihood
+  limits are a possible later additive feature, not a replacement in this migration-focused contract.
+- **App display:** the interval column or table caption says `Wald` (and the confidence level), so users do
+  not mistake the limits for profile-likelihood intervals.
+- **Migration report:** interval differences inherited from the coefficient/SE stopping point are attributed
+  to convergence, not mislabelled as a Wald-versus-profile difference. If profile limits are added later, the
+  report must label them separately rather than comparing them to Epi's Wald row.
+- **Owner options:**
+  - **A. Keep Wald limits only for v1.2** — recommended.
+  - **B. Switch the default to R profile-likelihood limits** — statistically attractive in some small or
+    skewed fits, but no longer the same output family Epi prints and expands the migration difference.
+  - **C. Emit both Wald and profile-likelihood intervals** — more transparent statistically, but a larger
+    registry/app/export surface and not needed to resolve the measured mismatch.
+
+Exact file accounting (`git diff --name-only main`):
+
+- `docs/decisions.md`
+- `docs/methods/regression.md`
+
+Files outside the Task 7 Files block: none.
+
+Supersedes: —
