@@ -20,6 +20,14 @@ interface UpdateToast {
 
 const queue = new ToastQueue<UpdateToast>({ maxVisibleToasts: 1 });
 
+function isUpdate(registration: ServiceWorkerRegistration | undefined) {
+  return (
+    registration !== undefined &&
+    registration.waiting !== null &&
+    registration.active !== null
+  );
+}
+
 export function UpdatePrompt() {
   const update = useRef<(() => Promise<void>) | null>(null);
 
@@ -33,8 +41,8 @@ export function UpdatePrompt() {
     };
     let reloadArmed = false;
     /** When the prompt came from the fallback below (not workbox's
-     *  'waiting' event), pwa-register's own 'controlling' → reload
-     *  listener was never attached — arm ours instead. */
+     *  'waiting' event), that listener's 'controlling' → reload arm was
+     *  never attached — arm ours instead. */
     const armReload = () => {
       if (reloadArmed) return;
       reloadArmed = true;
@@ -44,39 +52,55 @@ export function UpdatePrompt() {
         { once: true },
       );
     };
-    void import('virtual:pwa-register')
-      .then(({ registerSW }) => {
-        update.current = registerSW({
-          immediate: true,
-          onNeedRefresh: showPrompt,
-          onRegisteredSW(_swUrl, registration) {
-            // Workbox's 'waiting' event can miss an update whose
-            // install the browser's own update check began before
-            // workbox's listeners attached (a reload right after a
-            // deploy): if one is mid-install or already parked now,
-            // watch for it here too. `active !== null` is what makes it
-            // an update — a first install also lands in `waiting`
-            // momentarily before it activates (Firefox e2e showed the
-            // toast on first load without this).
-            const isUpdate = () =>
-              registration !== undefined &&
-              registration.waiting !== null &&
-              registration.active !== null;
-            registration?.installing?.addEventListener(
-              'statechange',
-              () => {
-                if (isUpdate()) {
-                  armReload();
-                  showPrompt();
-                }
-              },
-            );
-            if (isUpdate()) {
+    void import('workbox-window')
+      .then(({ Workbox }) => {
+        const base = import.meta.env.BASE_URL;
+        const wb = new Workbox(`${base}sw.js`, {
+          scope: base,
+          type: 'classic',
+        });
+        let registration: ServiceWorkerRegistration | undefined;
+        // Workbox's 'waiting' event can miss an update whose install
+        // the browser's own update check began before workbox's
+        // listeners attached (a reload right after a deploy): if one
+        // is mid-install or already parked now, watch for it here too.
+        // `active !== null` is what makes it an update — a first
+        // install also lands in `waiting` momentarily before it
+        // activates (Firefox e2e showed the toast on first load
+        // without this).
+        const watchRegistration = () => {
+          registration?.installing?.addEventListener('statechange', () => {
+            if (isUpdate(registration)) {
               armReload();
               showPrompt();
             }
-          },
-        });
+          });
+          if (isUpdate(registration)) {
+            armReload();
+            showPrompt();
+          }
+        };
+        const onNeedRefresh = () => {
+          if (!isUpdate(registration)) return;
+          wb.addEventListener('controlling', (event) => {
+            if (event.isUpdate) window.location.reload();
+          });
+          showPrompt();
+        };
+        wb.addEventListener('waiting', onNeedRefresh);
+        const registrationPromise = wb
+          .register({ immediate: true })
+          .then((r) => {
+            registration = r;
+            watchRegistration();
+          })
+          .catch(() => {
+            // Registration is best-effort; the app still works without it.
+          });
+        update.current = async () => {
+          await registrationPromise;
+          wb.messageSkipWaiting();
+        };
       })
       .catch(() => {
         // Registration is best-effort; the app still works without it.
