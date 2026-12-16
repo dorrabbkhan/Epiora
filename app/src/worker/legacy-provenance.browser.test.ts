@@ -8,13 +8,14 @@ import {
   fixture,
   openHarness,
   spawn,
+  terminateAndCleanSpawned,
   terminateSpawned,
 } from './integration-helpers';
 import type { Store } from '../store/types';
 import originalDbUrl from '../../../fixtures/legacy/samples/ei7/Sample/SampleDB.db?url';
 import reimportDbUrl from '../../../fixtures/legacy/golden/reimport/SampleDB.db?url';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 interface DbExport {
   sqlite3_js_db_export(db: unknown, schema: string): Uint8Array;

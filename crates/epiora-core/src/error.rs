@@ -86,6 +86,10 @@ pub enum EngineError {
     /// A parsed model option is outside the v1.2 scope (v1.2 spec §10).
     #[error("unsupported model option {option}: {reason}")]
     ModelUnsupportedOption { option: String, reason: String },
+    /// Logistic IRLS did not meet the v1.2 convergence rule within
+    /// its iteration cap (v1.2 spec §10).
+    #[error("logistic model did not converge after {iterations} iterations")]
+    ModelNotConverged { iterations: u64 },
 }
 
 impl EngineError {
@@ -113,6 +117,7 @@ impl EngineError {
             Self::RedcapDictionaryInvalid { .. } => "redcap_dictionary_invalid",
             Self::ModelTooFewCases { .. } => "model_too_few_cases",
             Self::ModelUnsupportedOption { .. } => "model_unsupported_option",
+            Self::ModelNotConverged { .. } => "model_not_converged",
         }
     }
 }

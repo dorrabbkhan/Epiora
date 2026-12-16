@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SqlServerForm } from './SqlServerForm';
 import { LegacyPreview } from './LegacyPreview';
 import { dataWorker, workerName } from '../worker/client';
-import { openHarness, terminateSpawned } from '../worker/integration-helpers';
+import { openHarness, terminateAndCleanSpawned } from '../worker/integration-helpers';
 import type { SqlValue } from '../store/types';
 
 const bridgeCalls = vi.hoisted(() => ({ conns: [] as unknown[] }));
@@ -69,9 +69,9 @@ function valueText(value: SqlValue): string {
 }
 
 describe('SQL Server connection provenance', () => {
-  afterAll(() => {
+  afterAll(async () => {
     dataWorker().worker.terminate();
-    terminateSpawned();
+    await terminateAndCleanSpawned();
   });
 
   it('imports_without_persisting_connection_fields', async () => {

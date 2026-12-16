@@ -101,7 +101,8 @@ pub fn explain_procedure(
         | ("tables", "stratified_two_by_two")
         | ("tables", "rxc")
         | ("means", "means")
-        | ("regress", "regress") => {
+        | ("regress", "regress")
+        | ("logistic", "logistic") => {
             run_procedure(ds, procedure, options)?.trace_sub(family, statistic, sub)
         }
         _ => Err(path::unknown(statistic)),
@@ -144,6 +145,7 @@ enum ProcedureRunInner {
     Freq(Box<freq::FreqRun>),
     Means(Box<means::MeansRun>),
     Regress(Box<model::RegressRun>),
+    Logistic(Box<model::LogisticRun>),
     Tables(Box<two_by_two::TablesRun>),
 }
 
@@ -163,6 +165,7 @@ impl ProcedureRun {
             (ProcedureRunInner::Tables(r), "rxc") => r.trace_rxc(statistic, sub),
             (ProcedureRunInner::Means(r), "means") => r.trace(statistic, sub),
             (ProcedureRunInner::Regress(r), "regress") => r.trace(statistic, sub),
+            (ProcedureRunInner::Logistic(r), "logistic") => r.trace(statistic, sub),
             _ => Err(path::unknown(statistic)),
         }
     }
@@ -202,6 +205,8 @@ pub fn run_procedure(
         "regress" => {
             model::run(ds, options).map(|r| ProcedureRun(ProcedureRunInner::Regress(Box::new(r))))
         }
+        "logistic" => model::run_logistic(ds, options)
+            .map(|r| ProcedureRun(ProcedureRunInner::Logistic(Box::new(r)))),
         _ => Err(path::unknown(procedure)),
     }
 }

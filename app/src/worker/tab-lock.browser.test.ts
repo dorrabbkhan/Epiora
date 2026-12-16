@@ -13,11 +13,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   openHarness,
   spawn,
-  terminateSpawned,
+  terminateAndCleanSpawned,
 } from './integration-helpers';
 import { takeOver } from './tab-lock';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 describe('tab lock take-over', () => {
   it(
@@ -46,7 +46,7 @@ describe('tab lock take-over', () => {
       // 'lost' is posted only after closeStore finishes.
       await lost;
 
-      // The holder is still alive — terminateSpawned only runs in
+      // The holder is still alive — the cleanup hook only runs in
       // afterEach — so its release, not its death, freed the pool.
       const store = await openHarness(db);
       expect(

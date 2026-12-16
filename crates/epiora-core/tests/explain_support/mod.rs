@@ -72,6 +72,12 @@ pub fn explain_for(
             &fixture["inputs"]["spec"],
             stat,
         ),
+        "logistic" => explain_procedure(
+            fixture_dataset(fixture, datasets),
+            "logistic",
+            &fixture["inputs"]["spec"],
+            stat,
+        ),
         "two_by_two" | "stratified_two_by_two" => {
             let (ds, opts) = tables_case(fixture, datasets);
             explain_procedure(&ds, "tables", &opts, stat)
@@ -126,6 +132,12 @@ fn run_for(
         "regress" => run_procedure(
             fixture_dataset(fixture, datasets),
             "regress",
+            &fixture["inputs"]["spec"],
+        )
+        .map(ExplainRun::Proc),
+        "logistic" => run_procedure(
+            fixture_dataset(fixture, datasets),
+            "logistic",
             &fixture["inputs"]["spec"],
         )
         .map(ExplainRun::Proc),

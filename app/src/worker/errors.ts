@@ -49,6 +49,7 @@ export const ENGINE_ERROR_CODES = [
   'invalid_options',
   'model_too_few_cases',
   'model_unsupported_option',
+  'model_not_converged',
   'corpus_format',
   'snapshot_decode',
   'not_numeric_variable',
