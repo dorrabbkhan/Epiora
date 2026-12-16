@@ -17,6 +17,7 @@ import {
   fixture,
   openHarness,
   spawn,
+  terminateAndCleanSpawned,
   terminateSpawned,
   untilStore,
 } from './integration-helpers';
@@ -27,7 +28,7 @@ import originalDbUrl from '../../../fixtures/legacy/samples/ei7/Sample/SampleDB.
 import reimportDbUrl from '../../../fixtures/legacy/golden/reimport/SampleDB.db?url';
 import plainMdbUrl from '../../../fixtures/legacy/samples/ei3/HospitalPoints.mdb?url';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 interface DbExport {
   sqlite3_js_db_export(db: unknown, schema: string): Uint8Array;

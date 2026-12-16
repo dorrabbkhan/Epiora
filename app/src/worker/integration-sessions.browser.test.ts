@@ -12,6 +12,7 @@ import {
   KEY_ID,
   openHarness,
   spawn,
+  terminateAndCleanSpawned,
   terminateSpawned,
   untilStore,
 } from './integration-helpers';
@@ -29,7 +30,7 @@ function testEngine(): Promise<typeof engineWasm> {
   return enginePromise;
 }
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 describe('language session integration', () => {
   it('read_switches_source_resets_recipe_and_procedures_use_the_new_dataset', async () => {

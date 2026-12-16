@@ -9899,6 +9899,203 @@ Supersedes: —
 
 ### v1.2 Task 17b — collection bridge Connect UI and e2e
 
+Decision: the owner's 2026-12-15 split reserves the UI half of the Task 17 Files block for the later 17b PR:
+`ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings/component tests, import-route
+integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. This 17a PR contains none
+of those files or UI changes.
+## 2026-12-15 — v1.2 Task 5 logistic regression
+
+Context: v1.2 Task 5 implements unconditional LOGISTIC regression on Task 4's design-matrix interface,
+using `docs/methods/regression.md` as the method contract and the committed Task 3 corpus unchanged. No
+fixture, tolerance class, expected value or decision rule was changed.
+
+Interface and numerical decisions recorded for owner review:
+
+- The consumed design interface is the owner-approved Task 4 form `design(ds: &Dataset, spec: &ModelSpec)`;
+  no new `DatasetView` abstraction was introduced.
+- `logistic.iterations`, `logistic.neg2ll` and the likelihood-family inputs are produced by one
+  deterministic Epiora IRLS run under the owner-reviewed v1.2 rule: intercept-aware start, at most 15
+  counted Newton updates, no ridge retries, separation checked before convergence, and typed
+  `model_not_converged` at the cap. There is no second convergence-classification attempt.
+- `docs/methods/regression.md` deliberately sources coefficient-family oracle values for converged cases
+  from R `glm` (`coef(summary(fit))`, `confint.default`) while sourcing iterations/−2LL from `epiora_irls`.
+  R's coefficient covariance is not a fresh inverse of `X'WX` at the final coefficients: `summary.glm`
+  reads the final working-fit QR through `chol2inv`, so its weights are the pre-update working weights and
+  its coefficient vector is R's own `epsilon = 1e-8` iterate. The implementation therefore computes the
+  coefficient family with a separate R-compatible binomial-logit IRLS/QR fit. This is not a retry of the
+  Epiora convergence decision and does not alter `logistic.iterations`, separation classification,
+  `logistic.neg2ll`, or the LR/score global tests.
+- Logistic outcome recoding follows the owner-approved contract exactly: Boolean TRUE → 1 and FALSE → 0,
+  numeric 0/1 unchanged, numeric 1/2 recoded 1 → event and 2 → non-event, and any other level set is
+  `model_unsupported_option`. Too few complete cases after recoding is `model_too_few_cases`.
+- Every non-aliased coefficient-family leaf of a separated fit is `Undefined { reason: "separation" }`;
+  pivot-dropped terms remain `Undefined { reason: "aliased" }`. The finite stopped-fit iteration,
+  −2 log-likelihood, rank-aware LR/score and `n_used` leaves remain reported. The procedure emits the typed
+  `model_separation` note. Non-convergence is a typed error with no estimates, as the task specifies.
+- Every LOGISTIC registry row is `iterative`, matching the committed corpus class. The empty-results
+  `logistic_nonconvergence` and `logistic_too_few` cases are not covering fixtures because they represent
+  hard typed-error paths rather than reported statistics.
+- Minimal one-step `method.irls_logistic_regression` traces were added only to satisfy the existing
+  engine-wide registry invariant `every_registry_statistic_explains`. The full regression-specific explain
+  decomposition and user-facing narrative remain Task 8 scope.
+
+Files outside the Task 5 Files block, by full path:
+
+- `crates/epiora-core/src/corpus/model.rs` — extends Task 4's compact model-fixture adapter so LOGISTIC's
+  coefficient-family keys preserve each whole final registry term.
+- `crates/epiora-core/src/corpus/run_case.rs` — runs normalized LOGISTIC corpus cases and emits their
+  receipts.
+- `crates/epiora-core/src/corpus/explain_lines.rs` — routes LOGISTIC model fixtures through the public
+  explain API in corpus explain parity.
+- `crates/epiora-core/src/explain/model.rs` — the minimal LOGISTIC method trace described above.
+- `crates/epiora-core/src/explain/mod.rs` — dispatches `explainProcedure("logistic", ...)` and shared
+  run-then-trace support to that trace.
+- `crates/epiora-core/src/explain/path.rs` — treats the LOGISTIC coefficient-family `<term>` as the whole
+  final path component, matching the owner-directed REGRESS rule for terms containing dots or brackets.
+- `crates/epiora-core/src/explain/formulas.rs` — declares `method.irls_logistic_regression`.
+- `crates/epiora-core/src/stats/estimate.rs` — adds the `separation` undefined reason required by the
+  task's separation contract.
+- `crates/epiora-core/src/notes/mod.rs` — declares the required `model_separation` note code.
+- `crates/epiora-core/src/validation.rs` — maps `logistic` to `fixtures/R/model.R` and applies the
+  whole-final-term wildcard rule to both REGRESS and LOGISTIC coefficient-family rows.
+- `crates/epiora-core/tests/explain_support/mod.rs` — routes LOGISTIC through the shared explain sweep.
+- `crates/epiora-core/tests/explain_support/tree.rs` — recognises serialized `separation` undefined
+  leaves.
+- `crates/epiora-core/tests/notes.rs` — extends the existing every-note-code battery with a separated
+  LOGISTIC case; it adds coverage only and weakens no note assertion.
+- `crates/epiora-core/tests/model_logistic_outcome_types.rs` — fix-round regression coverage for the
+  owner-approved LOGISTIC outcome-type contract: two-valued Date/Time/DateTime outcomes are typed errors,
+  while a Date predictor and a REGRESS Date outcome keep the shared design behaviour. It is separate
+  because adding these cases to `model_logistic.rs` would push that file past the ~400-line rule.
+- `crates/epiora-wasm/bindings/Estimate.ts` — regenerated binding shape for the new undefined reason.
+- `crates/epiora-wasm/bindings/LogisticResult.ts`
+- `crates/epiora-wasm/bindings/LogisticTest.ts`
+
+The two new logistic binding files are generated by the existing `ts-rs` export tests from the
+task-required public `LogisticResult`/`LogisticTest` shapes. They are type surfaces only; Task 6 still
+owns the wasm procedure export, planner, parity and fuzz integration.
+
+- `app/src/explain/notes.ts` — adds the plain-language text required by the exhaustive note-text contract
+  for `model_separation`.
+- `app/src/ui/strings.ts` — adds the screen-reader text for the new generic `separation` undefined reason
+  because the statistics-table lookup is exhaustive over the generated `Estimate` union.
+- `app/src/worker/errors.ts` and `app/src/ui/error-strings.ts` — add `model_not_converged` to the
+  existing RPC error-code inventory and user-message table. These are contract-surface updates only; no
+  worker RPC, command language or regression dialog was added.
+- `packages/epiora-explain/src/templates/methods.ts` — matching method-template text required by the
+  existing formula coverage invariant; it is intentionally minimal and does not implement Task 8's
+  regression explain UI.
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — one additive snapshot entry for the new
+  method template, with the exact `renderExplanation` output used by the package contract; no existing
+  entry changed.
+
+No calculator, wasm procedure surface, planner, fuzz, command-language or app-dialog surface was added;
+those remain their planned later tasks.
+
+### v1.2 Task 5 fix round 2 — WebKit OPFS test-state cleanup
+
+The macOS WebKit app-test failure is a browser-test lifecycle fault, not a LOGISTIC procedure change.
+sqlite-wasm's sahpool files are persistent inside WebKit's single persistent test profile. The browser
+tests create UUID-named databases and terminate their workers, but previously never unlinked those
+databases; `openOpfsStore` also pre-reserved 64 pool slots, so each later worker opened and held every
+persistent slot. A local Linux WebKit store-opfs run left 64 pool files totalling 150,183,936 bytes
+(33 still database-associated) after `npm --prefix app test -- --project store-opfs --browser.name=webkit`.
+The built `epiora-wasm` artifact comparison required by the fix round was 1,106,342 bytes raw / 403,186
+bytes gzip-9 on main `0d51d96` versus 1,122,315 / 408,926 on this branch (+15,973 raw, +5,740 gzip); it
+is eagerly loaded by data workers, but that small increase does not account for the unbounded OPFS state.
+
+The fix removes the unconditional 64-slot pre-reservation (capacity still grows on demand when actually
+full) and makes the browser-test harness terminate workers and delete their per-test sahpool state. The
+cleanup hook waits for the already documented asynchronous OPFS handle release after worker termination;
+it does not retry a test or assertion. No test timeout, test retry, skip, project split, browser selection
+or bail setting changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — removes the unconditional 64-slot sahpool pre-reservation while retaining
+  the existing on-demand capacity growth for genuinely exhausted pools.
+- `app/src/worker/integration-helpers.ts` — adds the shared worker-termination/OPFS-pool cleanup hook
+  used by browser tests.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — regression coverage that one store uses the initial
+  pool rather than dozens of slots and that cleanup removes its OPFS state.
+- `app/src/store/conformance/opfs.browser.test.ts` — terminates conformance harness workers and cleans
+  the shared conformance database pool after that suite.
+- `app/src/legacy/sqlserver.browser.test.ts` — cleans the pool after terminating the production data
+  worker used by the provenance test.
+- `app/src/worker/export-view.browser.test.ts` — uses the cleanup hook after each test.
+- `app/src/worker/integration.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/integration-sessions.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-cancel.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-plain.browser.test.ts` — uses the cleanup hook after each test while retaining
+  mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/legacy-provenance.browser.test.ts` — uses the cleanup hook after each test while
+  retaining mid-test worker replacement through `terminateSpawned`.
+- `app/src/worker/tab-lock.browser.test.ts` — uses the cleanup hook after each test; the in-test pool
+  release path remains exercised before worker death.
+
+Supersedes: —
+
+### v1.2 Task 5 fix round 3 — bounded OPFS sahpool headroom
+
+The owner approved this third fix round on 2026-12-15 and chose bounded on-demand headroom rather than
+restoring the fixed 64-slot reservation. Round 2 had removed write-time headroom: when a database
+constructor took the pool's last free slot, the next journal-writing transaction failed with
+`SQLITE_CANTOPEN`, and reopening that database could never trigger the constructor-failure growth path.
+`openOpfsStore` now ensures at least the bounded number of free sahpool slots needed for journal/temp
+files of open databases (`SAHPOOL_HEADROOM = 4`) both before constructing the database and again after
+construction consumes its slot, growing with `addCapacity` only by the shortfall. The existing
+grow-and-retry path for a constructor failure remains in place, and no fixed dozens-slot reservation returns.
+
+The regression coverage uses a test-only sqlite-wasm worker to seed a fresh six-slot pool: five
+persistent databases for the new-sixth-database write case, and six for the already-full-pool reopen
+case. It opens through the real product path, performs a journal-writing transaction, and verifies
+close/reopen. The pool assertion requires at least the headroom and bounds capacity at file count plus
+headroom plus the constructor retry growth step, so the WebKit sync-access-handle fix continues to hold. The round-2 test-side OPFS cleanup and the existing opfs-cleanup regression test stay.
+No test timeout, retry, skip, only or project configuration changed.
+
+Files outside the Task 5 Files block added or changed by this fix round, by full path:
+
+- `app/src/store/opfs.ts` — replaces round 2's constructor-failure-only growth with bounded on-demand
+  sahpool headroom before and after database construction while retaining constructor grow-and-retry.
+- `app/src/worker/integration-helpers.ts` — shares the sahpool slot/file-count inspection helper and
+  adds a no-retry conformance-harness open used only where a deterministic open failure must not be hidden.
+- `app/src/worker/opfs-cleanup.browser.test.ts` — uses the shared sahpool inspection helper; the existing
+  cleanup regression test remains.
+- `app/src/worker/opfs-headroom.browser.test.ts` — regression coverage for a write transaction after the
+  sixth database consumes a fresh pool's last slot, for close/reopen of that database, and for bounded
+  pool capacity.
+- `app/src/worker/opfs-pool-seed.worker.ts` — test-only sqlite-wasm worker that seeds the persistent
+  full-pool precondition without going through the headroom policy under test, then pauses the VFS so its
+  handles do not leak.
+
+Supersedes: the capacity-growth decision in v1.2 Task 5 fix round 2; its WebKit OPFS test-state cleanup
+remains in force.
+### v1.2 Task 23 — first-install update toast
+
+Decision: a waiting service worker is treated as an update only when its registration has both `waiting`
+and `active` workers. The workbox `waiting` path and the registration-state fallback share the same
+`isUpdate` predicate, so a first install does not prompt while a real update still does. Reload behaviour is
+unchanged: the page never swaps silently, Reload sends `SKIP_WAITING`, and activation reloads the page.
+
+Ambiguity resolved locally and recorded for owner review: `virtual:pwa-register` is not resolvable by the
+app's Vitest config, so a unit test in the task's Files block cannot load `UpdatePrompt.tsx` while that
+virtual specifier remains there. To keep the required faked-registration unit tests in the allowed files
+without editing `app/vitest.config.ts` (outside the Files block), `UpdatePrompt` composes the same
+prompt-mode registration directly from `workbox-window` — the dependency the virtual registration module
+itself uses — with the same `/sw.js` URL derived from `import.meta.env.BASE_URL`, immediate registration,
+`waiting` event, controllerchange reload and `messageSkipWaiting` behaviour. No dependency was added.
+
+Files outside the Task 23 Files block: none.
+
+Supersedes: —
+
+### v1.2 Task 17b — collection bridge Connect UI and e2e
+
 Decision: the owner's 2026-12-15 split applies. This 17b PR covers the UI half of the Task 17 Files block:
 `ConnectFlow.tsx`, `SourcePicker.tsx`, `ImportReportView.tsx`, bridge strings and tests, import-route
 integration, UI strings, `bridge.spec.ts`, and the a11y/keyboard-path e2e coverage. Browser file imports and

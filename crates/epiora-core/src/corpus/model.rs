@@ -99,7 +99,18 @@ fn insert_leaf(segs: &[String], leaf: Value, into: &mut Map<String, Value>) {
 
 fn expected_segments(path: &str) -> Vec<String> {
     let rest = path.split_once('.').map(|(_, rest)| rest).unwrap_or(path);
-    for family in ["ci_lower", "ci_upper", "coef", "se", "t", "p"] {
+    for family in [
+        "or_ci_lower",
+        "or_ci_upper",
+        "ci_lower",
+        "ci_upper",
+        "coef",
+        "se",
+        "t",
+        "z",
+        "p",
+        "or",
+    ] {
         if let Some(term) = rest.strip_prefix(&format!("{family}.")) {
             return vec![family.to_string(), term.to_string()];
         }
