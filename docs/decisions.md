@@ -9691,6 +9691,28 @@ Files outside the Task 12 Files block modified or created by full path:
 
 Supersedes: —
 
+### v1.2 Task 24 — calendar overflow
+
+Decision: civil-date construction is restricted to the .NET `DateTime` year range 1–9999 in
+`days_from_civil_checked`; the unchecked Hinnant conversion is private and reachable only after that
+validation. `civil_from_days` and `civil_from_secs` use wide integer intermediates so every `i32` day
+count or `i64` epoch second is conversion-total and exact in the proleptic Gregorian calendar — no
+truncating cast or wrapping arithmetic. Callers that expose Epi Info/.NET values use the new checked
+wrappers, so out-of-range dates evaluate as missing through YEAR, MONTH, DAY, EPIWEEK and the date
+difference helpers. MMWR week starts use the checked neighbouring years; year 1 and year 9999 are
+missing when the candidate neighbouring year (0 or 10000) is outside the .NET range. EPIWEEK's
+optional first-day argument keeps its one-based shift inside `i32`; values outside `i32` fall back to
+Sunday as an `Int32.TryParse` failure, while an in-range value whose week-start arithmetic leaves the
+.NET calendar gives missing rather than overflowing.
+
+The minimised `recipe_text_any` crash input is
+`crates/epiora-lang/fuzz/regressions/recipe_text_any/calendar-overflow` (27 bytes,
+`AS-OF 214748647-01-1 00:0:0`). Its AS-OF year cannot be represented as a missing value because
+`Recipe` requires an as-of date, so the regression expectation is the existing typed
+`recipe_replay_mismatch` rejection rather than a successfully parsed recipe; the requirement is that
+parsing and the recipe round-trip path no longer panic.
+
+Files outside the Task 24 Files block: crates/epiora-lang/src/functions/date.rs — callers switched to the checked wrappers so out-of-range dates evaluate as missing (allowed by the plan's Global Constraints).
 ### v1.2 Task 17a — collection bridge logic and unit tests
 
 Decision: the owner's 2026-12-15 split applies. This PR covers the non-UI half of the Task 17 Files block:
