@@ -9712,6 +9712,6 @@ The minimised `recipe_text_any` crash input is
 `recipe_replay_mismatch` rejection rather than a successfully parsed recipe; the requirement is that
 parsing and the recipe round-trip path no longer panic.
 
-Files outside the Task 24 Files block: none.
+Files outside the Task 24 Files block: crates/epiora-lang/src/functions/date.rs — callers switched to the checked wrappers so out-of-range dates evaluate as missing (allowed by the plan's Global Constraints).
 
 Supersedes: —
