@@ -4,8 +4,11 @@
 
 mod coding;
 mod design;
+pub(crate) mod irls;
 mod linear;
+mod logistic;
 pub(crate) mod qr;
 
 pub use design::{design, Design, ModelSpec, Term};
 pub use linear::{linear, LinearAnova, LinearAnovaRow, LinearResult};
+pub use logistic::{logistic, LogisticResult, LogisticTest};

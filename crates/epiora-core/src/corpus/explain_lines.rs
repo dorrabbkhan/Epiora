@@ -217,6 +217,10 @@ pub fn explain_line(
             let ds = synth::fixture_dataset(fixture, datasets)?;
             explain_procedure(ds, "regress", &fixture["inputs"]["spec"], &stat)?
         }
+        "logistic" => {
+            let ds = synth::fixture_dataset(fixture, datasets)?;
+            explain_procedure(ds, "logistic", &fixture["inputs"]["spec"], &stat)?
+        }
         "freq" | "means" => {
             let ds = synth::fixture_dataset(fixture, datasets)?;
             let opts = if procedure == "freq" {

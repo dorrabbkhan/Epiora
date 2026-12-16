@@ -3,13 +3,14 @@ import {
   fixture,
   openHarness,
   spawn,
+  terminateAndCleanSpawned,
   terminateSpawned,
 } from './integration-helpers';
 import { RpcError } from './errors';
 import originalDbUrl from '../../../fixtures/legacy/samples/ei7/Sample/SampleDB.db?url';
 import plainMdbUrl from '../../../fixtures/legacy/samples/ei3/HospitalPoints.mdb?url';
 
-afterEach(terminateSpawned);
+afterEach(terminateAndCleanSpawned);
 
 async function rpcDetail(promise: Promise<unknown>): Promise<string | null> {
   try {

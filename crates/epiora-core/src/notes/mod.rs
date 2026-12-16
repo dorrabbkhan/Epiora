@@ -38,6 +38,7 @@ pub const NOTE_CODES: &[&str] = &[
     "expected_count_below_5",
     "heterogeneous_strata",
     "model_rank_deficient",
+    "model_separation",
     "normal_approx_small",
     "unequal_variances",
     "zero_cell",

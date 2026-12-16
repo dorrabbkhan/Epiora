@@ -11,8 +11,8 @@ use epiora_core::dataset::{Column, ColumnData, Dataset};
 use epiora_core::model::{ModelSpec, Term};
 use epiora_core::notes::{Note, NOTE_CODES};
 use epiora_core::procedures::{
-    means, regress, tables, MeansOptions, ProcOutput, RunContext, TablesOptions, TablesResult,
-    VarSpec,
+    logistic as logistic_proc, means, regress, tables, MeansOptions, ProcOutput, RunContext,
+    TablesOptions, TablesResult, VarSpec,
 };
 use epiora_core::receipt::{canonical_json, EngineStamp};
 use proptest::prelude::*;
@@ -459,6 +459,22 @@ fn codes_are_declared() {
             &ctx(),
         )
         .expect("rank-deficient regress")
+        .notes,
+    );
+    let logistic_ds = &datasets["model_logistic_separation"];
+    collect(
+        &logistic_proc::run(
+            logistic_ds,
+            &ModelSpec {
+                dependent: "y_complete".into(),
+                terms: vec![Term::Var("x".into())],
+                weight: None,
+                intercept: true,
+                conf: 0.95,
+            },
+            &ctx(),
+        )
+        .expect("separated logistic")
         .notes,
     );
     collect(&calc_notes(

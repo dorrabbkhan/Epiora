@@ -74,6 +74,13 @@ const INFO: Record<string, MethodInfo> = {
       'probabilities of all tables as extreme as the observed.',
     source: "Fisher's exact test; " + EXACT,
   },
+  'method.irls_logistic_regression': {
+    words:
+      'The logistic regression coefficients are estimated by ' +
+      'iteratively reweighted least squares; coefficient tests use ' +
+      'normal-theory Wald statistics and confidence limits.',
+    source: 'R glm / Epiora IRLS; docs/methods/regression.md.',
+  },
   'method.matched_fisher': {
     words:
       'The exact matched-pairs interval inverts the binomial ' +
