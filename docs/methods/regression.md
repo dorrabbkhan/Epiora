@@ -1,7 +1,8 @@
 # REGRESS and LOGISTIC method notes (v1.2 Task 2)
 
-**Status:** proposed scope for owner review. This is the contract Tasks 3–9 implement unless the owner
-changes it in the Task 2 review. R remains the numeric oracle; Epi Info 7 is the compatibility reference.
+**Status:** owner-reviewed Task 2 contract. The v1.2 Task 7 measurement notes and display/reporting
+recommendations below are pending owner review; until then they do not change this contract. R remains the
+numeric oracle; Epi Info 7 is the compatibility reference.
 
 ## Sources read
 
@@ -525,6 +526,63 @@ tests (`EILogisticOutput.vb` lines 34–49, 70–96 and 98–130). Epi does not 
 calculation includes intercept bookkeeping (`EILogisticOutput.vb` lines 24–30).
 **Epiora divergence — owner decision** — Epiora instead uses the estimable-rank model-comparison df defined
 above because R is the oracle. These are Task 7 compatibility notes, not tolerance issues.
+
+## Task 7 measured Epi/R differences and display contract (owner review)
+
+The complete owner-review evidence table and options are in `docs/decisions.md` under
+`### v1.2 Task 7 — regression method choices`. This section records the method meaning of that measurement
+and the display/reporting contract that applies if the owner accepts the recommendations. It is not a code,
+fixture or tolerance change.
+
+### Measurement
+
+Because Task 6's committed comparison runner was still in parallel review, Task 7 measured the engine with a
+temporary, uncommitted scratch integration test. Its full source, exact command and output are pasted in the
+Task 7 PR body. The replay used the same raw `.mdb` tables as the reference programs through `epiora-mdb`
+and `epiora-legacy::decode_batch`, with the v1.1 raw-read typing. Its output reports six replayed model
+commands and 148 Epi-display comparisons: every REGRESS command summary reports zero mismatches, while the
+two LOGISTIC commands report eight and seven mismatches. It also reports 21 `fixtures/model` cases: 576
+result values = 535 numeric R-oracle comparisons + 41 undefined-reason comparisons, plus 3 typed-error
+cases, with zero mismatches. Nine Epi per-term `regress.f_test` pins were compared as the square of Epiora's
+`regress.t` value; that is a representation mapping, not a separate model statistic.
+
+The only Epi-display failures are in the LOGISTIC coefficient/Wald family: coefficients, one standard error,
+Wald z statistics, odds ratios and Wald odds-ratio limits. No failure is in iterations, −2 log-likelihood,
+LR/score rows, cases included or p-values. This pattern is consistent with the pinned-source convergence
+behaviour documented above: Epi leaves the small-improvement branch with the prior coefficient vector,
+whereas Epiora's coefficient family follows the converged R `glm` path. These rows are documented method
+differences. They are not a basis for widening tolerances or editing fixtures.
+
+### Display and migration-report notes
+
+- **Dummy reference level:** keep the explicit type-only coding and deterministic reference ordering above.
+  In the raw `.mdb` replay a legacy YesNo predictor is an integer 0/1 column, so a bare predictor is
+  continuous in Epiora even when Epi labels the equivalent binary row `<var>=TRUE`. The continuous 0/1
+  column and one-binary-dummy column are numerically identical, but the migration report must show the
+  spelling/coding note rather than silently equating the keys. In the app, categorical labels use canonical
+  `x=level` spellings and identify the reference level; a bare binary numeric predictor is labelled
+  continuous with a note that `(x)` requests categorical coding.
+- **Aliased terms:** keep R-style pivot-drop. The app keeps the aliased term visible with the reason
+  `aliased` in coefficient-family cells; the migration report distinguishes Epi's matrix-tolerance error
+  from Epiora's partial estimable fit as a method difference.
+- **Separation output:** keep the explicit `separation` undefined reason for every non-aliased
+  coefficient-family cell. The app presents it as a warning/reason rather than a number, while iterations,
+  likelihood, LR/score and cases are labelled as diagnostics of the stopped fit. The migration report does
+  not count intentional undefined separation cells as missing output.
+- **Convergence:** keep R-converged coefficient-family estimates together with Epiora's strict
+  iteration/likelihood rule. The app labels the coefficient table as R-method converged estimates and labels
+  the iteration count as Epiora's IRLS rule; the migration report attributes the measured coefficient/Wald
+  differences to the convergence method and shows both values.
+- **Score test:** keep the rank-aware Rao score statistic and estimable-rank df. The app labels it `Score
+  test (Rao)` and names the null; the migration report treats rank-deficiency df differences as part of the
+  aliasing method choice.
+- **Wald versus profile limits:** keep Wald logistic confidence limits as the single v1.2 interval output.
+  The app labels them `Wald`; no profile-likelihood interval is silently substituted. Epi's extreme upper
+  display clip is not copied. Profile-likelihood intervals may be proposed later only as separately labelled
+  additive output.
+
+Task 6's committed `ei7_comparison` test re-checks the measured mismatch list once that parallel branch
+merges.
 
 ## Task 3–9 implementation guardrails
 
