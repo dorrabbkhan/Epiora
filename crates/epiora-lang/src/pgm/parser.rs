@@ -19,6 +19,7 @@ mod blocks;
 mod commands;
 mod helpers;
 mod manage_stmt;
+mod regression;
 
 /// Parse program text (decoded by [`super::decode_pgm_text`]; the
 /// caller splits bytes → text so Windows-1252 survives). CRLF, CR
@@ -230,6 +231,7 @@ impl<'a> Parser<'a> {
             "LIST" => commands::list(self, i, toks),
             "DISPLAY" => commands::display(self, i, toks),
             "FREQ" | "TABLES" | "MEANS" => commands::procedure(self, i, toks, &head),
+            "REGRESS" | "LOGISTIC" => regression::regression(self, i, toks, &head),
             "RUNPGM" => commands::runpgm(self, i, toks),
             "QUIT" | "EXIT" => {
                 if toks.len() == 1 {

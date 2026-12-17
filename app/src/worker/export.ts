@@ -108,6 +108,12 @@ export async function exportRun(store: Store, runId: string): Promise<RExportZip
   if (run === null || run.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
   }
+  if (run.procedure === 'regress' || run.procedure === 'logistic') {
+    throw rpc(
+      'regression_action_unavailable',
+      'regression runs cannot be exported to R until regression export support arrives',
+    );
+  }
   const receipt = JSON.parse(run.receipt) as Receipt;
   const view = await viewForRun(store, run, receipt);
   const eng = await engine();

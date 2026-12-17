@@ -181,6 +181,12 @@ export const t = {
       `TABLES ${e} × ${o} — ${name} v${v}`,
     cardTitleMeans: (v: string, g: string | null, name: string, ver: number) =>
       g === null ? `MEANS ${v} — ${name} v${ver}` : `MEANS ${v} ${g} — ${name} v${ver}`,
+    cardTitleRegress: (v: string, terms: string, name: string, ver: number) =>
+      `REGRESS ${v} = ${terms} — ${name} v${ver}`,
+    cardTitleLogistic: (v: string, terms: string, name: string, ver: number) =>
+      `LOGISTIC ${v} = ${terms} — ${name} v${ver}`,
+    regressionPlaceholder:
+      'Regression output is stored. Detailed regression tables are not available yet; rerun, export to R and explain are unavailable for these runs.',
     copyCommand: 'Copy',
     commandCopied: 'Command copied.',
     announce: (title: string) => `${title} added to the output log.`,

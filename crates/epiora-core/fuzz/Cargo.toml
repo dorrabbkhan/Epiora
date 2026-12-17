@@ -67,3 +67,10 @@ path = "fuzz_targets/calc_any.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "model_any"
+path = "fuzz_targets/model_any.rs"
+test = false
+doc = false
+bench = false

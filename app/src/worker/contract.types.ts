@@ -8,6 +8,9 @@ import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { FreqResult } from '@engine-types/FreqResult';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { MeansResult } from '@engine-types/MeansResult';
+import type { LinearResult } from '@engine-types/LinearResult';
+import type { LogisticResult } from '@engine-types/LogisticResult';
+import type { ModelSpec } from '@engine-types/ModelSpec';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import type { TablesResult } from '@engine-types/TablesResult';
 import type { DatasetLink } from '@engine-types/DatasetLink';
@@ -46,12 +49,14 @@ export type Check_o = Assert<Equal<MeansOptionsParam, MeansOptions>>;
 // Interfaces block).
 export type Check_g = Assert<Equal<ImportProgress['stage'], 'parse' | 'diff' | 'write' | 'snapshot'>>;
 export type Check_h = Assert<Equal<CommitResult, { datasetId: string; version: number | null }>>;
-export type Check_i = Assert<Equal<RunRecord['procedure'], 'freq' | 'tables' | 'means'>>;
+export type Check_i = Assert<
+  Equal<RunRecord['procedure'], 'freq' | 'tables' | 'means' | 'regress' | 'logistic'>
+>;
 export type Check_j = Assert<
-  Equal<RunRecord['options'], FreqOptions | TablesOptions | MeansOptions>
+  Equal<RunRecord['options'], FreqOptions | TablesOptions | MeansOptions | ModelSpec>
 >;
 export type Check_k = Assert<
-  Equal<RunRecord['result'], FreqResult | TablesResult | MeansResult>
+  Equal<RunRecord['result'], FreqResult | TablesResult | MeansResult | LinearResult | LogisticResult>
 >;
 export type Check_l = Assert<Equal<RunRecord['receipt'], Receipt>>;
 export type Check_p = Assert<Equal<RunRecord['command'], string>>;

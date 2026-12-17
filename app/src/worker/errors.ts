@@ -112,6 +112,7 @@ export const WORKER_ERROR_CODES = [
   'reimport_not_legacy',
   'reimport_source_mismatch',
   'reimport_source_ambiguous',
+  'regression_action_unavailable',
   'internal_error',
 ] as const;
 
@@ -131,6 +132,7 @@ const WORKER_CATEGORY: Record<(typeof WORKER_ERROR_CODES)[number], RpcErrorCode>
   reimport_not_legacy: 'ImportError',
   reimport_source_mismatch: 'ImportError',
   reimport_source_ambiguous: 'ImportError',
+  regression_action_unavailable: 'EngineError',
   internal_error: 'StoreError',
 };
 

@@ -32,12 +32,13 @@ fn mk_src(pairs: &[(&str, &str)]) -> MapSource {
 /// (spec §6.1: "reported (line, command, target version)").
 #[test]
 fn unsupported_listed_with_line_and_version() {
-    let a = actions("READ 'f':t\nGRAPH ill * sex\nLOGISTIC ill = age\nEXECUTE \"x\"\n");
+    let a = actions("READ 'f':t\nGRAPH ill * sex\nCOXPH ill = age\nEXECUTE \"x\"\n");
     match &a[1] {
         Action::Unsupported {
             line,
             command,
             target_version,
+            ..
         } => {
             assert_eq!(*line, 2);
             assert_eq!(command, "GRAPH");
@@ -50,10 +51,11 @@ fn unsupported_listed_with_line_and_version() {
             line,
             command,
             target_version,
+            ..
         } => {
             assert_eq!(*line, 3);
-            assert_eq!(command, "LOGISTIC");
-            assert_eq!(target_version.as_deref(), Some("1.2"));
+            assert_eq!(command, "COXPH");
+            assert_eq!(target_version.as_deref(), Some("1.5"));
         }
         other => panic!("{other:?}"),
     }

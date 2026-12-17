@@ -21,6 +21,8 @@ import * as records from '../store/repo/records';
 import * as versions from '../store/repo/versions';
 import type { ProgramEvent } from './api';
 import type { FreqResult } from '@engine-types/FreqResult';
+import type { LinearResult } from '@engine-types/LinearResult';
+import type { LogisticResult } from '@engine-types/LogisticResult';
 import type { ProcOutput } from '@engine-types/ProcOutput';
 
 let enginePromise: Promise<typeof engineWasm> | null = null;
@@ -192,6 +194,41 @@ describe('language session integration', () => {
       handle.free();
       await store.close();
     }
+  });
+
+  it('program_models_route_to_model_wasm_with_receipt_v4', async () => {
+    const api = spawn(`t-${crypto.randomUUID()}`);
+    const project = await api.createProject('p');
+    const imported = await importFile(
+      api,
+      project.id,
+      'model.csv',
+      csv(
+        'ID,Y,X,ILL\n' +
+          '1,10,1,0\n2,11,2,0\n3,13,3,1\n4,12,4,0\n' +
+          '5,15,5,1\n6,14,6,0\n7,17,7,1\n8,18,8,1\n',
+      ),
+      KEY_ID,
+    );
+    const session = await api.openSession(project.id, imported.datasetId, 1);
+    await api.applyCommand(session.sessionId, 'SELECT X >= 1');
+
+    const events: ProgramEvent[] = [];
+    await api.runProgram(
+      session.sessionId,
+      'REGRESS Y = X\nLOGISTIC ILL = X\n',
+      (event) => events.push(event),
+    );
+    const modelRuns = events.filter((event) => event.kind === 'run').map((event) => event.run);
+    expect(modelRuns.map((run) => run?.procedure)).toEqual(['regress', 'logistic']);
+    expect(modelRuns[0]?.receipt.receipt_version).toBe(4);
+    expect(modelRuns[0]?.receipt.dataset).toMatchObject({
+      id: imported.datasetId,
+      version: 1,
+    });
+    expect(modelRuns[0]?.command).toBe('REGRESS Y = X PVALUE=0.95');
+    expect((modelRuns[0]?.result as LinearResult).coef.X).toEqual(expect.any(Number));
+    expect((modelRuns[1]?.result as LogisticResult).coef.X).toEqual(expect.any(Number));
   });
 
   it('permanent_define_enters_a_fresh_session_on_another_dataset', async () => {

@@ -155,6 +155,7 @@ jobs:
           ./scripts/wasm-build.sh release epiora-legacy-wasm
           ./scripts/wasm-build.sh release epiora-lang-wasm
           ./scripts/wasm-build.sh release epiora-bridge-wasm
+          ./scripts/wasm-build.sh release epiora-model-wasm
 
       - name: Lazy module size gates
         run: |
@@ -162,16 +163,18 @@ jobs:
           ./scripts/wasm-size.sh gate | tee -a "$GITHUB_STEP_SUMMARY"
 
       # v1.1 Task 13: the gate's `cargo test --workspace --all-features`
-      # ran `native_and_wasm_bit_identical` in both crates, which wrote
+      # runs the native parity-case writers for all three modules, which write
       # every case's input + native output to target/parity/*-cases.jsonl.
       # Replaying the same inputs through the real wasm32
-      # `legacyCase`/`langCase` (nodejs parity builds) must reproduce
-      # every line byte-for-byte — the run that catches a wasm/native
-      # divergence the native-only test cannot see.
-      - name: Real-wasm parity diff (legacy + lang)
+      # `legacyCase`/`langCase` and model `regress`/`logistic` (nodejs
+      # parity builds) must reproduce every line byte-for-byte — the run
+      # that catches a wasm/native divergence the native-only test cannot see.
+      - name: Real-wasm parity diff (legacy + lang + model)
         run: |
           ./scripts/wasm-build.sh parity epiora-legacy-wasm
           ./scripts/wasm-build.sh parity epiora-lang-wasm
+          ./scripts/wasm-build.sh parity epiora-model-wasm
+          node --test crates/epiora-model-wasm/tests
           node crates/epiora-legacy-wasm/parity/run.mjs \
             target/parity/epiora-legacy-wasm-cases.jsonl \
             > target/parity/epiora-legacy-wasm-wasm.jsonl
@@ -184,6 +187,9 @@ jobs:
           crates/epiora-wasm/parity/diff.sh \
             target/parity/epiora-lang-wasm-cases.jsonl \
             target/parity/epiora-lang-wasm-wasm.jsonl
+          crates/epiora-wasm/parity/diff.sh \
+            target/parity/epiora-model-wasm-cases.jsonl \
+            target/parity/epiora-model-wasm-wasm.jsonl
 
       - name: Upload parity lines
         if: always()
@@ -197,6 +203,8 @@ jobs:
             target/parity/epiora-legacy-wasm-wasm.jsonl
             target/parity/epiora-lang-wasm-cases.jsonl
             target/parity/epiora-lang-wasm-wasm.jsonl
+            target/parity/epiora-model-wasm-cases.jsonl
+            target/parity/epiora-model-wasm-wasm.jsonl
           if-no-files-found: ignore
 
   # Chromium performance gate (spec §5.3): 1,000,000 rows, seed
@@ -337,7 +345,7 @@ jobs:
       - name: Fuzz each target for 60 s
         run: |
           cd crates/epiora-core/fuzz
-          for target in dataset_json dataset_columns freq_any tables_any means_any snapshot_decode calc_any; do
+          for target in dataset_json dataset_columns freq_any tables_any means_any snapshot_decode calc_any model_any; do
             echo "== fuzz $target"
             cargo fuzz run "$target" -- -max_total_time=60
           done

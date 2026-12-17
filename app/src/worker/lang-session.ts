@@ -19,6 +19,7 @@ import {
   type SessionMem,
 } from './lang';
 import { stateOf } from './lang-state';
+import { runModelOnView, workingViewStamp } from './lang-model';
 import { readSession } from './lang-read';
 import { writeSessionTo } from './lang-write';
 import { storePermanentDefine } from './lang-permanent';
@@ -35,6 +36,7 @@ import type { TablesOptions } from '@engine-types/TablesOptions';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { TablesResult } from '@engine-types/TablesResult';
 import type { MeansResult } from '@engine-types/MeansResult';
+import type { ModelSpec } from '@engine-types/ModelSpec';
 
 interface ActionJson {
   manage?: { line?: number; command?: unknown };
@@ -44,6 +46,8 @@ interface ActionJson {
     options: { vars?: string[]; opts?: Record<string, unknown>; all?: boolean; except?: string[] };
     may_differ?: boolean;
   };
+  regress?: { line: number; spec: ModelSpec; may_differ?: boolean };
+  logistic?: { line: number; spec: ModelSpec; may_differ?: boolean };
   read?: { line?: number; target?: { name?: string } };
   write?: { line?: number; target?: unknown };
   list?: { line?: number; vars?: string[] };
@@ -76,6 +80,8 @@ export async function runProgram(
     const line =
       a.manage?.line ??
       a.procedure?.line ??
+      a.regress?.line ??
+      a.logistic?.line ??
       a.read?.line ??
       a.write?.line ??
       a.list?.line ??
@@ -116,6 +122,18 @@ export async function runProgram(
         emit,
       );
       emit({ kind: 'run', line, detail: a.procedure.name, run });
+    } else if (a.regress !== undefined || a.logistic !== undefined) {
+      const action = a.regress ?? a.logistic!;
+      const procedure = a.regress === undefined ? 'logistic' : 'regress';
+      emit({ kind: 'action', line, detail: procedure.toUpperCase() });
+      const run = await runModelOnView(
+        store,
+        s,
+        procedure,
+        action.spec,
+        action.may_differ === true,
+      );
+      emit({ kind: 'run', line, detail: procedure.toUpperCase(), run });
     } else if (a.write !== undefined) {
       const problem = writeFormProblem(a.write.target, s.datasetName);
       if (problem !== null) {
@@ -153,17 +171,6 @@ export async function runProgram(
   return {
     events,
     state: stateOf(sessionId, s, recipeTextOf(s)),
-  };
-}
-
-/** The `working_view` stamp procedures on a session carry (spec
- *  §5.2, receipt v4): source stamp + recipe + view hash. */
-function workingViewStamp(s: SessionMem): Record<string, unknown> {
-  return {
-    source: { id: s.datasetId, version: s.sourceVersion, sha256: s.sourceSha256 },
-    recipe_text: recipeTextOf(s),
-    recipe_sha256: s.recipeSha256,
-    view_sha256: s.viewSha256,
   };
 }
 

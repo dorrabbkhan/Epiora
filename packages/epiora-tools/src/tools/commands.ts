@@ -12,6 +12,19 @@ import { isRowLevelResult } from '../rows.ts';
 import { errorCode, errorMessage } from '../errors.ts';
 import type { DatasetEntry, Session } from '../session.ts';
 
+type TermJson =
+  | { Var: string }
+  | { Level: { var: string; level: string } }
+  | { Interaction: TermJson[] };
+
+interface ModelSpecJson {
+  dependent: string;
+  terms: TermJson[];
+  weight: string | null;
+  intercept: boolean;
+  conf: number;
+}
+
 interface ActionJson {
   manage?: { line?: number; command?: unknown };
   procedure?: {
@@ -20,6 +33,8 @@ interface ActionJson {
     options: { vars?: string[]; opts?: Record<string, unknown>; all?: boolean; except?: string[] };
     may_differ?: boolean;
   };
+  regress?: { line: number; spec: ModelSpecJson; may_differ?: boolean };
+  logistic?: { line: number; spec: ModelSpecJson; may_differ?: boolean };
   read?: { line?: number; target?: { name?: string } };
   write?: { line?: number; target?: unknown };
   list?: { line?: number; vars?: string[] };
@@ -28,7 +43,33 @@ interface ActionJson {
 }
 
 function lineOf(a: ActionJson): number {
-  return a.manage?.line ?? a.procedure?.line ?? a.read?.line ?? a.write?.line ?? a.list?.line ?? a.unsupported?.line ?? a.note?.line ?? 1;
+  return a.manage?.line ?? a.procedure?.line ?? a.regress?.line ?? a.logistic?.line ?? a.read?.line ?? a.write?.line ?? a.list?.line ?? a.unsupported?.line ?? a.note?.line ?? 1;
+}
+
+function spellIdent(name: string): string {
+  return /^[A-Za-z_@][A-Za-z0-9_@#$]*(\.[A-Za-z_@][A-Za-z0-9_@#$]*)*$/.test(name)
+    ? name
+    : `[${name}]`;
+}
+
+function spellVar(name: string): string {
+  return name.startsWith('(') && name.endsWith(')')
+    ? `(${spellIdent(name.slice(1, -1))})`
+    : spellIdent(name);
+}
+
+function termText(term: TermJson): string {
+  if ('Var' in term) return spellVar(term.Var);
+  if ('Level' in term) return `${spellIdent(term.Level.var)}=${term.Level.level}`;
+  return term.Interaction.map(termText).join('*');
+}
+
+function modelCommand(procedure: 'REGRESS' | 'LOGISTIC', spec: ModelSpecJson): string {
+  const words = [procedure, spellIdent(spec.dependent), '=', ...spec.terms.map(termText)];
+  if (spec.weight !== null) words.push(`WEIGHTVAR=${spellIdent(spec.weight)}`);
+  if (!spec.intercept) words.push('NOINTERCEPT');
+  words.push(`PVALUE=${spec.conf}`);
+  return words.join(' ');
 }
 
 function commandOf(a: ActionJson, lang: any): string {
@@ -36,6 +77,8 @@ function commandOf(a: ActionJson, lang: any): string {
     try { return lang.printCommand(a.manage.command); } catch { return 'command'; }
   }
   if (a.procedure) return a.procedure.name;
+  if (a.regress) return modelCommand('REGRESS', a.regress.spec);
+  if (a.logistic) return modelCommand('LOGISTIC', a.logistic.spec);
   if (a.read) return `READ ${a.read.target?.name ?? ''}`.trim();
   if (a.write) return 'WRITE';
   if (a.list) return 'LIST';
@@ -204,6 +247,15 @@ export function commandsTool(): Tool {
             current.steps = prior;
             results.push({ line, command: canonical, status: 'engine_error', error: { code: errorCode(e), message: errorMessage(e) } });
           }
+          continue;
+        }
+        if (a.regress || a.logistic) {
+          pushUnsupported(
+            line,
+            command,
+            '1.2',
+            'regression execution arrives with the regression tools',
+          );
           continue;
         }
         if (a.read) {
