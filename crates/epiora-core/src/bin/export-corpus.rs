@@ -88,6 +88,49 @@ fn main() {
         }
         Err(e) => failures.push(format!("working_view: {e}")),
     }
+    // v1.2 REGRESS/LOGISTIC fixtures use the compact model schema.
+    // Converted populated cases export through the production
+    // `export_r` path; typed-error cases have no receipt/result tree
+    // to reproduce and are outside R-export comparison scope.
+    let model_dir = root.join("model");
+    if model_dir.is_dir() {
+        let mut paths: Vec<_> = fs::read_dir(&model_dir)
+            .expect("read fixtures/model")
+            .map(|entry| entry.expect("model dir entry").path())
+            .filter(|path| path.extension().is_some_and(|x| x == "json"))
+            .collect();
+        paths.sort();
+        for path in paths {
+            let case = path
+                .file_stem()
+                .expect("model file stem")
+                .to_string_lossy()
+                .to_string();
+            let raw: Value =
+                serde_json::from_str(&fs::read_to_string(&path).expect("read model fixture"))
+                    .expect("parse model fixture");
+            if raw["results"]
+                .as_object()
+                .is_none_or(|results| results.is_empty())
+            {
+                continue;
+            }
+            let fixture = epiora_core::corpus::model::standard_fixture(&raw)
+                .unwrap_or_else(|e| panic!("{case}: standard model fixture: {e}"));
+            match case_export(&fixture, &Value::Null, &datasets) {
+                Ok(export) => {
+                    write_case(
+                        &out.join("model").join(&case),
+                        &export.script,
+                        export.data_csv.as_deref(),
+                        &expected_stats(&export),
+                    );
+                    n += 1;
+                }
+                Err(e) => failures.push(format!("model/{case}: {e}")),
+            }
+        }
+    }
     for f in &failures {
         eprintln!("export-corpus: {f}");
     }

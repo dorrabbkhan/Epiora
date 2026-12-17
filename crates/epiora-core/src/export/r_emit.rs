@@ -278,8 +278,8 @@ fn col_type(d: &ColumnData) -> &'static str {
         ColumnData::Text(_) => "text",
         ColumnData::Boolean(_) => "boolean",
         ColumnData::Date(_) => "date",
-        ColumnData::Time(_) => "integer",
-        ColumnData::DateTime(_) => "real",
+        ColumnData::Time(_) => "time",
+        ColumnData::DateTime(_) => "date_time",
     }
 }
 
