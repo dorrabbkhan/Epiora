@@ -69,5 +69,6 @@ export const errorStrings = {
     not_found: 'The requested item does not exist.',
     hash_mismatch: 'The stored data failed its integrity check.',
     cancelled: 'The import was cancelled.',
+    regression_action_unavailable: 'Regression results cannot be rerun, exported or explained yet.',
     internal_error: 'Something went wrong.',
 } as const;

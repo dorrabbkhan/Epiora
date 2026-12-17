@@ -10248,6 +10248,36 @@ Files outside the Task 6 Files block added or changed, by full path:
 - `scripts/check-app.sh` — builds `epiora-model-wasm` before TypeScript, Vitest and Vite need the git-ignored package.
 - `docs/decisions.md` — this implementation and file-accounting entry.
 
+Fix round 1 (2026-12-17): the bridge, tools, desktop and perf lanes now build or restore
+`epiora-model-wasm` beside the other lazy modules before Vite can transform the worker's static
+`@model` asset import. A reversible local probe with only `crates/epiora-model-wasm/pkg` hidden
+reproduced the desktop lane's exact `vite-plugin-pwa` `ENOENT … scandir 'app/dist'` closeBundle
+failure, confirming that the missing package is the root cause behind that downstream error.
+`run_commands` now handles typed planner `regress`/`logistic` actions explicitly: until the
+regression tools arrive they produce `unsupported` result rows naming the canonical command and
+unsupported-list entries targeted at v1.2 with the regression-tools reason, never silent omissions.
+Stored regression runs render as neutral output-log placeholders rather than falling through to
+TABLES; rerun and export are disabled in the card, no explain affordance is rendered, and the worker
+rerun/export/explain paths raise the typed `regression_action_unavailable` error instead of routing
+regression rows through the old FREQ/TABLES/MEANS APIs.
+
+Additional fix-round files outside the Task 6 Files block added or changed, by full path:
+
+- `.github/workflows/app.yml` — builds the model package in the perf lane's wasm set.
+- `.github/workflows/bridge.yml` — builds browser and Node model packages before the browser bridge tests.
+- `.github/workflows/desktop.yml` — caches and builds the model package for desktop app dists.
+- `.github/workflows/tools.yml` — builds browser and Node model packages before package and app tests.
+- `app/src/ui/error-strings.ts` — user message for the typed regression-action gate.
+- `app/src/ui/screens/analysis/ResultCard.tsx` — safe regression titles/placeholders and disabled unavailable actions.
+- `app/src/ui/screens/analysis/ResultCard.test.tsx` — new unit coverage rendering stored REGRESS and LOGISTIC runs without procedure actions.
+- `app/src/ui/strings.ts` — regression card titles and placeholder copy.
+- `app/src/worker/analysis.ts` — accurate regression run typing plus rerun/explain gates.
+- `app/src/worker/errors.ts` — `regression_action_unavailable` RPC detail code and category.
+- `app/src/worker/export.ts` — regression export gate.
+- `app/src/worker/regression-gates.test.ts` — new unit coverage for rerun/export/explain worker gates on both regression procedures.
+- `packages/epiora-tools/src/tools/commands.ts` — explicit unsupported handling for typed regression planner actions.
+- `packages/epiora-tools/test/commands-regression.test.ts` — new direct coverage for both regression planner action kinds.
+
 No fixture, tolerance, budget or decision-rule bytes changed. `epiora-model-wasm` is reported but not gated; no dependency outside the existing `wasm-bindgen`/`js-sys`/`serde`/`serde_json` binding stack was added.
 
 Supersedes: —

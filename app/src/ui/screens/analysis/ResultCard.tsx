@@ -9,8 +9,10 @@ import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { FreqResult } from '@engine-types/FreqResult';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { MeansResult } from '@engine-types/MeansResult';
+import type { ModelSpec } from '@engine-types/ModelSpec';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import type { TablesResult } from '@engine-types/TablesResult';
+import type { Term } from '@engine-types/Term';
 import { Button } from '../../components';
 import { ExplainPanel } from '../../../explain/ExplainPanel';
 import { dataApi } from '../../../worker/client';
@@ -26,6 +28,16 @@ import {
 } from './render-result';
 import { ReceiptPanel } from './ReceiptPanel';
 import styles from './analysis.module.css';
+
+function termLabel(term: Term): string {
+  if ('Var' in term) return term.Var;
+  if ('Level' in term) return `${term.Level.var}=${term.Level.level}`;
+  return term.Interaction.map(termLabel).join('*');
+}
+
+function regressionTerms(options: ModelSpec): string {
+  return options.terms.map(termLabel).join(' ');
+}
 
 /** The card title spec §8.2 fixes: procedure, variables, dataset vN. */
 export function cardTitle(run: RunRecord, datasetName: string): string {
@@ -45,6 +57,13 @@ export function cardTitle(run: RunRecord, datasetName: string): string {
       datasetName,
       run.version,
     );
+  }
+  if (run.procedure === 'regress' || run.procedure === 'logistic') {
+    const options = run.options as ModelSpec;
+    const terms = regressionTerms(options);
+    return run.procedure === 'regress'
+      ? t.analysis.cardTitleRegress(options.dependent, terms, datasetName, run.version)
+      : t.analysis.cardTitleLogistic(options.dependent, terms, datasetName, run.version);
   }
   const options = run.options as TablesOptions;
   return t.analysis.cardTitleTables(
@@ -67,6 +86,7 @@ export function ResultCard({
   const qc = useQueryClient();
   const titleId = useId();
   const title = cardTitle(run, datasetName);
+  const isRegression = run.procedure === 'regress' || run.procedure === 'logistic';
   // The row being explained — its stats are the concrete
   // `explainProcedure` paths the panel's picker offers.
   const [explaining, setExplaining] = useState<StatRow | null>(null);
@@ -112,18 +132,22 @@ export function ResultCard({
           {t.analysis.newerVersion}
           <Button
             onPress={() => rerun.mutate(run.newerVersion ?? 0)}
-            isDisabled={rerun.isPending}
+            isDisabled={rerun.isPending || isRegression}
           >
             {t.analysis.rerunOn(run.newerVersion)}
           </Button>
         </p>
       )}
       <div className={styles.result} data-wide-result-scroller>
-        {run.procedure === 'freq'
-          ? renderFreq(run.result as FreqResult, setExplaining)
-          : run.procedure === 'means'
-            ? renderMeans(run.result as MeansResult, run.notes, setExplaining)
-            : renderTables(run.result as TablesResult, run.notes, setExplaining)}
+        {isRegression ? (
+          <p>{t.analysis.regressionPlaceholder}</p>
+        ) : run.procedure === 'freq' ? (
+          renderFreq(run.result as FreqResult, setExplaining)
+        ) : run.procedure === 'means' ? (
+          renderMeans(run.result as MeansResult, run.notes, setExplaining)
+        ) : (
+          renderTables(run.result as TablesResult, run.notes, setExplaining)
+        )}
       </div>
       {explaining !== null && explaining.stats !== undefined && (
         <ExplainPanel
@@ -140,7 +164,7 @@ export function ResultCard({
       <div className={styles.actions}>
         <Button
           onPress={() => exportR.mutate()}
-          isDisabled={exportR.isPending}
+          isDisabled={exportR.isPending || isRegression}
         >
           {t.analysis.exportR}
         </Button>

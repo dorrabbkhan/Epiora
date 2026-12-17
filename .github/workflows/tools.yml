@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$PWD/target/bin:$PATH"
-          for crate in epiora-wasm epiora-import-wasm epiora-legacy-wasm epiora-lang-wasm epiora-bridge-wasm; do
+          for crate in epiora-wasm epiora-import-wasm epiora-legacy-wasm epiora-lang-wasm epiora-bridge-wasm epiora-model-wasm; do
             scripts/wasm-build.sh release "$crate"
             scripts/wasm-build.sh node-release "$crate"
           done
