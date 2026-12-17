@@ -254,6 +254,30 @@ fn r_script_matches_golden_for_each_case() {
                 export.script.contains("confint.default"),
                 "{case}: logistic Wald limits use the owner-approved R path"
             );
+            assert!(
+                export.script.contains("deviance(fit)"),
+                "{case}: logistic −2 log-likelihood uses R's glm deviance"
+            );
+            assert!(
+                export
+                    .script
+                    .contains("anova(null_fit, fit, test = \"LRT\")"),
+                "{case}: logistic LR test uses R's anova"
+            );
+            assert!(
+                export
+                    .script
+                    .contains("anova(null_fit, fit, test = \"Rao\")"),
+                "{case}: logistic score test uses R's Rao anova"
+            );
+            assert!(
+                !export.script.contains("epiora_irls"),
+                "{case}: export must not port Epiora's IRLS"
+            );
+            assert!(
+                !export.script.contains("crossprod(u, solve(info, u))"),
+                "{case}: export must not hand-compute the Rao quadratic form"
+            );
         }
         let call = fixture["r"]["call"].as_str().expect("fixture r.call");
         let fit_family = if procedure == "regress" { "lm" } else { "glm" };

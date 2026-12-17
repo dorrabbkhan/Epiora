@@ -16,6 +16,7 @@ mod calc;
 pub mod formulas;
 mod freq;
 mod means;
+#[cfg(feature = "model-export-explain")]
 mod model;
 mod path;
 mod steps;
@@ -100,9 +101,11 @@ pub fn explain_procedure(
         | ("tables", "two_by_two")
         | ("tables", "stratified_two_by_two")
         | ("tables", "rxc")
-        | ("means", "means")
-        | ("regress", "regress")
-        | ("logistic", "logistic") => {
+        | ("means", "means") => {
+            run_procedure(ds, procedure, options)?.trace_sub(family, statistic, sub)
+        }
+        #[cfg(feature = "model-export-explain")]
+        ("regress", "regress") | ("logistic", "logistic") => {
             run_procedure(ds, procedure, options)?.trace_sub(family, statistic, sub)
         }
         _ => Err(path::unknown(statistic)),
@@ -144,7 +147,9 @@ pub struct ProcedureRun(ProcedureRunInner);
 enum ProcedureRunInner {
     Freq(Box<freq::FreqRun>),
     Means(Box<means::MeansRun>),
+    #[cfg(feature = "model-export-explain")]
     Regress(Box<model::RegressRun>),
+    #[cfg(feature = "model-export-explain")]
     Logistic(Box<model::LogisticRun>),
     Tables(Box<two_by_two::TablesRun>),
 }
@@ -164,7 +169,9 @@ impl ProcedureRun {
             }
             (ProcedureRunInner::Tables(r), "rxc") => r.trace_rxc(statistic, sub),
             (ProcedureRunInner::Means(r), "means") => r.trace(statistic, sub),
+            #[cfg(feature = "model-export-explain")]
             (ProcedureRunInner::Regress(r), "regress") => r.trace(statistic, sub),
+            #[cfg(feature = "model-export-explain")]
             (ProcedureRunInner::Logistic(r), "logistic") => r.trace(statistic, sub),
             _ => Err(path::unknown(statistic)),
         }
@@ -202,9 +209,11 @@ pub fn run_procedure(
         }
         "tables" => two_by_two::run(ds, options)
             .map(|r| ProcedureRun(ProcedureRunInner::Tables(Box::new(r)))),
+        #[cfg(feature = "model-export-explain")]
         "regress" => {
             model::run(ds, options).map(|r| ProcedureRun(ProcedureRunInner::Regress(Box::new(r))))
         }
+        #[cfg(feature = "model-export-explain")]
         "logistic" => model::run_logistic(ds, options)
             .map(|r| ProcedureRun(ProcedureRunInner::Logistic(Box::new(r)))),
         _ => Err(path::unknown(procedure)),

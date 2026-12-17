@@ -6,6 +6,11 @@ license.workspace = true
 description = "Epiora statistics engine: deterministic, fixture-validated, never panics"
 
 [features]
+# Regression export/explain surfaces are part of the native engine and the
+# tool-layer Node binding, but the size-gated browser core binding opts out;
+# regression execution itself stays in the lazily loaded epiora-model-wasm.
+default = ["model-export-explain"]
+model-export-explain = []
 # The corpus module loads, runs and compares R-generated fixtures; it is
 # used by tests and corpus-runner only, never shipped in the wasm binding.
 corpus = []
