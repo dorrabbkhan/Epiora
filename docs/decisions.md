@@ -10615,6 +10615,49 @@ Files outside the Task 8 Files block added or changed, by full path:
 - `packages/epiora-explain/src/index.ts` — merges the regression templates into the real registry.
 - `packages/epiora-explain/src/templates/regression.ts` — substituted for the plan's non-registry `app/src/explain/templates/regression.ts` path.
 
+Fix round 1 (2026-12-17): the explain-template snapshot required by Task 11's contract test is
+`packages/epiora-mcp/test/explain-templates.snapshot.json`; the round added only the nine
+regression template renderings missing there and left every pre-existing entry byte-identical.
+The core regression explain and model R-export surface is now behind epiora-core's default
+`model-export-explain` feature. `epiora-wasm` disables core default features, so the size-gated
+browser release omits that surface; its `parity` feature enables it for corpus explain parity,
+and `scripts/wasm-build.sh node-release epiora-wasm` passes `--features model-export-explain` so
+the tool-layer Node build keeps the ordinary core `export_r` entry working for model receipts.
+This is the Task 13/#159 note required by the review: no export routing move was made, and the
+Node tool layer does not need a new routing exception. The unchanged browser budget is still
+409,600 gzip-9 bytes; the local release measurement after the gate was 385,019 bytes from
+`gzip -9 -c crates/epiora-wasm/pkg/epiora_wasm_bg.wasm | wc -c` (wasm-pack 0.15.0), with CI's
+pinned wasm-pack 0.15.1 measurement still the gate.
+
+The generated logistic script no longer contains an Epiora IRLS port or hand-computed Rao
+quadratic form. It uses R's `glm` fit, `deviance(fit)`, `anova(null_fit, fit, test = "LRT")`
+and `anova(null_fit, fit, test = "Rao")`, with separation/convergence gating from R warnings,
+exact fitted-probability boundary evidence and `fit$converged`. The null model is intercept-only
+when the fitted model has an intercept and the empty `epi_y ~ 0` model otherwise; its control is
+tightened (`epsilon = 1e-12`) so R's own Rao statistic agrees at the unchanged `iterative`
+tolerance. Local validation regenerated the corpus, ran all 18 populated model scripts with
+`Rscript scripts/r-export/run.R /tmp/epiora-r-export-independent/model`, and
+`node scripts/r-export/compare.mjs /tmp/epiora-r-export-independent/model` measured
+`compare: 10 failures`. Every other numeric model leaf compared within its existing class. The
+remaining leaves have no independent R oracle at the unchanged fixtures/tolerances:
+`logistic.iterations` (mismatched in `logistic_continuous`, `logistic_no_intercept`,
+`logistic_complete_separation` and `logistic_quasi_separation`; agreements elsewhere are
+incidental because Epiora's fixed IRLS iteration count is not an R `glm` output), plus
+`logistic.neg2ll`, `logistic.lr.stat` and `logistic.lr.p` in the two separation-stopped cases,
+whose fixture values come from Epiora's early boundary stop rather than R's continued fit.
+No leaf was dropped and no fixture, tolerance, budget or decision-rule bytes changed.
+
+Additional fix-round files outside the Task 8 Files block added or changed, by full path:
+
+- `crates/epiora-core/Cargo.toml` — default `model-export-explain` feature definition.
+- `crates/epiora-wasm/Cargo.toml` — opt-out of core defaults for the browser binding and pass-through feature for parity/Node builds.
+- `scripts/wasm-build.sh` — enables the pass-through feature only for the tool-layer Node core build.
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — the missing regression template snapshot entries.
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+
+`crates/epiora-core/src/export/r_script.rs` was already recorded above as outside the original
+Files block; this round changed it again only to feature-gate the existing model branch.
+
 ### v1.2 Task 13 — regression tools implementation and file accounting
 
 Decision: regression tools expose the owner-approved `regress` and `logistic` schemas unchanged. Their
