@@ -116,12 +116,24 @@ test('calc_json_equals_tool_result', async () => {
 test('run_pgm_on_mdb_lists_unsupported_commands', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'epiora-cli-pgm-'));
   const program = path.join(dir, 'unsupported.pgm');
-  writeFileSync(program, 'REGRESS AGE = VANILLA\n');
+  writeFileSync(program, 'COXPH ILL = AGE\n');
   const out = runCli(['run', program, '--data', fx('fixtures/legacy/samples/ei7/Sample/Sample.mdb')]);
   assert.equal(out.status, 0, `stdout:\n${out.stdout}\nstderr:\n${out.stderr}`);
   const env = parseSuccessful(out.stdout, out.stderr);
-  assert.ok(env.result.results.some((row: any) => row.status === 'unsupported' && /REGRESS/.test(row.command)));
-  assert.ok(env.result.unsupported.some((row: any) => /REGRESS/.test(row.command)));
+  assert.ok(env.result.results.some((row: any) => row.status === 'unsupported' && /COXPH/.test(row.command)));
+  assert.ok(env.result.unsupported.some((row: any) => /COXPH/.test(row.command)));
+});
+
+test('run_pgm_executes_regress_and_logistic', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'epiora-cli-regression-'));
+  const program = path.join(dir, 'regression.pgm');
+  writeFileSync(program, 'REGRESS AGE = SEX\nLOGISTIC ILL = AGE\n');
+  const out = runCli(['run', program, '--data', fx('fixtures/data/oswego.csv')]);
+  assert.equal(out.status, 0, `stdout:\n${out.stdout}\nstderr:\n${out.stderr}`);
+  const env = parseSuccessful(out.stdout, out.stderr);
+  assert.deepEqual(env.result.results.map((row: any) => row.status), ['ok', 'ok']);
+  assert.deepEqual(env.result.results.map((row: any) => row.output.receipt.procedure), ['regress', 'logistic']);
+  assert.ok(env.result.results.every((row: any) => row.output.receipt.receipt_version === 5));
 });
 
 test('reproduce_mismatch_exits_3', async () => {

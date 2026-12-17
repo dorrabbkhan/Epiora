@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allTools } from '../src/index.ts';
+import { allTools, canonicalJson } from '../src/index.ts';
 import { AccessPolicy } from '../src/access.ts';
 import { engines } from '../src/engines.ts';
 import { SessionStore } from '../src/session.ts';
@@ -16,9 +16,10 @@ function tool(name: string): any {
   return found;
 }
 
-test('run_commands_reports_regress_and_logistic_as_unsupported', async () => {
+test('run_commands_executes_regress_and_logistic', async () => {
+  const eng = engines();
   const ctx = {
-    engines: engines(),
+    engines: eng,
     sessions: new SessionStore(),
     access: new AccessPolicy([fx('fixtures/data')]),
     allowRows: true,
@@ -31,13 +32,25 @@ test('run_commands_reports_regress_and_logistic_as_unsupported', async () => {
     commands: 'REGRESS AGE = SEX\nLOGISTIC ILL = AGE\n',
   }, ctx);
 
-  assert.deepEqual(env.result.results.map((row: any) => row.status), ['unsupported', 'unsupported']);
-  assert.match(env.result.results[0].command, /^REGRESS AGE = SEX/);
-  assert.match(env.result.results[1].command, /^LOGISTIC ILL = AGE/);
-  assert.deepEqual(env.result.unsupported.map((row: any) => row.command), [
-    env.result.results[0].command,
-    env.result.results[1].command,
-  ]);
-  assert.deepEqual(env.result.unsupported.map((row: any) => row.target_version), ['1.2', '1.2']);
-  assert.ok(env.result.unsupported.every((row: any) => /regression tools/.test(row.message)));
+  assert.deepEqual(env.result.results.map((row: any) => row.status), ['ok', 'ok']);
+  assert.deepEqual(env.result.unsupported, []);
+  const entry = ctx.sessions.dataset(opened.result.session_id, dataset.dataset_id);
+  const specs = [
+    { dependent: 'AGE', terms: [{ Var: 'SEX' }], weight: null, intercept: true, conf: 0.95 },
+    { dependent: 'ILL', terms: [{ Var: 'AGE' }], weight: null, intercept: true, conf: 0.95 },
+  ];
+  for (const [index, procedure] of ['regress', 'logistic'].entries()) {
+    const row = env.result.results[index];
+    assert.equal(row.may_differ, false);
+    assert.equal(row.output.receipt.receipt_version, 5);
+    assert.equal(row.output.receipt.procedure, procedure);
+    const engineCtx = JSON.stringify({
+      timestamp: '2026-10-30T12:00:00Z',
+      project: null,
+      working_view: null,
+      dataset: { id: entry.datasetId, version: entry.version },
+    });
+    const direct = JSON.parse(eng.model[procedure](entry.sourceSnapshot, JSON.stringify(specs[index]), engineCtx));
+    assert.equal(canonicalJson(row.output.result), canonicalJson(direct.result), procedure);
+  }
 });

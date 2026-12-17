@@ -5,6 +5,7 @@ import { readAllowed } from '../fileio.ts';
 import { canonicalJson, sha256Hex } from '../canonical.ts';
 import { ToolError } from '../errors.ts';
 import { runProcedure } from '../analysis.ts';
+import { executeModel, type ModelProcedure } from './regress.ts';
 import { openLegacyFiles, type LegacyInputFile } from '../legacy-open.ts';
 import { inferMapBridge, scalarLinks, type BridgeWasm } from '../bridge-open.ts';
 import { SessionStore, type DatasetEntry, type SourceEdge } from '../session.ts';
@@ -110,8 +111,20 @@ export function reproduceTools(): Tool[] {
       rowCount=replayed.rowCount??source.rowCount;
     }
     const d:DatasetEntry={datasetId:randomUUID(),name:'reproduce',version:receipt.dataset.version??1,snapshot:viewBytes,sourceSnapshot:source.snapshot,rowCount,contentHash:receipt.dataset.sha256,sourceHash,source:edges,links:source.links??[],steps:receipt.working_view?['__replayed__']:[],asOf:new Date().toISOString(),viewSha256:receipt.working_view?.view_sha256??'',recipeSha256:receipt.working_view?.recipe_sha256??'',settings:{}};
-    const {out}=runProcedure(ctx.engines,d,receipt.procedure,receipt.options,receipt.timestamp);
-    if (canonicalJson(out.result)!==canonicalJson(input.result)) mismatch('result');
+    let result: unknown;
+    if (receipt.procedure==='regress'||receipt.procedure==='logistic') {
+      const procedure=receipt.procedure as ModelProcedure;
+      const engineCtx={
+        timestamp:receipt.timestamp,
+        project:receipt.project??null,
+        working_view:receipt.working_view??null,
+        dataset:{id:receipt.dataset.id,version:receipt.dataset.version},
+      };
+      result=executeModel(ctx.engines,viewBytes,procedure,receipt.options,engineCtx).result;
+    } else {
+      result=runProcedure(ctx.engines,d,receipt.procedure,receipt.options,receipt.timestamp).out.result;
+    }
+    if (canonicalJson(result)!==canonicalJson(input.result)) mismatch('result');
     const checked=[] as SourceEdge[];
     for (const e of edges) if (!checked.some((x)=>fileKey(x)===fileKey(e)&&x.dataset_hash===e.dataset_hash)) checked.push(e);
     const env=metadataEnvelope({status:'match',receipt_sha256:receipt.receipt_sha256,checked_files:checked});

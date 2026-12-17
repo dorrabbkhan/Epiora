@@ -14,6 +14,7 @@ export interface Engines {
   legacy: any;
   lang: any;
   bridge: any;
+  model: any;
 }
 
 let cached: Engines | undefined;
@@ -24,6 +25,7 @@ export function engines(): Engines {
     legacy: load('crates/epiora-legacy-wasm/pkg-node/epiora_legacy_wasm.js'),
     lang: load('crates/epiora-lang-wasm/pkg-node/epiora_lang_wasm.js'),
     bridge: load('crates/epiora-bridge-wasm/pkg-node/epiora_bridge_wasm.js'),
+    model: load('crates/epiora-model-wasm/pkg-node/epiora_model_wasm.js'),
   };
   return cached;
 }

@@ -10540,3 +10540,38 @@ Additional fix-round files outside the Task 6 Files block added or changed, by f
 No fixture, tolerance, budget or decision-rule bytes changed. `epiora-model-wasm` is reported but not gated; no dependency outside the existing `wasm-bindgen`/`js-sys`/`serde`/`serde_json` binding stack was added.
 
 Supersedes: —
+
+### v1.2 Task 13 — regression tools implementation and file accounting
+
+Decision: regression tools expose the owner-approved `regress` and `logistic` schemas unchanged. Their
+structured recursive terms are converted at the tool boundary into the engine's `ModelSpec` serde shape;
+typed level values use the regression engine's cell-label spelling (`TRUE`/`FALSE`, Ryu-style real labels and
+ISO date/time labels). The tool layer still computes no statistic: `epiora-model-wasm` returns the model
+result, notes and dataset-backed receipt, and the tool only upgrades that receipt to receipt v5 by attaching
+the session's source-file edges and resealing it through `receiptV5Sha256`.
+
+`run_commands` now executes typed planner `regress`/`logistic` actions instead of reporting the temporary
+Task 6 regression-tools placeholder, because no later task owns that integration and the v1.2 CLI goal
+includes Epi Info REGRESS/LOGISTIC programs. `reproduce` likewise re-runs those two procedures through the
+model binding; every other v5 procedure remains on the existing `runProcedure` path. The R-export call in the
+regression envelope treats only `export_not_available` as absence of an optional script. On this branch that
+means `r_script_present_for_model_results` is intentionally still failing until Task 8 lands the engine-side
+`r_model::script` support; the test is not skipped or weakened.
+
+`scripts/wasm-build.sh` needed no change: its `node-release` mode already accepts `epiora-model-wasm`, and
+the tools/bridge workflows already build Node and browser model packages in their six-crate loops from the
+Task 6 fix round. The desktop workflow builds only browser packages and does not run package tests, so no CI
+workflow that runs package tests is missing the model Node build.
+
+Files outside the Task 13 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this implementation and file-accounting entry.
+- `packages/epiora-cli/test/cli.test.ts` — keeps the unsupported-command CLI coverage on COXPH and adds end-to-end REGRESS/LOGISTIC program execution coverage.
+- `packages/epiora-tools/src/index.ts` — registers the two new tools in `allTools()`.
+- `packages/epiora-tools/src/tools/commands.ts` — executes planner regression actions with their nested envelopes.
+- `packages/epiora-tools/src/tools/reproduce.ts` — re-runs regression receipts through `epiora-model-wasm`.
+- `packages/epiora-tools/test/commands-regression.test.ts` — replaces the temporary unsupported-placeholder expectation with execution and engine-byte equality coverage.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
+
+Supersedes: —

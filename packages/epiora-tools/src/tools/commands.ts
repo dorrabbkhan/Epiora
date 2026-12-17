@@ -11,6 +11,7 @@ import { gridPage } from '../snapshot.ts';
 import { isRowLevelResult } from '../rows.ts';
 import { errorCode, errorMessage } from '../errors.ts';
 import type { DatasetEntry, Session } from '../session.ts';
+import { runModel } from './regress.ts';
 
 type TermJson =
   | { Var: string }
@@ -250,12 +251,15 @@ export function commandsTool(): Tool {
           continue;
         }
         if (a.regress || a.logistic) {
-          pushUnsupported(
-            line,
-            command,
-            '1.2',
-            'regression execution arrives with the regression tools',
-          );
+          const action = (a.regress ?? a.logistic)!;
+          const procedure: 'regress' | 'logistic' = a.regress ? 'regress' : 'logistic';
+          try {
+            if (current.steps.length > 0 && current.viewSha256 === '') await replayCurrent(ctx, session, current);
+            const output = await runModel(ctx, current, procedure, action.spec);
+            results.push({ line, command, status: 'ok', may_differ: action.may_differ === true, output });
+          } catch (e) {
+            results.push({ line, command, status: 'engine_error', may_differ: action.may_differ === true, error: { code: errorCode(e), message: errorMessage(e) } });
+          }
           continue;
         }
         if (a.read) {

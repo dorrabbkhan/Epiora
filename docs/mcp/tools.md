@@ -218,10 +218,10 @@ Every remaining `"additionalProperties": true` is intentional and confined to th
 
 - `open_file.json` — `definitions.result.properties.import_report`: the report spans tabular imports,
   legacy projects and bridge exports; no single engine ts-rs type covers that composite union yet.
-- `regress.json` — `definitions.result`: linear-regression results are delivered by Tasks 4–6, so no engine
-  ts-rs result type exists yet.
-- `logistic.json` — `definitions.result`: logistic-regression results are delivered by Tasks 4–6, so no
-  engine ts-rs result type exists yet.
+- `regress.json` — `definitions.result`: the owner-approved v1.2 public schema deliberately leaves the term-keyed
+  linear-regression tree open; Tasks 4–6 delivery does not alter that reviewed surface.
+- `logistic.json` — `definitions.result`: the owner-approved v1.2 public schema deliberately leaves the term-keyed
+  logistic-regression tree open; Tasks 4–6 delivery does not alter that reviewed surface.
 - `run_calculator.json` — `definitions.input.properties.inputs`: the object keys are calculator-specific;
   no single engine ts-rs type covers every calculator's input tree.
 - `run_calculator.json` — `definitions.result`: each calculator emits a different result tree; no single
