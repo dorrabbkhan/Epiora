@@ -11,6 +11,7 @@ members = [
     "crates/epiora-legacy",
     "crates/epiora-legacy-wasm",
     "crates/epiora-mdb",
+    "crates/epiora-model-wasm",
     "crates/epiora-wasm",
 ]
 # crates/epiora-core/fuzz (v0.2 Task 12), crates/epiora-import/fuzz

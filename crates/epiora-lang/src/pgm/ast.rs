@@ -4,6 +4,7 @@
 
 use crate::manage::Command;
 use crate::view::DatasetRef;
+use epiora_core::model::ModelSpec;
 use serde::{Deserialize, Serialize};
 
 /// A parsed program: one spanned statement per command line (block
@@ -41,6 +42,36 @@ pub enum Statement {
         name: String,
         /// Parsed variables and option words.
         options: serde_json::Value,
+    },
+    /// `REGRESS` — linear regression. `title` is the note-only
+    /// `TITLETEXT` metadata; it never enters the numeric spec.
+    Regress {
+        /// The typed model specification.
+        spec: ModelSpec,
+        /// Optional note-only title text.
+        title: Option<String>,
+    },
+    /// `LOGISTIC` — unconditional logistic regression.
+    Logistic {
+        /// The typed model specification.
+        spec: ModelSpec,
+        /// Optional note-only title text.
+        title: Option<String>,
+    },
+    /// A regression command whose grammar parsed far enough to name
+    /// an option deliberately outside the v1.2 scope. This stays
+    /// separate from a malformed/unknown statement so the planner can
+    /// carry `model_unsupported_option` and MATCHVAR's v1.5 target.
+    ModelUnsupported {
+        /// `REGRESS` or `LOGISTIC`.
+        command: String,
+        /// The unsupported option word (`MATCHVAR`, `WEIGHTVAR`, …).
+        option: String,
+        /// The planned version when the register/method contract names
+        /// one (`1.5` for MATCHVAR), else `None`.
+        target_version: Option<String>,
+        /// The statement's source text, trimmed.
+        text: String,
     },
     /// `READ` — a dataset or `file:table` target.
     Read(DatasetRef),

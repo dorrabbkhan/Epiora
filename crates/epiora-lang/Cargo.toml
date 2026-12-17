@@ -23,6 +23,7 @@ thiserror = "2"
 [dev-dependencies]
 epiora-legacy = { path = "../epiora-legacy" }
 epiora-mdb = { path = "../epiora-mdb" }
+epiora-model-wasm = { path = "../epiora-model-wasm" }
 proptest = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

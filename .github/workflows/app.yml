@@ -533,6 +533,7 @@ jobs:
           scripts/wasm-build.sh release epiora-legacy-wasm
           scripts/wasm-build.sh release epiora-lang-wasm
           scripts/wasm-build.sh release epiora-bridge-wasm
+          scripts/wasm-build.sh release epiora-model-wasm
 
       # Generated in CI, never committed — the 1,000,000-row file is
       # ~80 MB. The 10,000-row file feeds the grid-scroll scenario.

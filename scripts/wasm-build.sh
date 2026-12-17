@@ -13,8 +13,8 @@
 #                                             optimised like release)
 #
 # <crate> is epiora-wasm (default, existing behaviour unchanged),
-# epiora-import-wasm, epiora-legacy-wasm, epiora-lang-wasm or
-# epiora-bridge-wasm.
+# epiora-import-wasm, epiora-legacy-wasm, epiora-lang-wasm,
+# epiora-bridge-wasm or epiora-model-wasm.
 #
 # wasm-pack runs with --mode no-install and --no-opt: it may not
 # download tool binaries — CI installs wasm-bindgen and wasm-opt from
@@ -27,8 +27,8 @@ cd "$(git rev-parse --show-toplevel)"
 mode="${1:-release}"
 crate="${2:-epiora-wasm}"
 case "$crate" in
-  epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm) ;;
-  *) echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2; exit 2 ;;
+  epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm|epiora-model-wasm) ;;
+  *) echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm|epiora-model-wasm]" >&2; exit 2 ;;
 esac
 wasm_name="${crate//-/_}"
 # The repo-local verified tool copies (installed like CI does) sit in
@@ -61,7 +61,7 @@ case "$mode" in
     "$wasm_opt" -Oz "$wasm" -o "$wasm"
     ;;
   *)
-    echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm]" >&2
+    echo "usage: $0 [release|parity|node-release] [epiora-wasm|epiora-import-wasm|epiora-legacy-wasm|epiora-lang-wasm|epiora-bridge-wasm|epiora-model-wasm]" >&2
     exit 2
     ;;
 esac

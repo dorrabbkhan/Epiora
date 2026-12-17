@@ -1,0 +1,28 @@
+[package]
+name = "epiora-model-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Epiora regression browser binding: lazy-loaded type conversion only (v1.2 spec §5.5)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# wasm-build.sh's parity mode passes `--features parity` uniformly.
+# The model binding needs no extra wasm32 surface: its two exports are
+# already total functions of snapshot/spec/ctx bytes. (The host-only
+# native shims used by the parity writer are not wasm exports.)
+parity = []
+
+[dependencies]
+epiora-core = { path = "../epiora-core" }
+# wasm-bindgen is pinned exactly: wasm-pack requires the wasm-bindgen
+# CLI to equal the crate version, and CI installs that CLI from a
+# SHA-256-verified release tarball. js-sys stays in lockstep with it.
+wasm-bindgen = "=0.2.129"
+js-sys = "=0.3.106"
+serde = "1"
+# float_roundtrip keeps JSON parsing bit-identical to the native
+# pipeline (see epiora-core's Cargo.toml).
+serde_json = { version = "1", features = ["float_roundtrip"] }

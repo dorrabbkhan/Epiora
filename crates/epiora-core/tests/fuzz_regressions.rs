@@ -2,7 +2,7 @@
 //! `fuzz/regressions/<target>/` goes back through the same
 //! `fuzz_harness` function the cargo-fuzz target calls, so a crash
 //! input that still fails makes this test fail. `.gitkeep` is ignored;
-//! an empty folder is a pass. Also smokes the five harnesses on empty
+//! an empty folder is a pass. Also smokes the harnesses on empty
 //! input, garbage bytes and a real corpus dataset. `snapshot_decode`
 //! is a standalone target (it does not go through `fuzz_harness`), so
 //! it is not replayed here.
@@ -26,6 +26,7 @@ fn harness(target: &str) -> fn(&[u8]) {
         "tables_any" => fuzz_harness::tables_any,
         "means_any" => fuzz_harness::means_any,
         "calc_any" => fuzz_harness::calc_any,
+        "model_any" => fuzz_harness::model_any,
         other => panic!("unknown fuzz target {other}"),
     }
 }
@@ -39,6 +40,7 @@ fn replays_regressions() {
         "tables_any",
         "means_any",
         "calc_any",
+        "model_any",
     ] {
         let dir = regressions_dir().join(target);
         if !dir.is_dir() {
@@ -73,5 +75,6 @@ fn harness_handles_empty_and_garbage() {
         fuzz_harness::tables_any(data);
         fuzz_harness::means_any(data);
         fuzz_harness::calc_any(data);
+        fuzz_harness::model_any(data);
     }
 }

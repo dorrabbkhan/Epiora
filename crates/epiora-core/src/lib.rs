@@ -30,5 +30,7 @@ pub mod corpus;
 
 #[cfg(feature = "fuzzing")]
 pub mod fuzz_harness;
+#[cfg(feature = "fuzzing")]
+pub mod fuzz_model;
 
 pub use error::EngineError;

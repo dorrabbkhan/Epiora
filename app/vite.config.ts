@@ -26,6 +26,7 @@ const importTypes = fileURLToPath(new URL('../crates/epiora-import-wasm/bindings
 const legacyPkg = fileURLToPath(new URL('../crates/epiora-legacy-wasm/pkg', import.meta.url));
 const langPkg = fileURLToPath(new URL('../crates/epiora-lang-wasm/pkg', import.meta.url));
 const bridgePkg = fileURLToPath(new URL('../crates/epiora-bridge-wasm/pkg', import.meta.url));
+const modelPkg = fileURLToPath(new URL('../crates/epiora-model-wasm/pkg', import.meta.url));
 
 const MIB = 1024 * 1024;
 
@@ -100,6 +101,7 @@ export default defineConfig({
       '@legacy': legacyPkg,
       '@lang': langPkg,
       '@bridge': bridgePkg,
+      '@model': modelPkg,
     },
   },
   server: {

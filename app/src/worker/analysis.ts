@@ -27,6 +27,10 @@ import * as projects from '../store/repo/projects';
 import * as runs from '../store/repo/runs';
 import type { Store } from '../store/types';
 
+function isRegressionProcedure(procedure: string): boolean {
+  return procedure === 'regress' || procedure === 'logistic';
+}
+
 function toRunRecord(
   run: runs.Run,
   currentVersion: number,
@@ -37,14 +41,16 @@ function toRunRecord(
     projectId: run.projectId,
     datasetId: run.datasetId,
     version: run.datasetVersion,
-    procedure: run.procedure as 'freq' | 'tables' | 'means',
-    options: JSON.parse(run.options) as FreqOptions | TablesOptions | MeansOptions,
-    result: JSON.parse(run.result) as FreqResult | TablesResult | MeansResult,
+    procedure: run.procedure as RunRecord['procedure'],
+    options: JSON.parse(run.options) as RunRecord['options'],
+    result: JSON.parse(run.result) as RunRecord['result'],
     receipt: JSON.parse(run.receipt) as Receipt,
     receiptSha256: run.receiptHash,
     command:
       run.command ??
-      eng.epiInfoCommand(run.procedure, JSON.parse(run.options)),
+      (isRegressionProcedure(run.procedure)
+        ? ''
+        : eng.epiInfoCommand(run.procedure, JSON.parse(run.options))),
     // Pre-v3 rows carry NULL — the notes side channel did not exist
     // when they ran, so their cards show none.
     notes: run.notes === null ? [] : (JSON.parse(run.notes) as Note[]),
@@ -143,6 +149,12 @@ export async function rerun(store: Store, runId: string, version: number): Promi
   if (old === null || old.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
   }
+  if (isRegressionProcedure(old.procedure)) {
+    throw rpc(
+      'regression_action_unavailable',
+      'regression runs cannot be rerun until the regression results UI arrives',
+    );
+  }
   return run(
     store,
     old.projectId,
@@ -165,6 +177,12 @@ export async function explainRun(
   const run = await runs.get(store, runId);
   if (run === null || run.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
+  }
+  if (isRegressionProcedure(run.procedure)) {
+    throw rpc(
+      'regression_action_unavailable',
+      'regression runs cannot be explained until regression explain support arrives',
+    );
   }
   const handle: DatasetHandle = await loadHandle(
     store,

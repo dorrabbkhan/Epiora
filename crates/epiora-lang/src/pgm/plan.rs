@@ -21,6 +21,7 @@ use super::register::Register;
 use crate::manage::Command;
 use crate::view::DatasetRef;
 use crate::LangError;
+use epiora_core::model::ModelSpec;
 use serde::{Deserialize, Serialize};
 
 /// Where a `RUNPGM` looks up program text. `name` is the spelled
@@ -53,6 +54,26 @@ pub enum Action {
         options: serde_json::Value,
         /// `true` when an earlier unsupported data command may have
         /// changed the view this procedure reports on.
+        may_differ: bool,
+    },
+    /// `REGRESS` — linear regression on the materialized working view.
+    Regress {
+        /// Source line.
+        line: u32,
+        /// The typed model specification.
+        spec: ModelSpec,
+        /// `true` when an earlier unsupported data command may have
+        /// changed the view this model reports on.
+        may_differ: bool,
+    },
+    /// `LOGISTIC` — unconditional logistic regression on the view.
+    Logistic {
+        /// Source line.
+        line: u32,
+        /// The typed model specification.
+        spec: ModelSpec,
+        /// `true` when an earlier unsupported data command may have
+        /// changed the view this model reports on.
         may_differ: bool,
     },
     /// `READ` — a new working view.
@@ -89,11 +110,18 @@ pub enum Action {
         /// Source line.
         line: u32,
         /// The register name (or `RUNPGM <name>` for an
-        /// unresolvable program).
+        /// unresolvable program). For a parsed regression option this
+        /// is the option word (`MATCHVAR`, `WEIGHTVAR`, …).
         command: String,
         /// The register's target version (`None` = `not_planned`
         /// or a missing program).
         target_version: Option<String>,
+        /// The stable engine-style error code when one exists —
+        /// currently `model_unsupported_option` for regression
+        /// options outside v1.2. Absent from every other unsupported
+        /// action, so existing serialized plans are unchanged.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        error_code: Option<String>,
     },
 }
 
@@ -155,6 +183,42 @@ fn plan_into(
                 options: options.clone(),
                 may_differ: *differ,
             }),
+            Statement::Regress { spec, title } => {
+                out.push(Action::Regress {
+                    line,
+                    spec: spec.clone(),
+                    may_differ: *differ,
+                });
+                if let Some(title) = title {
+                    out.push(Action::Note {
+                        line,
+                        text: format!("TITLETEXT \"{title}\""),
+                    });
+                }
+            }
+            Statement::Logistic { spec, title } => {
+                out.push(Action::Logistic {
+                    line,
+                    spec: spec.clone(),
+                    may_differ: *differ,
+                });
+                if let Some(title) = title {
+                    out.push(Action::Note {
+                        line,
+                        text: format!("TITLETEXT \"{title}\""),
+                    });
+                }
+            }
+            Statement::ModelUnsupported {
+                option,
+                target_version,
+                ..
+            } => out.push(Action::Unsupported {
+                line,
+                command: option.clone(),
+                target_version: target_version.clone(),
+                error_code: Some("model_unsupported_option".to_string()),
+            }),
             Statement::Read(d) => out.push(Action::Read {
                 line,
                 target: d.clone(),
@@ -206,6 +270,7 @@ fn plan_into(
                         line,
                         command: format!("RUNPGM {key}"),
                         target_version: None,
+                        error_code: None,
                     }),
                 }
             }
@@ -215,6 +280,7 @@ fn plan_into(
                     line,
                     command: name.clone(),
                     target_version: entry.and_then(|e| e.version.clone()),
+                    error_code: None,
                 });
                 if entry.is_some_and(|e| e.affects_data) {
                     *differ = true;
