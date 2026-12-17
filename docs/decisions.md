@@ -10572,6 +10572,27 @@ Files outside the Task 13 Files block added or changed, by full path:
 - `packages/epiora-tools/src/tools/reproduce.ts` — re-runs regression receipts through `epiora-model-wasm`.
 - `packages/epiora-tools/test/commands-regression.test.ts` — replaces the temporary unsupported-placeholder expectation with execution and engine-byte equality coverage.
 
+Fix round 1 (2026-12-17): spec §8.2 tool-layer equivalence now covers the complete 21-file
+`fixtures/model` corpus through both supported tool entry points. The MCP corpus imports hash-checked,
+type-faithful CSV renderings of the canonical dataset documents (real-valued integer cells keep a decimal
+point in the CSV spelling, so inference preserves the fixture types), calls `regress`/`logistic` through
+the in-memory SDK client, compares canonical result bytes with direct `epiora-model-wasm`, passes typed engine error code and
+message text through unchanged, and reproduces every successful v5 receipt. The CLI corpus uses
+`epiora run <program> --data <file> --format json` because spec §4.4 defines `run` as the CLI's
+REGRESS/LOGISTIC surface; the compared value is the single nested command envelope's `output.result`, with
+engine errors matched by code and message. Both corpus harnesses assert the imported CSV content hash equals
+the canonical fixture dataset hash. One REGRESS and one LOGISTIC receipt also round-trip through
+`epiora reproduce` with exit 0. No production implementation change was needed beyond the corpus harness and
+tests.
+
+Additional fix-round files outside the Task 13 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+- `packages/epiora-cli/test/regression-corpus.test.ts` — new CLI corpus byte-equivalence and one-REGRESS/one-LOGISTIC reproduce coverage.
+- `packages/epiora-mcp/test/corpus-lib.ts` — model cases in `procedureCases`/`runCorpus`, MCP byte equality, typed-error pass-through, per-case reproduce and exact visited-file accounting.
+- `packages/epiora-mcp/test/corpus.test.ts` — exact total corpus count and exact `fixtures/model` visited-file assertions.
+- `packages/epiora-mcp/test/network-corpus.ts` — adapts the no-network corpus driver to the exact-count `runCorpus` result.
+
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —
