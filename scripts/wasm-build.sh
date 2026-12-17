@@ -55,15 +55,16 @@ case "$mode" in
       --out-dir pkg-parity --no-opt --mode no-install -- --features parity
     ;;
   node-release)
-    feature_args=()
+    # The tool layer's Node binding must keep the core export_r entry
+    # for model receipts; the size-gated browser release omits that
+    # surface.
     if [ "$crate" = epiora-wasm ]; then
-      # The tool layer's Node binding must keep the core export_r entry
-      # for model receipts; the size-gated browser release omits that
-      # surface.
-      feature_args=(-- --features model-export-explain)
+      "$wasm_pack" build "crates/$crate" --release --target nodejs \
+        --out-dir pkg-node --no-opt --mode no-install -- --features model-export-explain
+    else
+      "$wasm_pack" build "crates/$crate" --release --target nodejs \
+        --out-dir pkg-node --no-opt --mode no-install
     fi
-    "$wasm_pack" build "crates/$crate" --release --target nodejs \
-      --out-dir pkg-node --no-opt --mode no-install "${feature_args[@]}"
     wasm="crates/$crate/pkg-node/${wasm_name}_bg.wasm"
     "$wasm_opt" -Oz "$wasm" -o "$wasm"
     ;;
