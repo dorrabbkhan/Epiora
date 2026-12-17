@@ -155,3 +155,55 @@ pub(super) fn heterogeneous_strata(
     (p.is_finite() && p < SIGNIFICANCE)
         .then(|| note("heterogeneous_strata", statistics, &[(key, p)], alternative))
 }
+
+/// Minimum events per fitted predictor column for the logistic-rule-
+/// of-thumb note — Peduzzi et al. (1996), "A simulation study of the
+/// number of events per variable in logistic regression analysis",
+/// *Journal of Clinical Epidemiology* 49(10): 1373–1379.
+pub const EVENTS_PER_VARIABLE_MIN: f64 = 10.0;
+
+/// `model_rank_deficient` — pivoted QR dropped at least one design
+/// column, so that column has no independent coefficient.
+pub(super) fn model_rank_deficient(statistics: Vec<String>, dropped: f64) -> Option<Note> {
+    (dropped > 0.0).then(|| note("model_rank_deficient", statistics, &[], ""))
+}
+
+/// `model_separation` — the logistic fit reached the separation
+/// boundary, so coefficient-family cells are undefined.
+pub(super) fn model_separation(statistics: Vec<String>, separated: bool) -> Option<Note> {
+    separated.then(|| note("model_separation", statistics, &[], ""))
+}
+
+/// `events_per_variable_below_10` — the count of recoded outcome
+/// events divided by the fitted non-intercept predictor columns is
+/// below [`EVENTS_PER_VARIABLE_MIN`]. The denominator excludes
+/// pivot-dropped aliased columns because they do not consume fitted
+/// degrees of freedom.
+pub(super) fn events_per_variable(
+    events: f64,
+    non_events: f64,
+    predictor_columns: f64,
+    statistics: Vec<String>,
+) -> Option<Note> {
+    if predictor_columns <= 0.0 {
+        return None;
+    }
+    let epv = events / predictor_columns;
+    (events.is_finite()
+        && non_events.is_finite()
+        && predictor_columns.is_finite()
+        && epv < EVENTS_PER_VARIABLE_MIN)
+        .then(|| {
+            note(
+                "events_per_variable_below_10",
+                statistics,
+                &[
+                    ("events", events),
+                    ("non_events", non_events),
+                    ("predictor_columns", predictor_columns),
+                    ("events_per_variable", epv),
+                ],
+                "",
+            )
+        })
+}

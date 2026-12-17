@@ -46,6 +46,14 @@ export const NOTE_TEXT: Record<string, NoteText> = {
       'Fires when Bartlett’s test of equal variances rejects at p < 0.05 — the pooled t test and ANOVA then assume something the data dispute.',
     source: 'Bartlett (1937), Proc. R. Soc. London A 160: 268–282.',
   },
+  events_per_variable_below_10: {
+    words:
+      'There are fewer than 10 outcome events per fitted predictor, so the logistic coefficients and odds ratios may be unstable.',
+    rule:
+      'Fires when the number of outcome events divided by the fitted non-intercept predictor columns is below 10 — the usual logistic-regression events-per-variable rule of thumb.',
+    source:
+      'Peduzzi et al. (1996), Journal of Clinical Epidemiology 49(10): 1373–1379.',
+  },
   model_rank_deficient: {
     words:
       'One or more model terms are linear combinations of other terms, so their coefficients are undefined.',
@@ -77,10 +85,14 @@ const NOTE_VALUE: Record<string, string> = {
   bartlett_p: 'Bartlett p',
   breslow_day_or_p: 'Breslow–Day OR p',
   breslow_day_tarone_p: 'Breslow–Day–Tarone p',
+  events: 'Outcome events',
+  events_per_variable: 'Events per predictor',
   expected_lt5: 'Expected cells below 5',
   expected_min: 'Smallest expected cell',
+  non_events: 'Outcome non-events',
   np: 'n·p',
   n_one_minus_p: 'n·(1−p)',
+  predictor_columns: 'Fitted predictor columns',
   stratum: 'Stratum',
   zero_cells: 'Zero cells',
 };

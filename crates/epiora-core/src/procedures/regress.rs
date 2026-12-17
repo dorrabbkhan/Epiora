@@ -5,7 +5,6 @@
 use super::{build_receipt, check_ctx, options_json, ProcOutput, RunContext};
 use crate::dataset::Dataset;
 use crate::model::{design, linear, LinearResult, ModelSpec};
-use crate::notes::Note;
 use crate::EngineError;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
@@ -33,22 +32,7 @@ pub fn run(
         BTreeMap::new(),
         ctx,
     );
-    let mut notes = Vec::new();
-    if !result.dropped.is_empty() {
-        let mut statistics = Vec::new();
-        for term in &result.dropped {
-            for family in ["coef", "se", "t", "p", "ci_lower", "ci_upper"] {
-                statistics.push(format!("regress.{family}.{term}"));
-            }
-        }
-        statistics.sort();
-        notes.push(Note {
-            code: "model_rank_deficient".to_string(),
-            statistics,
-            values: BTreeMap::new(),
-            suggests: None,
-        });
-    }
+    let notes = crate::notes::regress_model(&result);
     Ok(ProcOutput {
         result,
         receipt,
