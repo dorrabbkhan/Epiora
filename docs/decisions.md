@@ -10647,12 +10647,23 @@ incidental because Epiora's fixed IRLS iteration count is not an R `glm` output)
 whose fixture values come from Epiora's early boundary stop rather than R's continued fit.
 No leaf was dropped and no fixture, tolerance, budget or decision-rule bytes changed.
 
+Fix round 2 (2026-12-17): Owner decision 2026-12-17 (PR #160): option A — method-note `epiora_irls` reference for logistic iterations/neg2ll/lr.stat/lr.p only; all other statistics R-native.
+The generated logistic script now emits the `docs/methods/regression.md` `epiora_irls` function verbatim,
+labelled as Epiora's documented IRLS rule rather than an independent glm oracle, and uses it only for
+`logistic.iterations`, `logistic.neg2ll`, `logistic.lr.stat` and `logistic.lr.p` (with
+`lr.p = pchisq(lr.stat, lr.df, lower.tail = FALSE)`). Coefficients, standard errors, z/p values,
+odds ratios and Wald intervals still come from R's `glm` fit; the score test remains
+`anova(null_fit, fit, test = "Rao")`; separation/not-converged gating, `lr.df` and `n_used` remain
+R-side. The hand-computed Rao quadratic form was not reintroduced, and no fixture, tolerance, budget
+or decision-rule bytes changed.
+
 Additional fix-round files outside the Task 8 Files block added or changed, by full path:
 
 - `crates/epiora-core/Cargo.toml` — default `model-export-explain` feature definition.
 - `crates/epiora-wasm/Cargo.toml` — opt-out of core defaults for the browser binding and pass-through feature for parity/Node builds.
 - `scripts/wasm-build.sh` — enables the pass-through feature only for the tool-layer Node core build.
 - `packages/epiora-mcp/test/explain-templates.snapshot.json` — the missing regression template snapshot entries.
+- `crates/epiora-core/src/export/r_model_logistic.rs` — fix-round-2 module split holding the LOGISTIC script constants so the added method-note reference keeps every source/test file at or under the 400-line rule; the generated script text is unchanged by the split.
 - `docs/decisions.md` — this fix-round implementation and file-accounting entry.
 
 `crates/epiora-core/src/export/r_script.rs` was already recorded above as outside the original

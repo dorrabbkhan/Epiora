@@ -255,24 +255,10 @@ fn r_script_matches_golden_for_each_case() {
                 "{case}: logistic Wald limits use the owner-approved R path"
             );
             assert!(
-                export.script.contains("deviance(fit)"),
-                "{case}: logistic −2 log-likelihood uses R's glm deviance"
-            );
-            assert!(
-                export
-                    .script
-                    .contains("anova(null_fit, fit, test = \"LRT\")"),
-                "{case}: logistic LR test uses R's anova"
-            );
-            assert!(
                 export
                     .script
                     .contains("anova(null_fit, fit, test = \"Rao\")"),
                 "{case}: logistic score test uses R's Rao anova"
-            );
-            assert!(
-                !export.script.contains("epiora_irls"),
-                "{case}: export must not port Epiora's IRLS"
             );
             assert!(
                 !export.script.contains("crossprod(u, solve(info, u))"),
@@ -305,6 +291,45 @@ fn r_script_matches_golden_for_each_case() {
     assert_eq!(populated, 18, "18 populated model corpus cases export");
 }
 
+#[test]
+fn logistic_script_scopes_method_note_irls_to_iterations_neg2ll_and_lr() {
+    let (case, ds, spec, _) = model_cases()
+        .into_iter()
+        .find(|(.., f)| kind(f) == "logistic" && !f["results"].as_object().unwrap().is_empty())
+        .expect("populated logistic case");
+    let options = serde_json::to_value(&spec).expect("spec serializes");
+    let script = export_r(&ds, None, "logistic", &options, "00")
+        .unwrap_or_else(|e| panic!("{case}: export_r: {e}"))
+        .script;
+    assert_eq!(script.matches("epiora_irls <- function").count(), 1);
+    let documented = concat!(
+        "# Epiora's documented IRLS rule (docs/methods/regression.md), not an independent glm oracle: ",
+        "used only for iterations, neg2ll and the LR test.\n",
+        "epiora_irls <- function"
+    );
+    assert!(
+        script.contains(documented) && script.contains("anova(null_fit, fit, test = \"Rao\")"),
+        "{case}: labelled IRLS definition and R-native Rao path"
+    );
+    let ls: Vec<_> = script
+        .lines()
+        .filter(|l| l.contains("epiora_irls"))
+        .collect();
+    assert_eq!(ls.len(), 2, "{case}: definition plus sole call: {ls:?}");
+    assert!(ls[0].starts_with("epiora_irls <- function"));
+    assert_eq!(ls[1].trim(), "irls <- epiora_irls(xmat, yv)");
+    let paths = ["coef_extract", "score_test", "score_stat"];
+    assert!(paths.iter().all(|p| script.contains(p)));
+    for line in script
+        .lines()
+        .filter(|l| paths.iter().any(|p| l.contains(p)))
+    {
+        assert!(
+            !line.contains("epiora_irls") && !line.contains("irls"),
+            "{case}: IRLS leaked into coef/score path: {line}"
+        );
+    }
+}
 fn bool_column(name: &str, values: &[bool]) -> Column {
     Column {
         name: name.to_string(),
