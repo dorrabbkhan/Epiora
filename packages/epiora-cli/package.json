@@ -1,7 +1,6 @@
 {
-  "name": "@epiora-placeholder/cli",
+  "name": "@epiora/cli",
   "version": "1.2.0",
-  "private": true,
   "type": "module",
   "bin": {
     "epiora": "./src/main.ts"
@@ -13,8 +12,22 @@
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
-    "@epiora-placeholder/mcp": "1.2.0",
-    "@epiora-placeholder/tools": "1.2.0"
+    "@epiora/mcp": "1.2.0",
+    "@epiora/tools": "1.2.0"
   },
-  "license": "AGPL-3.0-only"
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dorrabbkhan/Epiora.git",
+    "directory": "packages/epiora-cli"
+  }
 }

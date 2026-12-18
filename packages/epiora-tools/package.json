@@ -1,14 +1,33 @@
 {
-  "name": "@epiora-placeholder/tools",
+  "name": "@epiora/tools",
   "version": "1.2.0",
-  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@epiora-placeholder/explain": "1.2.0",
+    "@epiora/explain": "1.2.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1"
   },
-  "license": "AGPL-3.0-only"
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "schemas",
+    "wasm",
+    "resources"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "bundleDependencies": [
+    "@epiora/explain"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dorrabbkhan/Epiora.git",
+    "directory": "packages/epiora-tools"
+  }
 }

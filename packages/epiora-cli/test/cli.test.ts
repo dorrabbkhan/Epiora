@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AccessPolicy, canonicalJson, engines, SessionStore, toolsFor } from '@epiora-placeholder/tools';
+import { AccessPolicy, canonicalJson, engines, SessionStore, toolsFor } from '@epiora/tools';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const cli = path.join(repo, 'packages/epiora-cli/src/main.ts');

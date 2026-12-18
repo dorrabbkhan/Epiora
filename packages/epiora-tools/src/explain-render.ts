@@ -1,4 +1,4 @@
-import { templateFor } from '@epiora-placeholder/explain';
+import { templateFor } from '@epiora/explain';
 
 interface Explanation {
   statistic: string;

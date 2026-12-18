@@ -10724,3 +10724,103 @@ Additional fix-round files outside the Task 13 Files block added or changed, by 
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —
+
+### v1.2 Task 14 — npm packaging implementation and file accounting
+
+Decision: the owner-approved D1 names are applied as `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`; the CLI
+binary stays `epiora`. The release workflow that runs on a published GitHub release is `app.yml` (not
+`desktop.yml`), so its new `npm-publish` job owns publication. That job runs only for `release` and
+`workflow_dispatch`, depends on the release gate in the `app` job, packs and offline-smokes the tarballs, then
+publishes tools, mcp and cli in dependency order with `--provenance` and the `NPM_TOKEN` secret exposed as
+`NODE_AUTH_TOKEN`. Dispatch runs use the same command plus `--dry-run` and publish nothing. Public package
+manifests carry explicit `files`, `engines.node >=24`, `license`, `publishConfig.access public` and the current
+GitHub `repository` object npm provenance requires.
+
+`@epiora/explain` is an ambiguity resolved inside the task: D1 approved only the three public package names, but
+the existing private explain package also had the placeholder scope and `@epiora/tools` imports it. It is renamed
+`@epiora/explain`, remains `private: true`, and is embedded in the tools tarball through `bundleDependencies`; it
+is not published as a fourth owner-unapproved package. The app's file dependency and licence-check exclusion use
+the same private name.
+
+Node 24 refuses type stripping for `.ts` files physically under `node_modules`, so the published packages cannot
+be the repository's TypeScript sources directly. `scripts/packages/pack.mjs` type-checks and compiles the four
+package source trees once with the lockfile TypeScript compiler and `rewriteRelativeImportExtensions`, stages the
+emitted `.js` files, and rewrites only the staged manifests' `bin`/`exports` entries from `.ts` to `.js`; local
+development and tests still use the TypeScript sources. The tools tarball also carries the six Node wasm modules,
+the calculator inventory markdown and the mdb wasm/glues under `wasm/` and `resources/`. Runtime lookup prefers
+those packaged resources and falls back to the repository paths outside a tarball. wasm-bindgen's nested
+`package.json` files are copied so their CommonJS output remains CommonJS inside the ESM tools package, while
+their nested ignore files are not copied. The MCP entry-point comparison now resolves the `node_modules/.bin`
+symlink before deciding whether to start the server.
+
+The failing smoke written first is `scripts/packages/npx-smoke.mjs`, wired as the separate `npx_smoke` matrix job
+in `tools.yml` on Linux, macOS and Windows. It packs every package, installs the three public tarballs into an
+empty directory, then blocks outbound network before running `npx @epiora/mcp --allow <fixture-dir>` through the
+official SDK client and `npx epiora calc` with the exact inputs of
+`fixtures/calc/proportion/finite_population.json`. The smoke opens both `oswego.csv` and `Sample.mdb` through MCP,
+requires a clean server stderr and asserts the CLI envelope has result, receipt and explain. `scripts/packages/**`
+was added to the tools workflow path filter because these scripts now define part of that gate.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+
+- `.github/workflows/app.yml`
+- `.github/workflows/tools.yml`
+- `README.md`
+- `app/package-lock.json`
+- `app/package.json`
+- `app/src/explain/index.ts`
+- `docs/decisions.md`
+- `docs/releasing.md`
+- `packages/epiora-cli/package.json`
+- `packages/epiora-cli/src/commands/calc.ts`
+- `packages/epiora-cli/src/commands/mcp.ts`
+- `packages/epiora-cli/src/commands/open.ts`
+- `packages/epiora-cli/src/commands/reproduce.ts`
+- `packages/epiora-cli/src/commands/run.ts`
+- `packages/epiora-cli/src/main.ts`
+- `packages/epiora-cli/test/access.test.ts`
+- `packages/epiora-cli/test/cli.test.ts`
+- `packages/epiora-cli/test/regression-corpus.test.ts`
+- `packages/epiora-explain/package.json`
+- `packages/epiora-mcp/package.json`
+- `packages/epiora-mcp/src/server.ts`
+- `packages/epiora-mcp/test/corpus-lib.ts`
+- `packages/epiora-mcp/test/corpus.test.ts`
+- `packages/epiora-tools/package.json`
+- `packages/epiora-tools/src/engines.ts`
+- `packages/epiora-tools/src/explain-render.ts`
+- `packages/epiora-tools/src/mdb.ts`
+- `packages/epiora-tools/src/tools/calculators.ts`
+- `packages/package-lock.json`
+- `scripts/check-app.sh`
+- `scripts/packages/npx-smoke.mjs`
+- `scripts/packages/pack.mjs`
+
+Files outside the Task 14 Files block added or changed, by full path:
+
+- `app/package-lock.json` — regenerated for the private explain package rename.
+- `app/package.json` — file dependency rename required by the app's existing explain import.
+- `app/src/explain/index.ts` — re-export rename required by the same dependency.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+- `packages/epiora-cli/src/commands/calc.ts` — import rename.
+- `packages/epiora-cli/src/commands/mcp.ts` — import rename.
+- `packages/epiora-cli/src/commands/open.ts` — import rename.
+- `packages/epiora-cli/src/commands/reproduce.ts` — import rename.
+- `packages/epiora-cli/src/commands/run.ts` — import rename.
+- `packages/epiora-cli/src/main.ts` — import rename.
+- `packages/epiora-cli/test/access.test.ts` — import rename.
+- `packages/epiora-cli/test/cli.test.ts` — import rename.
+- `packages/epiora-cli/test/regression-corpus.test.ts` — import rename.
+- `packages/epiora-mcp/src/server.ts` — import rename plus npm bin symlink realpath startup fix.
+- `packages/epiora-mcp/test/corpus-lib.ts` — import rename.
+- `packages/epiora-mcp/test/corpus.test.ts` — import rename.
+- `packages/epiora-tools/src/engines.ts` — packaged wasm lookup with repository fallback.
+- `packages/epiora-tools/src/explain-render.ts` — import rename.
+- `packages/epiora-tools/src/mdb.ts` — packaged mdb resource lookup with repository fallback.
+- `packages/epiora-tools/src/tools/calculators.ts` — packaged calculator-inventory lookup with repository fallback.
+- `packages/package-lock.json` — regenerated workspace names, dependency edges, engines and bundle metadata.
+- `scripts/check-app.sh` — licence-check exclusion rename for the same private explain package.
+- `scripts/packages/npx-smoke.mjs` — the task's offline npx smoke implementation.
+- `scripts/packages/pack.mjs` — reproducible compile/stage/pack implementation used by the smoke and publish jobs.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No runtime dependency was added.

@@ -9,7 +9,7 @@ import {
   CTX, callTool, clientFor, eng, expectedCorpusCount, fx, importCaseDirs, legacyProjects,
   modelFixtureFiles, runCorpus, runImportCorpus, runLegacyCorpus, validEnvelope,
 } from './corpus-lib.ts';
-import { SessionStore } from '@epiora-placeholder/tools';
+import { SessionStore } from '@epiora/tools';
 
 test('tool_result_equals_engine_bytes', async () => {
   const corpus = await runCorpus();

@@ -3,7 +3,7 @@ import { envelope, metadataEnvelope } from '../envelope.ts';
 import { inputSchema, outputSchema, schema, toolDescription, toolExpose } from '../schema.ts';
 import { GUIDE, GUIDE_ROOT, isLeaf, type GuideQuestion } from '../guide.ts';
 import { explainCalculator } from '../analysis.ts';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 
@@ -18,7 +18,9 @@ const inventoryCache = new Map<string, InventoryText>();
 function inventory(id: string): InventoryText {
   let hit = inventoryCache.get(id);
   if (hit) return hit;
-  const file = fileURLToPath(new URL('../../../../docs/v1.0-calculators.md', import.meta.url));
+  const packaged = fileURLToPath(new URL('../../resources/docs/v1.0-calculators.md', import.meta.url));
+  const repository = fileURLToPath(new URL('../../../../docs/v1.0-calculators.md', import.meta.url));
+  const file = existsSync(packaged) ? packaged : repository;
   const text = readFileSync(file, 'utf8');
   const section = text.split(new RegExp(`^## ${id}\\s`, 'm'))[1]?.split(/^## /m)[0] ?? '';
   const source = /^- Sources:\s*(.+)$/m.exec(section)?.[1]?.trim() ?? '';
