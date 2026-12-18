@@ -429,6 +429,107 @@ jobs:
           echo "Production deploy: ${url}" >> "$GITHUB_STEP_SUMMARY"
         working-directory: app
 
+  # v1.2 Task 14: publish the public npm packages only after the app
+  # gate has passed on a published release. Manual runs exercise the
+  # exact pack and publish commands with npm's --dry-run.
+  npm-publish:
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    needs: app
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+
+      - name: Install Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          cache: npm
+          cache-dependency-path: packages/package-lock.json
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        with:
+          workspaces: .
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install wasm-bindgen 0.2.129 (pinned, SHA-256 verified)
+        run: |
+          curl -sSfLo /tmp/wasm-bindgen.tar.gz \
+            https://github.com/rustwasm/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz
+          echo '82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e  /tmp/wasm-bindgen.tar.gz' \
+            | sha256sum -c -
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp
+          sudo install -m 0755 \
+            /tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl/wasm-bindgen \
+            /usr/local/bin/wasm-bindgen
+          wasm-bindgen --version
+
+      - name: Install wasm-pack 0.15.1 (pinned, SHA-256 verified)
+        run: |
+          curl -sSfLo /tmp/wasm-pack.tar.gz \
+            https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-x86_64-unknown-linux-musl.tar.gz
+          echo '410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2  /tmp/wasm-pack.tar.gz' \
+            | sha256sum -c -
+          tar -xzf /tmp/wasm-pack.tar.gz -C /tmp
+          sudo install -m 0755 /tmp/wasm-pack-v0.15.1-x86_64-unknown-linux-musl/wasm-pack \
+            /usr/local/bin/wasm-pack
+          wasm-pack --version
+
+      - name: Install binaryen version_133 wasm-opt (pinned, SHA-256 verified)
+        run: |
+          curl -sSfLo /tmp/binaryen.tar.gz \
+            https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          echo '2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/binaryen.tar.gz' \
+            | sha256sum -c -
+          tar -xzf /tmp/binaryen.tar.gz -C /tmp
+          sudo install -m 0755 /tmp/binaryen-version_133/bin/wasm-opt /usr/local/bin/wasm-opt
+          wasm-opt --version
+
+      - name: Build Node wasm packages
+        run: |
+          set -euo pipefail
+          for crate in epiora-wasm epiora-import-wasm epiora-legacy-wasm epiora-lang-wasm epiora-bridge-wasm epiora-model-wasm; do
+            scripts/wasm-build.sh node-release "$crate"
+          done
+
+      - name: Install package dependencies
+        run: npm ci
+        working-directory: packages
+
+      - name: Pack npm packages
+        run: node scripts/packages/pack.mjs target/npm-pack
+
+      - name: Offline npx smoke
+        run: node scripts/packages/npx-smoke.mjs target/npm-pack
+
+      - name: Publish npm packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          dry_run=()
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            dry_run=(--dry-run)
+          fi
+          version="$(node -p 'require("./packages/epiora-tools/package.json").version')"
+          for name in tools mcp cli; do
+            npm publish "target/npm-pack/packs/epiora-${name}-${version}.tgz" \
+              --access public --provenance "${dry_run[@]}"
+          done
+
   # Perf gate + measurement (v0.3 spec §10.3, Task 17): runs on push
   # to main (median of 5 samples, 1,000,000 rows) and on
   # workflow_dispatch — never on pull_request (owner decision on

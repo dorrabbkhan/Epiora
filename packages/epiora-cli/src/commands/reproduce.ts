@@ -1,7 +1,7 @@
 import { promises as fs, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { ToolError } from '@epiora-placeholder/tools';
-import type { Tool, ToolContext } from '@epiora-placeholder/tools';
+import { ToolError } from '@epiora/tools';
+import type { Tool, ToolContext } from '@epiora/tools';
 
 function usage(message: string): never {
   throw Object.assign(new Error(message), { code: 'usage_error' });

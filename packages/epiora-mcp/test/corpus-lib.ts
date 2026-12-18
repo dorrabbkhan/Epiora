@@ -7,7 +7,7 @@ import AjvImport from 'ajv';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createServer } from '../src/server.ts';
-import { canonicalJson, engines, SessionStore, sha256Hex } from '@epiora-placeholder/tools';
+import { canonicalJson, engines, SessionStore, sha256Hex } from '@epiora/tools';
 import type { DatasetEntry } from '../../epiora-tools/src/session.ts';
 
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');

@@ -86,7 +86,7 @@ step "licence check"
 # unchanged for every third-party package.
 npx license-checker-rseidelsohn --production \
   --onlyAllow "MIT;Apache-2.0;ISC;BSD-2-Clause;BSD-3-Clause;0BSD;Unlicense;CC0-1.0;BlueOak-1.0.0" \
-  --excludePackages 'epiora-app@1.1.0;@epiora-placeholder/explain@1.2.0' \
+  --excludePackages 'epiora-app@1.1.0;@epiora/explain@1.2.0' \
   --summary
 
 [ "$mode" = quick ] && exit 0
