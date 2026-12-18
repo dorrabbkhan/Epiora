@@ -2,6 +2,7 @@
 // program READ semantics, receipt-v4 boundaries and PERMANENT DEFINE
 // persistence against the real worker, store and wasm engines.
 
+import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
 import initEngine from '@engine/epiora_wasm';
 import * as engineWasm from '@engine/epiora_wasm';
@@ -229,6 +230,38 @@ describe('language session integration', () => {
     expect(modelRuns[0]?.command).toBe('REGRESS Y = X PVALUE=0.95');
     expect((modelRuns[0]?.result as LinearResult).coef.X).toEqual(expect.any(Number));
     expect((modelRuns[1]?.result as LogisticResult).coef.X).toEqual(expect.any(Number));
+
+    const explanation = await api.explainRun(modelRuns[0]!.id, 'regress.coef.X');
+    expect(explanation.steps[0]?.formula).toBe('method.regress_coefficient');
+    expect(explanation.steps.at(-1)?.result).toBe((modelRuns[0]?.result as LinearResult).coef.X);
+
+    const zip = await api.exportRun(modelRuns[1]!.id);
+    const files = unzipSync(zip.bytes);
+    expect(Object.keys(files).sort()).toEqual(['analysis.R', 'data.csv', 'receipt.json']);
+    expect(strFromU8(files['analysis.R']!)).toContain('glm(');
+    const receipt = JSON.parse(strFromU8(files['receipt.json']!)) as { receipt_version: number };
+    expect(receipt.receipt_version).toBe(4);
+
+    const updated = csv(
+      'ID,Y,X,ILL\n' +
+        '1,10,1,0\n2,11,2,0\n3,13,3,1\n4,12,4,0\n' +
+        '5,15,5,1\n6,14,6,0\n7,17,7,1\n8,18,8,1\n' +
+        '9,19,9,1\n10,18,10,0\n',
+    );
+    const reimport = await api.inspectFile('model.csv', updated);
+    await api.commitImport(
+      reimport.sessionId,
+      { datasetId: imported.datasetId },
+      reimport.inspection.settings,
+      true,
+      () => {},
+    );
+    const redone = await api.rerun(modelRuns[0]!.id, 2);
+    expect(redone.procedure).toBe('regress');
+    expect(redone.version).toBe(2);
+    expect(redone.receipt.receipt_version).toBe(2);
+    expect(redone.receipt.dataset).toMatchObject({ version: 2 });
+    expect((redone.result as LinearResult).coef.X).toEqual(expect.any(Number));
   });
 
   it('permanent_define_enters_a_fresh_session_on_another_dataset', async () => {

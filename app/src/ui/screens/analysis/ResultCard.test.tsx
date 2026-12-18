@@ -1,13 +1,15 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { LinearResult } from '@engine-types/LinearResult';
 import type { LogisticResult } from '@engine-types/LogisticResult';
 import type { ModelSpec } from '@engine-types/ModelSpec';
 import type { Receipt } from '@engine-types/Receipt';
 import type { RunRecord } from '../../../worker/api';
 import { ResultCard } from './ResultCard';
+
+afterEach(cleanup);
 
 const spec: ModelSpec = {
   dependent: 'Y',
@@ -33,12 +35,12 @@ const receipt: Receipt = {
 
 const anovaRow = { df: 1, ss: 1, ms: 1 };
 const linear: LinearResult = {
-  coef: { intercept: 1, X: 2 },
-  se: { intercept: 0.1, X: 0.2 },
-  t: { intercept: 10, X: 10 },
-  p: { intercept: 0.1, X: 0.1 },
-  ci_lower: { intercept: 0.8, X: 1.8 },
-  ci_upper: { intercept: 1.2, X: 2.2 },
+  coef: { '(intercept)': 1, X: 2 },
+  se: { '(intercept)': 0.1, X: 0.2 },
+  t: { '(intercept)': 10, X: 10 },
+  p: { '(intercept)': 0.1, X: 0.1 },
+  ci_lower: { '(intercept)': 0.8, X: 1.8 },
+  ci_upper: { '(intercept)': 1.2, X: 2.2 },
   r_squared: 0.5,
   anova: { regression: anovaRow, residual: anovaRow, total: anovaRow },
   f: 1,
@@ -47,13 +49,13 @@ const linear: LinearResult = {
 
 const logisticTest = { stat: 1, df: 1, p: 0.5 };
 const logistic: LogisticResult = {
-  coef: { intercept: 1, X: 2 },
-  or: { intercept: 2.7, X: 7.4 },
-  or_ci_lower: { intercept: 2, X: 7 },
-  or_ci_upper: { intercept: 3, X: 8 },
-  se: { intercept: 0.1, X: 0.2 },
-  z: { intercept: 10, X: 10 },
-  p: { intercept: 0.1, X: 0.1 },
+  coef: { '(intercept)': 1, X: 2 },
+  or: { '(intercept)': 2.7, X: 7.4 },
+  or_ci_lower: { '(intercept)': 2, X: 7 },
+  or_ci_upper: { '(intercept)': 3, X: 8 },
+  se: { '(intercept)': 0.1, X: 0.2 },
+  z: { '(intercept)': 10, X: 10 },
+  p: { '(intercept)': 0.1, X: 0.1 },
   iterations: 4,
   neg2ll: 20,
   lr: logisticTest,
@@ -82,8 +84,8 @@ function modelRun(
   };
 }
 
-describe('ResultCard regression safety', () => {
-  it('stored_regress_and_logistic_runs_render_placeholders_without_procedure_actions', () => {
+describe('ResultCard regression results', () => {
+  it('stored_regress_and_logistic_runs_render_coefficient_tables_with_procedure_actions', () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
@@ -96,12 +98,44 @@ describe('ResultCard regression safety', () => {
       const card = screen.getByRole('article', {
         name: `${procedure} Y = X — Oswego v1`,
       });
-      expect(within(card).getByText(/detailed regression tables are not available yet/i)).toBeInTheDocument();
-      expect(within(card).queryByRole('table')).not.toBeInTheDocument();
-      expect(within(card).getByRole('button', { name: 'Rerun on v2' })).toBeDisabled();
-      expect(within(card).getByRole('button', { name: 'Export to R' })).toBeDisabled();
-      expect(within(card).queryByRole('button', { name: 'Explain' })).not.toBeInTheDocument();
+      expect(within(card).getByRole('table', { name: 'Coefficients' })).toBeInTheDocument();
+      const xRow = within(card).getByRole('rowheader', { name: 'X' }).closest('tr');
+      expect(xRow).not.toBeNull();
+      expect(within(xRow!).getByText('2.000')).toBeInTheDocument();
+      if (procedure === 'LOGISTIC') {
+        expect(within(xRow!).getByText('7.400')).toBeInTheDocument();
+      } else {
+        expect(within(card).getByRole('columnheader', { name: 'CI' })).toBeInTheDocument();
+      }
+      expect(within(card).getAllByRole('button', { name: 'Explain' }).length).toBeGreaterThan(0);
+      expect(within(card).getByRole('button', { name: 'Rerun on v2' })).toBeEnabled();
+      expect(within(card).getByRole('button', { name: 'Export to R' })).toBeEnabled();
       expect(within(card).getByRole('button', { name: 'Delete result' })).toBeEnabled();
     }
+  });
+
+  it('undefined_regress_fit_reason_is_visible_text', () => {
+    const zeroVariance: LinearResult = {
+      ...linear,
+      r_squared: { undefined: 'zero_variance' },
+      f: { undefined: 'zero_variance' },
+      f_p: { undefined: 'zero_variance' },
+    };
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <ResultCard run={modelRun('regress', zeroVariance)} datasetName="Oswego" />
+      </QueryClientProvider>,
+    );
+
+    const card = screen.getByRole('article', {
+      name: 'REGRESS Y = X — Oswego v1',
+    });
+    const fit = within(card).getByRole('table', { name: 'Model fit' });
+    const row = within(fit).getByRole('rowheader', { name: 'R²' }).closest('tr');
+    expect(row).not.toBeNull();
+    const estimateCell = within(row!).getAllByRole('cell')[0];
+    expect(estimateCell).toHaveTextContent('— (the values carry no variance)');
+    expect(estimateCell?.querySelector('span')).toBeNull();
   });
 });

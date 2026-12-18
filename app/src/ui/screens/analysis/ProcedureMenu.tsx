@@ -1,5 +1,5 @@
-// The procedure menu (spec §8.2): FREQ, TABLES and MEANS, each opening
-// its options dialog.
+// The procedure menu (spec §8.2, v1.2 spec §7): FREQ, TABLES,
+// MEANS, REGRESS and LOGISTIC, then the working-view cleaning commands.
 import {
   Button,
   Menu,
@@ -29,6 +29,8 @@ export function ProcedureMenu({
           <MenuItem id="freq">{t.analysis.freq}</MenuItem>
           <MenuItem id="tables">{t.analysis.tables}</MenuItem>
           <MenuItem id="means">{t.analysis.means}</MenuItem>
+          <MenuItem id="regress" isDisabled={cleaningDisabled}>{pt.commands.regress}</MenuItem>
+          <MenuItem id="logistic" isDisabled={cleaningDisabled}>{pt.commands.logistic}</MenuItem>
           <MenuItem id="select" isDisabled={cleaningDisabled}>{pt.commands.select}</MenuItem>
           <MenuItem id="sort" isDisabled={cleaningDisabled}>{pt.commands.sort}</MenuItem>
           <MenuItem id="define" isDisabled={cleaningDisabled}>{pt.commands.define}</MenuItem>

@@ -10724,3 +10724,45 @@ Additional fix-round files outside the Task 13 Files block added or changed, by 
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —
+
+### v1.2 Task 9 — regression dialogs/results interface and file accounting
+
+Decision: the app runs dialog-generated REGRESS/LOGISTIC text through the program-editor planner path
+rather than adding a second direct options API. This is the v1.1 dialog pattern named by the task: the
+canonical command is appended to the editor first, the same text is planned and executed on the current
+working-view session, and engine/planner failures stay in the dialog with the existing retry pattern.
+Regression explain and R export cross the lazy `epiora-model-wasm` boundary, not the size-gated core
+browser binding: Task 8's regression explain/export surface is part of `epiora-core`, while the browser
+core binding intentionally omits it; the already lazy model module is therefore the browser-facing owner of
+those two type-conversion exports. No numeric result is computed or reformatted in the worker.
+
+Files outside the Task 9 Files block added or changed, by full path:
+
+- `app/src/ui/routes/analysis.tsx` — owns the REGRESS/LOGISTIC dialog state and wires dialog submission to append-then-run through the program editor.
+- `app/src/ui/screens/analysis/ProcedureMenu.tsx` — the concrete procedure-menu/dialog registry entries for REGRESS and LOGISTIC.
+- `app/src/ui/screens/analysis/ResultCard.tsx` — replaces the temporary Task 6 regression placeholder with the coefficient/fit tables and enables rerun, explain and Export R.
+- `app/src/ui/screens/analysis/ResultCard.test.tsx` — updates the temporary placeholder expectations into regression table/action coverage.
+- `app/src/worker/export.ts` — routes stored regression runs through the model binding's `exportR` and shares the exact stored-view reconstruction with explain.
+- `app/src/worker/integration-sessions.browser.test.ts` — real-worker coverage for regression explain, R export and rerun on a newer dataset version.
+- `app/src/worker/lang-model.ts` — factors the regression snapshot runner so planner runs and direct reruns share one receipt/command persistence path.
+- `app/src/worker/regression-gates.test.ts` — replaces the temporary unavailable-action gate expectations now that the regression actions exist.
+- `crates/epiora-model-wasm/src/lib.rs` — type-conversion-only `explain` and `exportR` exports for stored regression runs.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+
+Fix round 1 (2026-12-18): regression model-fit tables render undefined estimates through the same
+visible-reason regression renderer as the coefficient and ANOVA tables; the generic `StatsTable` used by
+FREQ/TABLES/MEANS is unchanged. Regression coefficient-family explain panels keep concrete statistic paths
+for trace lookup but map them to their `<term>` wildcard registry ids for `/validation` links. The REGRESS
+dialog clears a weight when it becomes the dependent variable and rejects any remaining weight equal to the
+dependent.
+
+Additional fix-round files outside the Task 9 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+- `app/src/explain/ExplainPanel.tsx` — maps coefficient-family concrete regression paths to wildcard validation hashes.
+- `app/src/explain/ExplainPanel.test.tsx` — REGRESS/LOGISTIC wildcard-link and non-coefficient unchanged-link coverage.
+- `app/src/ui/screens/analysis/RegressionDialog.test.tsx` — weight/dependent coherence coverage.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
+
+Supersedes: —
