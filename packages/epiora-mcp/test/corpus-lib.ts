@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AjvImport from 'ajv';
@@ -96,7 +97,60 @@ function calcCases(): Array<{ id: string; inputs: any }> {
   return out;
 }
 
-interface ProcCase { fixture: string; row: any; name: 'freq'|'tables'|'means'; options: any; toolInput: any }
+interface ProcedureCase { kind: 'procedure'; fixture: string; row: any; name: 'freq'|'tables'|'means'; options: any; toolInput: any }
+interface ModelCase { kind: 'model'; fixture: string; row: any; name: 'regress'|'logistic'; spec: any; toolInput: any }
+type ProcCase = ProcedureCase | ModelCase;
+
+function inputTerm(text: string): any {
+  const factors = text.split('*').map((name) => ({ type: 'variable', name }));
+  return factors.length === 1 ? factors[0] : { type: 'interaction', terms: factors };
+}
+
+function engineTerm(text: string): any {
+  const factors = text.split('*').map((name) => ({ Var: name }));
+  return factors.length === 1 ? factors[0] : { Interaction: factors };
+}
+
+function engineSpec(spec: any): any {
+  return {
+    dependent: spec.dependent,
+    terms: spec.terms.map(engineTerm),
+    weight: spec.weight,
+    intercept: spec.intercept,
+    conf: spec.conf,
+  };
+}
+
+function csvCell(value: unknown, type?: string): string {
+  if (value === null) return '';
+  let text = String(value);
+  if (type === 'real' && typeof value === 'number' && Number.isInteger(value)) text = `${text}.0`;
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function datasetCsvText(doc: any): string {
+  const rows = doc.columns[0]?.values.length ?? 0;
+  const lines = [];
+  for (let row = 0; row < rows; row++) lines.push(doc.columns.map((column: any) => csvCell(column.values[row], column.type)).join(','));
+  return `${doc.columns.map((column: any) => csvCell(column.name)).join(',')}\n${lines.join('\n')}\n`;
+}
+
+function directModel(kind: 'regress' | 'logistic', d: DatasetEntry, spec: unknown): { out?: any; error?: any } {
+  const ctx = JSON.stringify({
+    ...CTX,
+    dataset: { id: d.datasetId, version: d.version },
+  });
+  try {
+    return { out: JSON.parse(eng.model[kind](d.sourceSnapshot, JSON.stringify(spec), ctx)) };
+  } catch (error) {
+    return { error };
+  }
+}
+
+export function modelFixtureFiles(): string[] {
+  return jsonFiles('fixtures/model').map((file) => path.relative(repo, file));
+}
+
 function procedureCases(): ProcCase[] {
   const out: ProcCase[] = [];
   const add = (file: string) => {
@@ -104,20 +158,31 @@ function procedureCases(): ProcCase[] {
     const i = row.inputs;
     if (row.procedure === 'freq') {
       const options = { variables: [i.variable], stratify_by: i.stratify_by ?? null, include_missing: i.include_missing ?? false, ci_method: 'clopper_pearson' };
-      out.push({ fixture: file, row, name: 'freq', options, toolInput: { ...options } });
+      out.push({ kind: 'procedure', fixture: file, row, name: 'freq', options, toolInput: { ...options } });
     } else if (row.procedure === 'means') {
       const options = { variable: i.variable, group_by: i.group_by ?? null, include_missing: i.include_missing ?? false };
-      out.push({ fixture: file, row, name: 'means', options, toolInput: { ...options } });
+      out.push({ kind: 'procedure', fixture: file, row, name: 'means', options, toolInput: { ...options } });
     } else if ((row.procedure === 'two_by_two' || row.procedure === 'stratified_two_by_two') && typeof i.dataset === 'string') {
       const stratify = typeof i.stratify_by === 'string' ? [i.stratify_by] : [];
       const options = {
         exposure: { name: i.exposure, levels: null }, outcome: { name: i.outcome, levels: null },
         stratify_by: stratify, include_missing: false,
       };
-      out.push({ fixture: file, row, name: 'tables', options, toolInput: { ...options } });
+      out.push({ kind: 'procedure', fixture: file, row, name: 'tables', options, toolInput: { ...options } });
     }
   };
   for (const file of [...jsonFiles('fixtures/freq'), ...jsonFiles('fixtures/means'), ...jsonFiles('fixtures/2x2'), ...jsonFiles('fixtures/stratified')]) add(file);
+  for (const file of jsonFiles('fixtures/model')) {
+    const row = JSON.parse(readFileSync(file, 'utf8'));
+    const toolInput: Record<string, unknown> = {
+      dependent: row.spec.dependent,
+      terms: row.spec.terms.map(inputTerm),
+      intercept: row.spec.intercept,
+      conf: row.spec.conf,
+    };
+    if (row.spec.kind === 'regress') toolInput.weight = row.spec.weight;
+    out.push({ kind: 'model', fixture: file, row, name: row.spec.kind, spec: engineSpec(row.spec), toolInput });
+  }
   return out;
 }
 
@@ -125,14 +190,35 @@ export function expectedCorpusCount(): number {
   return calcCases().length + procedureCases().length;
 }
 
-export async function runCorpus(client?: Client, sessions = new SessionStore()): Promise<number> {
+export interface CorpusRun {
+  total: number;
+  modelFiles: string[];
+}
+
+export async function runCorpus(client?: Client, sessions = new SessionStore()): Promise<CorpusRun> {
   const session = sessions.create();
   const entries = new Map<string, DatasetEntry>();
   const entry = (id: string) => {
     if (!entries.has(id)) entries.set(id, datasetEntry(id, sessions, session));
     return entries.get(id)!;
   };
-  const c = client ?? (await clientFor({ sessions, allowRows: true })).client;
+  const modelDir = mkdtempSync(path.join(tmpdir(), 'epiora-model-corpus-'));
+  const modelData = new Map<string, { name: string; path: string; contentHash: string }>();
+  const modelCsv = (datasetPath: string) => {
+    if (!modelData.has(datasetPath)) {
+      const doc = JSON.parse(readFileSync(fx(datasetPath), 'utf8'));
+      const h = eng.core.datasetFromColumns(doc.id, doc.version, doc.columns.map(columnInput));
+      const contentHash = eng.core.datasetHash(h);
+      h.free();
+      const name = `${path.basename(datasetPath, '.dataset.json')}.csv`;
+      const file = path.join(modelDir, name);
+      writeFileSync(file, datasetCsvText(doc));
+      modelData.set(datasetPath, { name, path: file, contentHash });
+    }
+    return modelData.get(datasetPath)!;
+  };
+  const c = client ?? (await clientFor({ sessions, allowRows: true, allow: [modelDir] })).client;
+  const visitedModel = new Set<string>();
   let cases = 0;
   try {
     const seenCalc = new Set<string>();
@@ -146,19 +232,50 @@ export async function runCorpus(client?: Client, sessions = new SessionStore()):
     }
     assert.equal(seenCalc.size, eng.core.calcRegistry().length, 'every calculator in the registry has a corpus case');
     for (const row of procedureCases()) {
-      const d = entry(row.row.inputs.dataset);
-      const h = eng.core.datasetFromSnapshot(d.datasetId, d.version, d.sourceSnapshot);
-      let direct: any;
-      try { direct = eng.core[row.name](h, row.options, CTX); } finally { h.free(); }
-      const env = await callTool(c, row.name, { session_id: session.sessionId, dataset_id: d.datasetId, ...row.toolInput });
-      validEnvelope(row.name, env);
-      assert.equal(canonicalJson(env.result), canonicalJson(direct.result), `${row.name} ${row.fixture}`);
+      if (row.kind === 'procedure') {
+        const d = entry(row.row.inputs.dataset);
+        const h = eng.core.datasetFromSnapshot(d.datasetId, d.version, d.sourceSnapshot);
+        let direct: any;
+        try { direct = eng.core[row.name](h, row.options, CTX); } finally { h.free(); }
+        const env = await callTool(c, row.name, { session_id: session.sessionId, dataset_id: d.datasetId, ...row.toolInput });
+        validEnvelope(row.name, env);
+        assert.equal(canonicalJson(env.result), canonicalJson(direct.result), `${row.name} ${row.fixture}`);
+      } else {
+        const data = modelCsv(row.row.data);
+        const opened = await callTool(c, 'open_file', { path: data.path });
+        validEnvelope('open_file', opened);
+        const summary = opened.result.datasets[0];
+        assert.equal(summary.content_hash, data.contentHash, `${row.fixture} CSV round trip`);
+        const d = sessions.dataset(opened.result.session_id, summary.dataset_id);
+        const direct = directModel(row.name, d, row.spec);
+        const args = { session_id: opened.result.session_id, dataset_id: summary.dataset_id, ...row.toolInput };
+        if (direct.error) {
+          const raw = await c.callTool({ name: row.name, arguments: args });
+          assert.equal(raw.isError, true, `${row.name} ${row.fixture}: client did not return the engine error`);
+          const text = String((raw.content as any[])[0]?.text);
+          assert.equal(text, `${(direct.error as any).code}: ${(direct.error as any).message}`, `${row.name} ${row.fixture}`);
+        } else {
+          const env = await callTool(c, row.name, args);
+          validEnvelope(row.name, env);
+          assert.equal(canonicalJson(env.result), canonicalJson(direct.out.result), `${row.name} ${row.fixture}`);
+          assert.equal(canonicalJson(env.notes), canonicalJson(direct.out.notes ?? []), `${row.name} ${row.fixture} notes`);
+          const reproduced = await callTool(c, 'reproduce', {
+            result: env.result,
+            receipt: env.receipt,
+            files: [{ name: data.name, path: data.path }],
+          });
+          validEnvelope('reproduce', reproduced);
+          assert.equal(reproduced.result.status, 'match', `${row.name} ${row.fixture} reproduce`);
+          assert.equal(reproduced.result.receipt_sha256, env.receipt.receipt_sha256, `${row.name} ${row.fixture} reproduce receipt`);
+        }
+        visitedModel.add(path.relative(repo, row.fixture));
+      }
       cases++;
     }
   } finally {
     if (!client) await c.close();
   }
-  return cases;
+  return { total: cases, modelFiles: [...visitedModel].sort() };
 }
 
 export function importCaseDirs(): string[] {

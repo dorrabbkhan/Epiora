@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { expectedCorpusCount, runCorpus } from './corpus-lib.ts';
 
-const count = await runCorpus();
-assert.ok(count >= expectedCorpusCount());
-console.log(`network corpus cases ${count}`);
+const corpus = await runCorpus();
+assert.equal(corpus.total, expectedCorpusCount());
+console.log(`network corpus cases ${corpus.total}`);

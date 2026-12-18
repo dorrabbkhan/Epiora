@@ -11,12 +11,14 @@ import type { Tool } from './define.ts';
 import { calculatorTools } from './tools/calculators.ts';
 import { datasetTools } from './tools/datasets.ts';
 import { analysisTools } from './tools/analysis.ts';
+import { regressTool } from './tools/regress.ts';
+import { logisticTool } from './tools/logistic.ts';
 import { commandsTool } from './tools/commands.ts';
 import { exportTools } from './tools/export.ts';
 import { reproduceTools } from './tools/reproduce.ts';
 
 export function allTools(): Tool[] {
-  return [...calculatorTools(),...datasetTools(),commandsTool(),...analysisTools(),...exportTools(),...reproduceTools()];
+  return [...calculatorTools(),...datasetTools(),commandsTool(),...analysisTools(),regressTool(),logisticTool(),...exportTools(),...reproduceTools()];
 }
 export function toolsFor(entry:'local'|'cli'|'hosted'): Tool[] {
   return allTools().filter((t)=>t.expose.includes(entry));

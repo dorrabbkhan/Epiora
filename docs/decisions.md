@@ -10669,6 +10669,58 @@ Additional fix-round files outside the Task 8 Files block added or changed, by f
 `crates/epiora-core/src/export/r_script.rs` was already recorded above as outside the original
 Files block; this round changed it again only to feature-gate the existing model branch.
 
+### v1.2 Task 13 — regression tools implementation and file accounting
+
+Decision: regression tools expose the owner-approved `regress` and `logistic` schemas unchanged. Their
+structured recursive terms are converted at the tool boundary into the engine's `ModelSpec` serde shape;
+typed level values use the regression engine's cell-label spelling (`TRUE`/`FALSE`, Ryu-style real labels and
+ISO date/time labels). The tool layer still computes no statistic: `epiora-model-wasm` returns the model
+result, notes and dataset-backed receipt, and the tool only upgrades that receipt to receipt v5 by attaching
+the session's source-file edges and resealing it through `receiptV5Sha256`.
+
+`run_commands` now executes typed planner `regress`/`logistic` actions instead of reporting the temporary
+Task 6 regression-tools placeholder, because no later task owns that integration and the v1.2 CLI goal
+includes Epi Info REGRESS/LOGISTIC programs. `reproduce` likewise re-runs those two procedures through the
+model binding; every other v5 procedure remains on the existing `runProcedure` path. The R-export call in the
+regression envelope treats only `export_not_available` as absence of an optional script. On this branch that
+means `r_script_present_for_model_results` is intentionally still failing until Task 8 lands the engine-side
+`r_model::script` support; the test is not skipped or weakened.
+
+`scripts/wasm-build.sh` needed no change: its `node-release` mode already accepts `epiora-model-wasm`, and
+the tools/bridge workflows already build Node and browser model packages in their six-crate loops from the
+Task 6 fix round. The desktop workflow builds only browser packages and does not run package tests, so no CI
+workflow that runs package tests is missing the model Node build.
+
+Files outside the Task 13 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this implementation and file-accounting entry.
+- `packages/epiora-cli/test/cli.test.ts` — keeps the unsupported-command CLI coverage on COXPH and adds end-to-end REGRESS/LOGISTIC program execution coverage.
+- `packages/epiora-tools/src/index.ts` — registers the two new tools in `allTools()`.
+- `packages/epiora-tools/src/tools/commands.ts` — executes planner regression actions with their nested envelopes.
+- `packages/epiora-tools/src/tools/reproduce.ts` — re-runs regression receipts through `epiora-model-wasm`.
+- `packages/epiora-tools/test/commands-regression.test.ts` — replaces the temporary unsupported-placeholder expectation with execution and engine-byte equality coverage.
+
+Fix round 1 (2026-12-17): spec §8.2 tool-layer equivalence now covers the complete 21-file
+`fixtures/model` corpus through both supported tool entry points. The MCP corpus imports hash-checked,
+type-faithful CSV renderings of the canonical dataset documents (real-valued integer cells keep a decimal
+point in the CSV spelling, so inference preserves the fixture types), calls `regress`/`logistic` through
+the in-memory SDK client, compares canonical result bytes with direct `epiora-model-wasm`, passes typed engine error code and
+message text through unchanged, and reproduces every successful v5 receipt. The CLI corpus uses
+`epiora run <program> --data <file> --format json` because spec §4.4 defines `run` as the CLI's
+REGRESS/LOGISTIC surface; the compared value is the single nested command envelope's `output.result`, with
+engine errors matched by code and message. Both corpus harnesses assert the imported CSV content hash equals
+the canonical fixture dataset hash. One REGRESS and one LOGISTIC receipt also round-trip through
+`epiora reproduce` with exit 0. No production implementation change was needed beyond the corpus harness and
+tests.
+
+Additional fix-round files outside the Task 13 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+- `packages/epiora-cli/test/regression-corpus.test.ts` — new CLI corpus byte-equivalence and one-REGRESS/one-LOGISTIC reproduce coverage.
+- `packages/epiora-mcp/test/corpus-lib.ts` — model cases in `procedureCases`/`runCorpus`, MCP byte equality, typed-error pass-through, per-case reproduce and exact visited-file accounting.
+- `packages/epiora-mcp/test/corpus.test.ts` — exact total corpus count and exact `fixtures/model` visited-file assertions.
+- `packages/epiora-mcp/test/network-corpus.ts` — adapts the no-network corpus driver to the exact-count `runCorpus` result.
+
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —

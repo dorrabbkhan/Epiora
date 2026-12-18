@@ -7,13 +7,15 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import {
   CTX, callTool, clientFor, eng, expectedCorpusCount, fx, importCaseDirs, legacyProjects,
-  runCorpus, runImportCorpus, runLegacyCorpus, validEnvelope,
+  modelFixtureFiles, runCorpus, runImportCorpus, runLegacyCorpus, validEnvelope,
 } from './corpus-lib.ts';
 import { SessionStore } from '@epiora-placeholder/tools';
 
 test('tool_result_equals_engine_bytes', async () => {
-  const count = await runCorpus();
-  assert.ok(count >= expectedCorpusCount(), `${count} < corpus size ${expectedCorpusCount()}`);
+  const corpus = await runCorpus();
+  assert.equal(corpus.total, expectedCorpusCount(), `corpus visits ${corpus.total} of ${expectedCorpusCount()} cases`);
+  assert.equal(corpus.modelFiles.length, modelFixtureFiles().length, 'every fixtures/model file was visited');
+  assert.deepEqual(corpus.modelFiles, modelFixtureFiles());
 });
 
 test('node_import_hash_equals_app_import_hash', async () => {
