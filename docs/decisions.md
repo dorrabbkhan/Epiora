@@ -10540,3 +10540,135 @@ Additional fix-round files outside the Task 6 Files block added or changed, by f
 No fixture, tolerance, budget or decision-rule bytes changed. `epiora-model-wasm` is reported but not gated; no dependency outside the existing `wasm-bindgen`/`js-sys`/`serde`/`serde_json` binding stack was added.
 
 Supersedes: —
+
+### v1.2 Task 8 — regression explain/R-export interface and file accounting
+
+Decision: `r_model::script` takes an explicit `ModelKind` before the shared `ModelSpec`
+(`script(kind: ModelKind, spec: &ModelSpec, data_csv_name: &str) -> String`) rather than using
+the plan's literal two-argument shape. `ModelSpec` does not record whether the receipt procedure
+was REGRESS or LOGISTIC, and neither the optional REGRESS weight nor any other spec field is a
+sound discriminator. The conductor-required ordinary entry point therefore stays decisive:
+`export/mod.rs::export_r` pattern-matches the receipt procedure, passes `ModelKind::Regress` or
+`ModelKind::Logistic`, and embeds the same `r_model::script` body that the direct helper returns.
+This is an implementation resolution of an impossible interface literal, not a change to the
+REGRESS/LOGISTIC numeric contract.
+
+The generated model scripts construct Epiora's owner-approved design columns explicitly as
+numeric columns, then fit those columns with `lm`/`glm`. They do not delegate dummy expansion to
+R factor contrasts: R's `0 + factor` form includes the reference level in a `NOINTERCEPT` model,
+while the owner-approved Epiora rule always drops the reference level. The R helpers implement
+the documented scalar spellings used in registry terms, including shortest-round-trip real
+spellings and zero-padded date/time spellings. To make those spellings visible to the export,
+`r_emit` now records logical Time and DateTime columns as `time`/`date_time` in the typed
+`DATASETS` metadata instead of collapsing them to numeric types. No fixture, tolerance class or
+decision rule changed.
+
+`events_per_variable_below_10` uses the recoded LOGISTIC outcome's event-1 count divided by the
+fitted non-intercept, non-pivot-dropped predictor columns. The intercept is excluded; separated
+columns remain in the denominator because they are part of the fitted design even though their
+coefficient-family leaves are undefined; pivot-dropped aliased columns are excluded because they
+consume no fitted degrees of freedom. The comparison is strictly below 10. This implements the
+plan's EPV rule where the plan did not specify the exact denominator.
+
+Regression explain templates live in `packages/epiora-explain/src/templates/regression.ts` and
+are merged by that package's `src/index.ts`. The plan named
+`app/src/explain/templates/regression.ts`, but the active template registry used by the app is
+the private `packages/epiora-explain` package; creating a parallel registry under `app/` would
+not be read. `crates/epiora-core/src/explain/model.rs` already existed as the Task 4 placeholder
+and was rewritten rather than created; `crates/epiora-core/src/explain/mod.rs` needed no edit
+because its Task 4 dispatch already routed model paths.
+
+Exact file accounting (`git diff --name-only main`):
+
+- `.github/workflows/r-export.yml`
+- `app/src/explain/coverage.test.ts`
+- `app/src/explain/notes.ts`
+- `crates/epiora-core/src/bin/export-corpus.rs`
+- `crates/epiora-core/src/explain/formulas.rs`
+- `crates/epiora-core/src/explain/model.rs`
+- `crates/epiora-core/src/export/corpus_export.rs`
+- `crates/epiora-core/src/export/mod.rs`
+- `crates/epiora-core/src/export/r_emit.rs`
+- `crates/epiora-core/src/export/r_model.rs`
+- `crates/epiora-core/src/export/r_script.rs`
+- `crates/epiora-core/src/notes/attach.rs`
+- `crates/epiora-core/src/notes/mod.rs`
+- `crates/epiora-core/src/notes/rules.rs`
+- `crates/epiora-core/src/procedures/logistic.rs`
+- `crates/epiora-core/src/procedures/regress.rs`
+- `crates/epiora-core/tests/export_model.rs`
+- `docs/decisions.md`
+- `packages/epiora-explain/src/index.ts`
+- `packages/epiora-explain/src/templates/regression.ts`
+
+Files outside the Task 8 Files block added or changed, by full path:
+
+- `app/src/explain/notes.ts` — user-facing text and trigger labels for the new EPV note.
+- `crates/epiora-core/src/bin/export-corpus.rs` — corpus emission of populated REGRESS/LOGISTIC cases for the workflow gate.
+- `crates/epiora-core/src/explain/formulas.rs` — registration of the nine new regression formula ids.
+- `crates/epiora-core/src/export/corpus_export.rs` — routes compact model fixtures through the production `export_r` path.
+- `crates/epiora-core/src/export/r_emit.rs` — logical Time/DateTime type metadata needed by owner-approved term spellings.
+- `crates/epiora-core/src/export/r_script.rs` — integrates REGRESS/LOGISTIC into the ordinary core export entry point.
+- `crates/epiora-core/src/procedures/logistic.rs` — uses the shared model-note builder and supplies recoded event counts.
+- `crates/epiora-core/src/procedures/regress.rs` — uses the shared model-note builder.
+- `docs/decisions.md` — this implementation and file-accounting entry.
+- `packages/epiora-explain/src/index.ts` — merges the regression templates into the real registry.
+- `packages/epiora-explain/src/templates/regression.ts` — substituted for the plan's non-registry `app/src/explain/templates/regression.ts` path.
+
+Fix round 1 (2026-12-17): the explain-template snapshot required by Task 11's contract test is
+`packages/epiora-mcp/test/explain-templates.snapshot.json`; the round added only the nine
+regression template renderings missing there and left every pre-existing entry byte-identical.
+The core regression explain and model R-export surface is now behind epiora-core's default
+`model-export-explain` feature. `epiora-wasm` disables core default features, so the size-gated
+browser release omits that surface; its `parity` feature enables it for corpus explain parity,
+and `scripts/wasm-build.sh node-release epiora-wasm` passes `--features model-export-explain` so
+the tool-layer Node build keeps the ordinary core `export_r` entry working for model receipts.
+This is the Task 13/#159 note required by the review: no export routing move was made, and the
+Node tool layer does not need a new routing exception. The unchanged browser budget is still
+409,600 gzip-9 bytes; the local release measurement after the gate was 385,019 bytes from
+`gzip -9 -c crates/epiora-wasm/pkg/epiora_wasm_bg.wasm | wc -c` (wasm-pack 0.15.0), with CI's
+pinned wasm-pack 0.15.1 measurement still the gate.
+
+The generated logistic script no longer contains an Epiora IRLS port or hand-computed Rao
+quadratic form. It uses R's `glm` fit, `deviance(fit)`, `anova(null_fit, fit, test = "LRT")`
+and `anova(null_fit, fit, test = "Rao")`, with separation/convergence gating from R warnings,
+exact fitted-probability boundary evidence and `fit$converged`. The null model is intercept-only
+when the fitted model has an intercept and the empty `epi_y ~ 0` model otherwise; its control is
+tightened (`epsilon = 1e-12`) so R's own Rao statistic agrees at the unchanged `iterative`
+tolerance. Local validation regenerated the corpus, ran all 18 populated model scripts with
+`Rscript scripts/r-export/run.R /tmp/epiora-r-export-independent/model`, and
+`node scripts/r-export/compare.mjs /tmp/epiora-r-export-independent/model` measured
+`compare: 10 failures`. Every other numeric model leaf compared within its existing class. The
+remaining leaves have no independent R oracle at the unchanged fixtures/tolerances:
+`logistic.iterations` (mismatched in `logistic_continuous`, `logistic_no_intercept`,
+`logistic_complete_separation` and `logistic_quasi_separation`; agreements elsewhere are
+incidental because Epiora's fixed IRLS iteration count is not an R `glm` output), plus
+`logistic.neg2ll`, `logistic.lr.stat` and `logistic.lr.p` in the two separation-stopped cases,
+whose fixture values come from Epiora's early boundary stop rather than R's continued fit.
+No leaf was dropped and no fixture, tolerance, budget or decision-rule bytes changed.
+
+Fix round 2 (2026-12-17): Owner decision 2026-12-17 (PR #160): option A — method-note `epiora_irls` reference for logistic iterations/neg2ll/lr.stat/lr.p only; all other statistics R-native.
+The generated logistic script now emits the `docs/methods/regression.md` `epiora_irls` function verbatim,
+labelled as Epiora's documented IRLS rule rather than an independent glm oracle, and uses it only for
+`logistic.iterations`, `logistic.neg2ll`, `logistic.lr.stat` and `logistic.lr.p` (with
+`lr.p = pchisq(lr.stat, lr.df, lower.tail = FALSE)`). Coefficients, standard errors, z/p values,
+odds ratios and Wald intervals still come from R's `glm` fit; the score test remains
+`anova(null_fit, fit, test = "Rao")`; separation/not-converged gating, `lr.df` and `n_used` remain
+R-side. The hand-computed Rao quadratic form was not reintroduced, and no fixture, tolerance, budget
+or decision-rule bytes changed.
+
+Additional fix-round files outside the Task 8 Files block added or changed, by full path:
+
+- `crates/epiora-core/Cargo.toml` — default `model-export-explain` feature definition.
+- `crates/epiora-wasm/Cargo.toml` — opt-out of core defaults for the browser binding and pass-through feature for parity/Node builds.
+- `scripts/wasm-build.sh` — enables the pass-through feature only for the tool-layer Node core build.
+- `packages/epiora-mcp/test/explain-templates.snapshot.json` — the missing regression template snapshot entries.
+- `crates/epiora-core/src/export/r_model_logistic.rs` — fix-round-2 module split holding the LOGISTIC script constants so the added method-note reference keeps every source/test file at or under the 400-line rule; the generated script text is unchanged by the split.
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+
+`crates/epiora-core/src/export/r_script.rs` was already recorded above as outside the original
+Files block; this round changed it again only to feature-gate the existing model branch.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
+
+Supersedes: —

@@ -38,4 +38,22 @@ describe('formula template coverage', () => {
     const orphans = Object.keys(TEMPLATES).filter((id) => !ids.has(id));
     expect(orphans).toEqual([]);
   });
+
+  it('regression_explain_paths_have_templates', () => {
+    const regressionIds = [
+      'method.regress_coefficient',
+      'method.regress_coefficient_se',
+      'method.regress_coefficient_test',
+      'method.regress_confidence_limit',
+      'method.regress_model_fit',
+      'method.logistic_coefficient',
+      'method.logistic_odds_ratio',
+      'method.logistic_coefficient_test',
+      'method.logistic_model_test',
+    ];
+    expect(engineFormulas()).toEqual(expect.arrayContaining(regressionIds));
+    for (const id of regressionIds) {
+      expect(TEMPLATES[id], id).toBeDefined();
+    }
+  });
 });

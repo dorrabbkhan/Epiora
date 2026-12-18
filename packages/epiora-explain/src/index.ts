@@ -15,6 +15,7 @@ import { PERSON_TIME } from './templates/personTime.ts';
 import { PERSON_TIME_ADJUSTED } from './templates/personTimeAdjusted.ts';
 import { POISSON } from './templates/poisson.ts';
 import { PROPORTIONS } from './templates/proportions.ts';
+import { REGRESSION } from './templates/regression.ts';
 import { SAMPLE_SIZE } from './templates/sampleSize.ts';
 import { SCREENING } from './templates/screening.ts';
 import { SHARED } from './templates/shared.ts';
@@ -60,6 +61,7 @@ export const TEMPLATES: Record<string, FormulaTemplate> = {
   ...ETIOLOGIC,
   ...SAMPLE_SIZE,
   ...METHODS,
+  ...REGRESSION,
 };
 
 /** The template for an engine formula id, or `undefined`. */

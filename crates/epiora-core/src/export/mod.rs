@@ -21,6 +21,10 @@ pub mod corpus_views;
 pub mod csv;
 mod r_calc;
 pub(crate) mod r_emit;
+#[cfg(feature = "model-export-explain")]
+pub mod r_model;
+#[cfg(feature = "model-export-explain")]
+mod r_model_logistic;
 mod r_proc;
 mod r_script;
 pub(crate) mod r_snippets;

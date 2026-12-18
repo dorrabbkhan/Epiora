@@ -5,24 +5,9 @@
 use super::{build_receipt, check_ctx, options_json, ProcOutput, RunContext};
 use crate::dataset::{Dataset, ValueType};
 use crate::model::{design, logistic, LogisticResult, ModelSpec};
-use crate::notes::Note;
-use crate::stats::{Estimate, UndefinedReason};
 use crate::EngineError;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
-
-const COEF_FAMILIES: &[&str] = &["coef", "or", "or_ci_lower", "or_ci_upper", "se", "z", "p"];
-
-fn coefficient_statistics(terms: &[String]) -> Vec<String> {
-    let mut statistics = Vec::new();
-    for term in terms {
-        for family in COEF_FAMILIES {
-            statistics.push(format!("logistic.{family}.{term}"));
-        }
-    }
-    statistics.sort();
-    statistics
-}
 
 fn check_outcome_type(ds: &Dataset, spec: &ModelSpec) -> Result<(), EngineError> {
     match ds.column(&spec.dependent)?.data.value_type() {
@@ -65,36 +50,8 @@ pub fn run(
         BTreeMap::new(),
         ctx,
     );
-    let mut notes = Vec::new();
-    if !result.dropped.is_empty() {
-        notes.push(Note {
-            code: "model_rank_deficient".to_string(),
-            statistics: coefficient_statistics(&result.dropped),
-            values: BTreeMap::new(),
-            suggests: None,
-        });
-    }
-    let separated: Vec<String> = result
-        .coef
-        .iter()
-        .filter(|(_, estimate)| {
-            matches!(
-                estimate,
-                Estimate::Undefined {
-                    reason: UndefinedReason::Separation
-                }
-            )
-        })
-        .map(|(term, _)| term.clone())
-        .collect();
-    if !separated.is_empty() {
-        notes.push(Note {
-            code: "model_separation".to_string(),
-            statistics: coefficient_statistics(&separated),
-            values: BTreeMap::new(),
-            suggests: None,
-        });
-    }
+    let events = design.y.iter().filter(|v| **v == 1.0).count();
+    let notes = crate::notes::logistic_model(&result, events, design.y.len() - events);
     Ok(ProcOutput {
         result,
         receipt,

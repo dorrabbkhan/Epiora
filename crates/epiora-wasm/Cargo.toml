@@ -12,11 +12,13 @@ crate-type = ["cdylib", "rlib"]
 # `parity` adds `runCorpusCase`, which the Node parity run (spec §5.2)
 # drives through `parity/run.mjs`. It pulls in epiora-core's corpus
 # loader and is compiled into `pkg-parity/` only, never the shipped
-# release binding.
-parity = ["epiora-core/corpus"]
+# release binding. Parity and the tool-layer Node build need the model
+# export/explain surface; the size-gated browser release leaves it out.
+parity = ["epiora-core/corpus", "model-export-explain"]
+model-export-explain = ["epiora-core/model-export-explain"]
 
 [dependencies]
-epiora-core = { path = "../epiora-core" }
+epiora-core = { path = "../epiora-core", default-features = false }
 # wasm-bindgen is pinned exactly: wasm-pack requires the wasm-bindgen
 # CLI to equal the crate version, and CI installs that CLI from a
 # SHA-256-verified release tarball. js-sys stays in lockstep with it.

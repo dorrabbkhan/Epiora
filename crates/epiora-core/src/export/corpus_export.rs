@@ -14,6 +14,7 @@ use super::r_emit::{
     PRELUDE,
 };
 use super::r_proc::{means_driver, tables_driver, var_spec};
+use super::r_script::export_r;
 use super::r_snippets::snippet_set;
 use crate::dataset::Dataset;
 use crate::EngineError;
@@ -245,6 +246,24 @@ pub fn case_export(
             .get(name)
             .ok_or_else(|| invalid(format!("{id}: unknown dataset {name:?}")))
     };
+
+    if procedure == "regress" || procedure == "logistic" {
+        let dsid = inputs["dataset"]
+            .as_str()
+            .ok_or_else(|| invalid(format!("{id}: model fixture needs inputs.dataset")))?;
+        let ds = ds_of(dsid)?;
+        let spec = inputs
+            .get("spec")
+            .ok_or_else(|| invalid(format!("{id}: model fixture needs inputs.spec")))?;
+        let export = export_r(ds, None, procedure, spec, &receipt)?;
+        let mut expected = BTreeMap::new();
+        flatten(&fixture["expected"], "", &mut expected);
+        return Ok(CaseExport {
+            script: export.script,
+            data_csv: export.data_csv,
+            expected,
+        });
+    }
 
     let (seeds, body, data_csv) = match procedure {
         "two_by_two" => match inputs.get("dataset").and_then(Value::as_str) {

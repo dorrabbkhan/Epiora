@@ -9,9 +9,11 @@
 use super::{rules, Note};
 use crate::calc::continuous::anova_summary;
 use crate::calc::counts::{adjusted, shared};
+use crate::model::{LinearResult, LogisticResult};
 use crate::procedures::MeansResult;
 use crate::stats::{
     bartlett_from_summary, rxc_parts, two_by_two_parts, Estimate, StratifiedStats, Table2x2,
+    UndefinedReason,
 };
 use serde_json::Value;
 
@@ -29,6 +31,86 @@ fn estimate(e: &Estimate) -> Option<f64> {
         Estimate::Value(v) => Some(*v),
         Estimate::Undefined { .. } => None,
     }
+}
+
+fn term_statistics(
+    prefix: &str,
+    families: &[&str],
+    terms: impl Iterator<Item = String>,
+) -> Vec<String> {
+    let terms: Vec<String> = terms.collect();
+    let mut statistics = Vec::new();
+    for family in families {
+        for term in &terms {
+            statistics.push(format!("{prefix}.{family}.{term}"));
+        }
+    }
+    statistics
+}
+
+/// REGRESS model notes: pivot-dropped aliased terms, applied to the
+/// six coefficient-family surfaces the procedure emits.
+pub(crate) fn regress_model(result: &LinearResult) -> Vec<Note> {
+    let statistics = term_statistics(
+        "regress",
+        &["coef", "se", "t", "p", "ci_lower", "ci_upper"],
+        result.dropped.iter().cloned(),
+    );
+    sorted(
+        rules::model_rank_deficient(statistics, result.dropped.len() as f64)
+            .into_iter()
+            .collect(),
+    )
+}
+
+/// LOGISTIC model notes: pivot-dropped aliased terms, separation, and
+/// the events-per-variable rule. EPV counts the recoded outcome's `1`
+/// events against the fitted non-intercept columns; aliased columns do
+/// not consume fitted degrees of freedom and are excluded.
+pub(crate) fn logistic_model(
+    result: &LogisticResult,
+    events: usize,
+    non_events: usize,
+) -> Vec<Note> {
+    let families = ["coef", "or", "or_ci_lower", "or_ci_upper", "se", "z", "p"];
+    let mut notes = Vec::new();
+    let dropped_statistics = term_statistics("logistic", &families, result.dropped.iter().cloned());
+    notes.extend(rules::model_rank_deficient(
+        dropped_statistics,
+        result.dropped.len() as f64,
+    ));
+    let separated_terms: Vec<String> = result
+        .coef
+        .iter()
+        .filter(|(_, estimate)| {
+            matches!(
+                estimate,
+                Estimate::Undefined {
+                    reason: UndefinedReason::Separation
+                }
+            )
+        })
+        .map(|(term, _)| term.clone())
+        .collect();
+    notes.extend(rules::model_separation(
+        term_statistics("logistic", &families, separated_terms.iter().cloned()),
+        !separated_terms.is_empty(),
+    ));
+    let predictor_terms: Vec<String> = result
+        .coef
+        .keys()
+        .filter(|term| {
+            term.as_str() != "(intercept)" && !result.dropped.iter().any(|dropped| dropped == *term)
+        })
+        .cloned()
+        .collect();
+    notes.extend(rules::events_per_variable(
+        events as f64,
+        non_events as f64,
+        predictor_terms.len() as f64,
+        term_statistics("logistic", &families, predictor_terms.iter().cloned()),
+    ));
+    sorted(notes)
 }
 
 /// `tables` 2×2 notes (spec §6.1): the pooled table's three

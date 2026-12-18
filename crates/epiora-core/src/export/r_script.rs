@@ -9,9 +9,13 @@
 use super::csv::{dataset_csv, missing_markers};
 use super::r_calc::calc_call;
 use super::r_emit::{header, needs_epitools, reader, ATTACH_EPITOOLS, PRELUDE};
+#[cfg(feature = "model-export-explain")]
+use super::r_model::{self, ModelKind};
 use super::r_proc::{freq_driver, means_driver, tables_driver, var_spec};
 use super::r_snippets::snippet_set;
 use crate::dataset::Dataset;
+#[cfg(feature = "model-export-explain")]
+use crate::model::ModelSpec;
 use crate::receipt::WorkingViewStamp;
 use crate::EngineError;
 use serde_json::Value;
@@ -233,6 +237,23 @@ pub fn export_r(
             options["group_by"].as_str(),
             options["include_missing"].as_bool().unwrap_or(false),
         )?,
+        #[cfg(feature = "model-export-explain")]
+        "regress" | "logistic" => {
+            let spec: ModelSpec = serde_json::from_value(options.clone())
+                .map_err(|e| invalid(format!("{procedure} options are not a ModelSpec: {e}")))?;
+            let kind = if procedure == "regress" {
+                ModelKind::Regress
+            } else {
+                ModelKind::Logistic
+            };
+            let vars = r_model::variables(&spec);
+            let cols: Vec<(&str, bool)> = vars.iter().map(|name| (name.as_str(), false)).collect();
+            let mut body = String::new();
+            super::r_emit::datasets_env(&mut body, "dataset", ds, &markers, &cols)?;
+            body.push_str("DS <- get(\"dataset\", envir = DATASETS)\n");
+            body.push_str(&r_model::script(kind, &spec, "data.csv"));
+            (Vec::new(), body)
+        }
         other => return Err(not_exportable(format!("procedure {other:?}"))),
     };
     let body = reader(ds.row_count()) + &body;

@@ -7,7 +7,9 @@
 mod attach;
 mod rules;
 
-pub(crate) use attach::{calc, means, tables_rxc, tables_two_by_two};
+pub(crate) use attach::{
+    calc, logistic_model, means, regress_model, tables_rxc, tables_two_by_two,
+};
 
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -36,6 +38,7 @@ pub struct Note {
 /// order within an output is by code, then the sorted statistics.
 pub const NOTE_CODES: &[&str] = &[
     "expected_count_below_5",
+    "events_per_variable_below_10",
     "heterogeneous_strata",
     "model_rank_deficient",
     "model_separation",
