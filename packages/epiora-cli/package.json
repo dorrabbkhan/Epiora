@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "type": "module",
   "bin": {
-    "epiora": "./src/main.ts"
+    "epiora": "./src/bin.ts"
   },
   "exports": {
     ".": "./src/main.ts"

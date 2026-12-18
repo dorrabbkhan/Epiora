@@ -130,17 +130,55 @@ transport.stderr?.on('data', (chunk) => {
   serverStderr += chunk.toString();
 });
 const client = new Client({ name: 'epiora-npx-smoke', version: '0' }, { capabilities: {} });
+const serverProcess = { state: 'not spawned', code: null, signal: null, error: null };
+const startTransport = transport.start.bind(transport);
+transport.start = () => {
+  const pending = startTransport();
+  const child = transport._process;
+  if (child) {
+    serverProcess.state = 'spawned';
+    child.once('error', (error) => {
+      serverProcess.error = error instanceof Error ? error.message : String(error);
+    });
+    child.once('exit', (code, signal) => {
+      serverProcess.state = 'exited';
+      serverProcess.code = code;
+      serverProcess.signal = signal;
+    });
+  }
+  return pending;
+};
+
+function mcpDiagnostics() {
+  return [
+    `MCP server process state: ${serverProcess.state}`,
+    `MCP server exit code: ${serverProcess.code ?? '<none>'}`,
+    `MCP server exit signal: ${serverProcess.signal ?? '<none>'}`,
+    `MCP server spawn error: ${serverProcess.error ?? '<none>'}`,
+    `MCP server stderr:\n${serverStderr || '<empty>'}`,
+  ].join('\n');
+}
+
+async function mcpStep(step, operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`MCP ${step} failed: ${message}\n${mcpDiagnostics()}`);
+  }
+}
+
 try {
-  await client.connect(transport);
-  const listed = await client.listTools();
+  await mcpStep('connect', () => client.connect(transport));
+  const listed = await mcpStep('listTools', () => client.listTools());
   assert.ok(listed.tools.some((tool) => tool.name === 'run_calculator'), 'run_calculator missing from npx MCP server');
 
-  const described = await client.callTool({ name: 'describe_calculator', arguments: { id: 'proportion' } });
+  const described = await mcpStep('describe_calculator', () => client.callTool({ name: 'describe_calculator', arguments: { id: 'proportion' } }));
   assert.notEqual(described.isError, true, `describe_calculator failed: ${JSON.stringify(described.content)}`);
   assert.equal(described.structuredContent.result.id, 'proportion');
 
   for (const file of ['oswego.csv', 'Sample.mdb']) {
-    const opened = await client.callTool({ name: 'open_file', arguments: { path: path.join(fixtureDir, file) } });
+    const opened = await mcpStep(`open_file ${file}`, () => client.callTool({ name: 'open_file', arguments: { path: path.join(fixtureDir, file) } }));
     assert.notEqual(opened.isError, true, `open_file ${file} failed: ${JSON.stringify(opened.content)}`);
     assert.ok(opened.structuredContent.result.datasets.length > 0, `open_file ${file} returned no dataset`);
   }
@@ -164,8 +202,24 @@ const cli = spawnSync(cliNpx.command, cliNpx.args, {
   encoding: 'utf8',
   timeout: 180_000,
 });
-assert.equal(cli.status, 0, `epiora calc failed\nstdout:\n${cli.stdout}\nstderr:\n${cli.stderr}`);
-const envelope = JSON.parse(cli.stdout);
+function calcDiagnostics(prefix) {
+  return [
+    prefix,
+    `epiora calc status: ${cli.status ?? '<none>'}`,
+    `epiora calc signal: ${cli.signal ?? '<none>'}`,
+    `epiora calc spawn error: ${cli.error ? cli.error.message : '<none>'}`,
+    `epiora calc stdout:\n${cli.stdout || '<empty>'}`,
+    `epiora calc stderr:\n${cli.stderr || '<empty>'}`,
+  ].join('\n');
+}
+
+assert.equal(cli.status, 0, calcDiagnostics('epiora calc failed'));
+let envelope;
+try {
+  envelope = JSON.parse(cli.stdout);
+} catch (error) {
+  throw new Error(calcDiagnostics('epiora calc stdout was not JSON'), { cause: error });
+}
 assert.ok(envelope.result, 'epiora calc envelope has no result');
 assert.ok(envelope.receipt, 'epiora calc envelope has no receipt');
 assert.equal(typeof envelope.explain, 'string');

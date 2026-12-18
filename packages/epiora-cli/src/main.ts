@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { AccessPolicy, engines, SessionStore, toolsFor } from '@epiora/tools';
 import type { ToolContext } from '@epiora/tools';
@@ -195,8 +193,4 @@ export async function main(argv = process.argv.slice(2), io: CliIO = consoleIO):
     else io.stderr(`${code}: ${errorMessage(e)}\n`);
     return exitCode(code);
   }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync.native(process.argv[1])).href) {
-  process.exitCode = await main();
 }

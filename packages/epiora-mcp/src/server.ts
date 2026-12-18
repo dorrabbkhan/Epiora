@@ -4,9 +4,6 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ListToolsRequestSchema, CallToolRequestSchema, RootsListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { AccessPolicy, SessionStore, allTools, engines } from '@epiora/tools';
 import type { ToolContext } from '@epiora/tools';
-import { realpathSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { parseArgs } from './args.ts';
 
 export function createServer(opts:{allow:string[];allowRows:boolean;sessions?:SessionStore}): Server {
   const server = new Server({name:'epiora-mcp',version:'1.2.0'},{capabilities:{tools:{}}});
@@ -37,4 +34,3 @@ export function createServer(opts:{allow:string[];allowRows:boolean;sessions?:Se
 export async function startServer(opts:{allow:string[];allowRows:boolean}): Promise<Server> {
   const s=createServer(opts); await s.connect(new StdioServerTransport()); return s;
 }
-if (process.argv[1] && import.meta.url===pathToFileURL(realpathSync.native(process.argv[1])).href) await startServer(parseArgs(process.argv.slice(2)));

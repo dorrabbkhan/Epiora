@@ -10824,3 +10824,30 @@ Files outside the Task 14 Files block added or changed, by full path:
 - `scripts/packages/pack.mjs` — reproducible compile/stage/pack implementation used by the smoke and publish jobs.
 
 No fixture, tolerance, budget or decision-rule bytes changed. No runtime dependency was added.
+
+Fix round 1 (2026-12-18): the Windows `npx_smoke` failure is addressed without any platform-specific path
+comparison. Both npm bins now name dedicated unconditional entry-point modules (`src/bin.ts`); the importable
+`server.ts` and `main.ts` modules no longer decide whether they are the process entry point. This removes the
+Windows failure mode where the spelling of `process.argv[1]` (`.cmd` shim path, short 8.3 path component,
+drive-letter case, separators or realpath spelling) need not be canonicalised at all. The CLI/MCP unit tests
+cover the package metadata, the unconditional bin sources and direct bin startup/error behaviour; because no
+Windows path-normalisation helper remains, there is no helper requiring a Windows-style argv unit test. The
+offline smoke now reports the captured MCP server stderr plus process state, exit code, signal and spawn error
+if connect or an MCP call throws, and reports status, signal, spawn error, stdout and stderr for `epiora calc`
+failures or non-JSON output. No smoke assertion, fixture input or network block was weakened.
+
+Additional fix-round files outside the Task 14 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+- `packages/epiora-cli/src/bin.ts` — new dedicated unconditional CLI bin entry point.
+- `packages/epiora-cli/src/main.ts` — removes the dual-use module entry-point guard; the exported CLI implementation is invoked by `src/bin.ts`.
+- `packages/epiora-cli/test/access.test.ts` — executes the dedicated CLI bin in subprocess coverage.
+- `packages/epiora-cli/test/cli.test.ts` — dedicated-bin metadata/startup coverage and subprocess execution through the bin.
+- `packages/epiora-cli/test/regression-corpus.test.ts` — executes the dedicated CLI bin in regression corpus coverage.
+- `packages/epiora-mcp/src/bin.ts` — new dedicated unconditional MCP bin entry point.
+- `packages/epiora-mcp/src/server.ts` — removes the dual-use module entry-point guard; the exported server implementation is invoked by `src/bin.ts`.
+- `packages/epiora-mcp/test/server.test.ts` — dedicated-bin metadata/startup coverage.
+- `packages/package-lock.json` — workspace bin metadata for the two dedicated entry points.
+- `scripts/packages/npx-smoke.mjs` — MCP and CLI failure diagnostics.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
