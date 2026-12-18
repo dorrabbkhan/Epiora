@@ -214,3 +214,71 @@ test.describe('populated bridge report', () => {
     });
   }
 });
+
+// v1.2 Task 9: the LOGISTIC dialog and its rendered result are states
+// rather than routes; cover both in the same engine × colour-scheme
+// matrix. The CSV reproduces the converging deterministic model fixture.
+function logisticAxeCsv(): string {
+  const rows = ['y01,x1,x2'];
+  for (let i = 1; i <= 80; i++) {
+    const x1 = (i - 41) / 20;
+    const x2 = (((i * 7) % 13) - 6) / 4 + (i % 5) / 20;
+    const group = (i - 1) % 3;
+    const effect = group === 1 ? 0.5 : group === 2 ? -0.3 : 0;
+    const noise = ((((i * 17) % 11) - 5) / 5) * 2.2;
+    const y = -0.1 + 0.9 * x1 + 0.4 * x2 + effect + noise > 0 ? 1 : 0;
+    rows.push(`${y},${x1},${x2}`);
+  }
+  return `${rows.join('\n')}\n`;
+}
+
+async function seedLogisticProject(page: Page): Promise<string> {
+  await page.goto('/');
+  return page.evaluate(async (csv) => {
+    const api = window.dataApi;
+    const project = await api.createProject('Regression axe');
+    const bytes = new TextEncoder().encode(csv);
+    const { sessionId, inspection } = await api.inspectFile(
+      'model.csv',
+      bytes.buffer as ArrayBuffer,
+    );
+    await api.commitImport(
+      sessionId,
+      { projectId: project.id, datasetName: 'model.csv' },
+      inspection.settings,
+      false,
+      () => {},
+    );
+    return project.id;
+  }, logisticAxeCsv());
+}
+
+async function pickRegressionOption(page: Page, label: RegExp, option: string): Promise<void> {
+  await page.getByRole('button', { name: label }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`regression dialog and result in ${colorScheme} have no axe violations`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ colorScheme });
+    const projectId = await seedLogisticProject(page);
+    await page.goto(`/p/${projectId}/analysis`);
+    await page.getByRole('button', { name: 'Run procedure' }).click();
+    await page.getByRole('menuitem', { name: 'LOGISTIC', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'LOGISTIC', exact: true });
+    await expect(dialog).toBeVisible();
+    await expectNoA11yViolations(page, `LOGISTIC dialog (${colorScheme})`);
+
+    await pickRegressionOption(page, /Dependent variable/, 'y01');
+    const x1 = dialog.getByRole('checkbox', { name: 'x1', exact: true });
+    await dialog.locator('label').filter({ hasText: /^x1$/ }).click();
+    await expect(x1).toBeChecked();
+    await dialog.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'LOGISTIC y01 = x1 — model.csv v1' }),
+    ).toBeVisible();
+    await expectNoA11yViolations(page, `LOGISTIC result (${colorScheme})`);
+  });
+}
