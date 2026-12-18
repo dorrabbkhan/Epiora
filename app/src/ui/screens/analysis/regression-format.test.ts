@@ -1,9 +1,13 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { LinearResult } from '@engine-types/LinearResult';
 import type { LogisticResult } from '@engine-types/LogisticResult';
+import { RegressionResult } from './RegressionResult';
 import {
   estimateText,
   linearCoefficientRows,
+  linearFitRows,
   logisticCoefficientRows,
   regressionCommandText,
   termDisplayLabel,
@@ -110,5 +114,35 @@ describe('regression result formatting', () => {
     expect(estimateText({ undefined: 'aliased' })).toBe(
       '— (the model term is aliased)',
     );
+  });
+
+  it('undefined_regress_fit_rows_format_visible_reason_cells', () => {
+    const result: LinearResult = {
+      coef: { x: 0 },
+      se: { x: 0 },
+      t: { x: 0 },
+      p: { x: 1 },
+      ci_lower: { x: 0 },
+      ci_upper: { x: 0 },
+      r_squared: { undefined: 'zero_variance' },
+      anova: {
+        regression: { df: 0, ss: 0, ms: { undefined: 'zero_variance' } },
+        residual: { df: 1, ss: 0, ms: 0 },
+        total: { df: 1, ss: 0, ms: 0 },
+      },
+      f: { undefined: 'zero_variance' },
+      f_p: { undefined: 'zero_variance' },
+    };
+
+    const rSquared = linearFitRows(result)[0]?.estimate;
+    expect(rSquared).toEqual({ undefined: 'zero_variance' });
+    const html = renderToStaticMarkup(
+      createElement(RegressionResult, { procedure: 'regress', result }),
+    );
+    const fitHtml = html.slice(
+      html.indexOf('<caption>Model fit</caption>'),
+      html.indexOf('<caption>ANOVA</caption>'),
+    );
+    expect(fitHtml).toContain('— (the values carry no variance)');
   });
 });

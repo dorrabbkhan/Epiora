@@ -10749,6 +10749,20 @@ Files outside the Task 9 Files block added or changed, by full path:
 - `crates/epiora-model-wasm/src/lib.rs` — type-conversion-only `explain` and `exportR` exports for stored regression runs.
 - `docs/decisions.md` — this implementation and file-accounting entry.
 
+Fix round 1 (2026-12-18): regression model-fit tables render undefined estimates through the same
+visible-reason regression renderer as the coefficient and ANOVA tables; the generic `StatsTable` used by
+FREQ/TABLES/MEANS is unchanged. Regression coefficient-family explain panels keep concrete statistic paths
+for trace lookup but map them to their `<term>` wildcard registry ids for `/validation` links. The REGRESS
+dialog clears a weight when it becomes the dependent variable and rejects any remaining weight equal to the
+dependent.
+
+Additional fix-round files outside the Task 9 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this fix-round implementation and file-accounting entry.
+- `app/src/explain/ExplainPanel.tsx` — maps coefficient-family concrete regression paths to wildcard validation hashes.
+- `app/src/explain/ExplainPanel.test.tsx` — REGRESS/LOGISTIC wildcard-link and non-coefficient unchanged-link coverage.
+- `app/src/ui/screens/analysis/RegressionDialog.test.tsx` — weight/dependent coherence coverage.
+
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —

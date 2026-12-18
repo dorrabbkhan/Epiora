@@ -22,7 +22,7 @@ import {
   type RegressionAnovaRow,
   type RegressionCoefficientRow,
 } from './regression-format';
-import { StatsTable, type ExplainHandler, type StatRow } from './stats-table';
+import { type ExplainHandler, type StatRow } from './stats-table';
 
 function ExplainButton({
   row,
@@ -122,6 +122,51 @@ function CoefficientTable({
   );
 }
 
+function RegressionFitTable({
+  caption,
+  rows,
+  onExplain,
+}: {
+  caption: string;
+  rows: StatRow[];
+  onExplain: ExplainHandler | undefined;
+}) {
+  const explainable = onExplain !== undefined;
+  return (
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t.analysis.statisticCol}</th>
+          <th scope="col">{t.analysis.estimateCol}</th>
+          <th scope="col">{t.analysis.ciCol}</th>
+          <th scope="col">{t.analysis.pValueCol}</th>
+          {explainable && <th scope="col">{et.explain}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr key={index} id={anchorOf(row)}>
+            <th scope="row">{row.label}</th>
+            <td>{row.estimate === undefined ? '' : estimateText(row.estimate)}</td>
+            <td>
+              {row.ci === undefined
+                ? ''
+                : intervalText(row.ci.lower, row.ci.upper)}
+            </td>
+            <td>{row.p === undefined ? '' : estimateText(row.p, 'p')}</td>
+            {explainable && (
+              <td>
+                <ExplainButton row={row} onExplain={onExplain} />
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function LinearAnovaTable({
   rows,
   onExplain,
@@ -177,7 +222,7 @@ export function RegressionResult({
       <NotesList notes={notes} linkFor={statLink} />
       {procedure === 'regress' ? (
         <>
-          <StatsTable
+          <RegressionFitTable
             caption={t.analysis.modelFitCaption}
             rows={linearFitRows(result as LinearResult)}
             onExplain={onExplain}
@@ -188,7 +233,7 @@ export function RegressionResult({
           />
         </>
       ) : (
-        <StatsTable
+        <RegressionFitTable
           caption={t.analysis.modelFitCaption}
           rows={logisticFitRows(result as LogisticResult)}
           onExplain={onExplain}

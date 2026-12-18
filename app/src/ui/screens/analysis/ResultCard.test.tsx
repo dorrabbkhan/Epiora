@@ -1,13 +1,15 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { LinearResult } from '@engine-types/LinearResult';
 import type { LogisticResult } from '@engine-types/LogisticResult';
 import type { ModelSpec } from '@engine-types/ModelSpec';
 import type { Receipt } from '@engine-types/Receipt';
 import type { RunRecord } from '../../../worker/api';
 import { ResultCard } from './ResultCard';
+
+afterEach(cleanup);
 
 const spec: ModelSpec = {
   dependent: 'Y',
@@ -110,5 +112,30 @@ describe('ResultCard regression results', () => {
       expect(within(card).getByRole('button', { name: 'Export to R' })).toBeEnabled();
       expect(within(card).getByRole('button', { name: 'Delete result' })).toBeEnabled();
     }
+  });
+
+  it('undefined_regress_fit_reason_is_visible_text', () => {
+    const zeroVariance: LinearResult = {
+      ...linear,
+      r_squared: { undefined: 'zero_variance' },
+      f: { undefined: 'zero_variance' },
+      f_p: { undefined: 'zero_variance' },
+    };
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <ResultCard run={modelRun('regress', zeroVariance)} datasetName="Oswego" />
+      </QueryClientProvider>,
+    );
+
+    const card = screen.getByRole('article', {
+      name: 'REGRESS Y = X — Oswego v1',
+    });
+    const fit = within(card).getByRole('table', { name: 'Model fit' });
+    const row = within(fit).getByRole('rowheader', { name: 'R²' }).closest('tr');
+    expect(row).not.toBeNull();
+    const estimateCell = within(row!).getAllByRole('cell')[0];
+    expect(estimateCell).toHaveTextContent('— (the values carry no variance)');
+    expect(estimateCell?.querySelector('span')).toBeNull();
   });
 });

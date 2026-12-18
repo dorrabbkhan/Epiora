@@ -104,7 +104,11 @@ export function RegressionDialog({
   const validDependent =
     dependent !== null && cols.some((c) => c.name === dependent) ? dependent : null;
   const validWeight =
-    weight !== NONE && !cols.some((c) => c.name === weight) ? NONE : weight;
+    weight !== NONE &&
+    cols.some((c) => c.name === weight) &&
+    weight !== validDependent
+      ? weight
+      : NONE;
   const factorItems = items.filter((c) => c.id !== validDependent);
 
   useEffect(() => {
@@ -139,6 +143,7 @@ export function RegressionDialog({
     setInteractions((current) => current.filter(([a, b]) => a !== name && b !== name));
     setFirstFactor((current) => (current === name ? null : current));
     setSecondFactor((current) => (current === name ? null : current));
+    setWeight((current) => (current === name ? NONE : current));
   };
 
   const togglePredictor = (name: string, selected: boolean) => {
