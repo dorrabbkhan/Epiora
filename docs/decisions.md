@@ -10892,3 +10892,38 @@ Additional fix-round files outside the Task 9 Files block added or changed, by f
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —
+
+### v1.2 Task 18 — measurements
+
+Decision: `logistic_large` measures the app's real first-use LOGISTIC path rather than a direct worker-only
+options call. Task 9 deliberately kept dialog-generated REGRESS/LOGISTIC on the program-editor planner path
+and added no second direct options API, so the perf scenario opens the imported dataset's analysis session
+and runs `LOGISTIC outcome = exposure age measure1 (grp)` through `runProgram`. The measured `ms` is the
+sum of the cold session open (snapshot load plus lang-wasm replay) and the program run (lazy model-wasm
+load, IRLS fit and run insert); `open_ms` and `model_ms` are recorded separately. CSV import is fixture
+setup and is outside `ms`. The cohort is imported into its own project so an unfiltered run's other
+datasets are not preloaded as linked snapshots; filtered and unfiltered invocations measure the same
+working view.
+
+The synthetic cohort is generated inside `app/perf/scenarios/logistic.ts` with seeded xorshift32, seed
+20261205, never `Math.random`. Its proposed size is 250,000 rows — one quarter of the established
+1,000,000-row perf dataset — because LOGISTIC pays several full design-matrix passes per IRLS iteration
+and a 10-sample browser dispatch must stay bounded. The size is a proposal for the owner's Task 18 gate
+decision, not a gate. Existing thresholds and budgets are unchanged. The proposal rule required by the
+task is the v1.1 Task 18 margin rule: measured p90 × 1.25 for the scenario threshold, rounded up, and
+measured `gzip -9` module size × 1.10 for the `epiora-model-wasm` and `epiora-bridge-wasm` budgets,
+rounded up.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+
+- `.github/workflows/app.yml`
+- `app/perf/perf.spec.ts`
+- `app/perf/scenarios/logistic.ts`
+- `docs/decisions.md`
+- `docs/perf/v1.2-measurement.md`
+
+Files outside the Task 18 Files block added or changed: none.
+
+No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
+
+Supersedes: —

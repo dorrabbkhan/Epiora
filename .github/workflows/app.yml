@@ -548,7 +548,10 @@ jobs:
   # dataset); Task 19 gates it at the owner's 3,173 ms. v1.1 Task 18
   # added `legacy_import_large` (synthetic Epi Info 7 Access project,
   # 22,176 rows/table); its threshold is 5,343 ms (owner re-pick
-  # 2026-12-02, PR #134; Task 19's 3,255 ms superseded). The dispatch
+  # 2026-12-02, PR #134; Task 19's 3,255 ms superseded). v1.2 Task 18
+  # adds report-only `logistic_large` (synthetic 250,000-row cohort)
+  # and reports the model/bridge module sizes for the owner's budget
+  # pick. The dispatch
   # `scenarios` input (owner instruction 2026-11-19) restricts the
   # measured set — fixture dependencies still run — and `cpu4` gates
   # the D7 pass; push to
@@ -635,6 +638,20 @@ jobs:
           scripts/wasm-build.sh release epiora-lang-wasm
           scripts/wasm-build.sh release epiora-bridge-wasm
           scripts/wasm-build.sh release epiora-model-wasm
+
+      # v1.2 Task 18 measurement evidence: the exact wasm-size.sh
+      # surface whose report-only model/bridge rows the owner turns
+      # into budgets in Task 19.
+      - name: Report lazy module sizes
+        run: |
+          mkdir -p target/perf
+          scripts/wasm-size.sh report | tee target/perf/wasm-sizes.txt
+          {
+            echo '### Lazy module sizes (gzip -9, bytes; reported, not gated)'
+            echo '```text'
+            cat target/perf/wasm-sizes.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Generated in CI, never committed — the 1,000,000-row file is
       # ~80 MB. The 10,000-row file feeds the grid-scroll scenario.
@@ -735,6 +752,7 @@ jobs:
             target/perf/results.jsonl
             target/perf/summary.md
             target/perf/gates.md
+            target/perf/wasm-sizes.txt
           if-no-files-found: warn
 
   # Validation report (v0.3 Task 18, spec §10.5; v1.0/v1.1 Task 21,
