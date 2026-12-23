@@ -193,8 +193,31 @@ test('keyboard path test', async ({ page }) => {
   ).toBeVisible();
   await expectNoA11yViolations(page, 'workspace with result card');
 
+  // v1.2 Task 9: run one LOGISTIC through the same keyboard-only path.
+  await tabTo(page, procedure, 'Run procedure button for LOGISTIC');
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const logistic = page.getByRole('dialog', { name: 'LOGISTIC', exact: true });
+  await expect(logistic).toBeVisible();
+  const dependent = page.getByRole('button', { name: /Dependent variable/ });
+  await tabTo(page, dependent, 'dependent variable select');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('i');
+  await page.keyboard.press('Enter');
+  const age = logistic.getByRole('checkbox', { name: 'AGE', exact: true });
+  await tabTo(page, age, 'AGE predictor checkbox');
+  await page.keyboard.press(' ');
+  const logisticRun = logistic.getByRole('button', { name: 'Run', exact: true });
+  await tabTo(page, logisticRun, 'LOGISTIC Run button');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'LOGISTIC ILL = AGE — oswego.csv v1' }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page, 'LOGISTIC result (keyboard path)');
+
   // Expand the receipt.
-  const receipt = page.getByRole('button', { name: 'Receipt' });
+  const receipt = page.getByRole('button', { name: 'Receipt' }).first();
   await tabTo(page, receipt, 'Receipt disclosure');
   await page.keyboard.press('Enter');
   await expect(

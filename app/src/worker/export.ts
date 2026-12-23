@@ -12,7 +12,7 @@ import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { Receipt } from '@engine-types/Receipt';
 import type { WorkingViewStamp } from '@engine-types/WorkingViewStamp';
 import type { TablesOptions } from '@engine-types/TablesOptions';
-import { engine } from './engines';
+import { engine, model } from './engines';
 import { rpc, RpcError } from './errors';
 import { replayRecipe } from './lang';
 import { loadEntry } from './snapshots';
@@ -64,7 +64,7 @@ interface ViewForExport {
  *  snapshot; a receipt-v4 run replays the receipt's canonical recipe
  *  over its source and refuses to export when the replay no longer
  *  reproduces either stamped hash. */
-async function viewForRun(
+export async function viewForRun(
   store: Store,
   run: runs.Run,
   receipt: Receipt,
@@ -108,14 +108,20 @@ export async function exportRun(store: Store, runId: string): Promise<RExportZip
   if (run === null || run.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
   }
-  if (run.procedure === 'regress' || run.procedure === 'logistic') {
-    throw rpc(
-      'regression_action_unavailable',
-      'regression runs cannot be exported to R until regression export support arrives',
-    );
-  }
   const receipt = JSON.parse(run.receipt) as Receipt;
   const view = await viewForRun(store, run, receipt);
+  if (run.procedure === 'regress' || run.procedure === 'logistic') {
+    const wasm = (await model()).exportR(
+      view.bytes,
+      run.datasetId,
+      run.datasetVersion,
+      JSON.stringify(view.stamp),
+      run.procedure,
+      run.options,
+      run.receiptHash,
+    ) as WasmExport;
+    return zipRExport(run.procedure, run.receiptHash, wasm, receipt);
+  }
   const eng = await engine();
   const options = JSON.parse(run.options) as
     | FreqOptions

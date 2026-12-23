@@ -28,18 +28,18 @@ function storeWithRun(procedure: 'regress' | 'logistic'): Store {
   return store;
 }
 
-describe('regression run action gates', () => {
-  it('rerun_export_and_explain_are_typed_unavailable_for_regress_and_logistic', async () => {
+describe('regression run actions', () => {
+  it('rerun_export_and_explain_reach_their_procedure_paths_for_regress_and_logistic', async () => {
     for (const procedure of ['regress', 'logistic'] as const) {
       const store = storeWithRun(procedure);
       await expect(rerun(store, 'r1', 2)).rejects.toMatchObject({
-        detail: 'regression_action_unavailable',
+        detail: 'not_found',
       });
       await expect(exportRun(store, 'r1')).rejects.toMatchObject({
-        detail: 'regression_action_unavailable',
+        detail: 'not_found',
       });
-      await expect(explainRun(store, 'r1', 'coef.X')).rejects.toMatchObject({
-        detail: 'regression_action_unavailable',
+      await expect(explainRun(store, 'r1', `${procedure}.coef.X`)).rejects.toMatchObject({
+        detail: 'not_found',
       });
     }
   });

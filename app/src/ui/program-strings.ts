@@ -11,6 +11,8 @@ export const pt = {
     merge: 'MERGE',
     relate: 'RELATE',
     delete: 'DELETE',
+    regress: 'REGRESS',
+    logistic: 'LOGISTIC',
   },
   session: {
     openFailed:
@@ -83,6 +85,22 @@ export const pt = {
       'On a plain table without RecStatus, DELETE cannot be undone in this session and UNDELETE restores nothing.',
     recodeNote:
       'Ranges include both ends. ELSE catches only values no rule matched; missing values stay missing, ELSE or not.',
+  },
+  regression: {
+    dependent: 'Dependent variable',
+    predictors: 'Predictors',
+    treatAsCategorical: (name: string) => `Treat ${name} as categorical`,
+    interactions: 'Interactions',
+    firstFactor: 'First factor',
+    secondFactor: 'Second factor',
+    addInteraction: 'Add interaction',
+    removeInteraction: (text: string) => `Remove interaction ${text}`,
+    weightVariable: 'Weight variable',
+    noWeight: 'None',
+    noIntercept: 'No intercept',
+    confidenceLevel: 'Confidence level',
+    confidenceHelp: 'Enter 95 or 0.95 for 95% confidence.',
+    commandPreview: 'Command',
   },
   data: {
     linkedDatasets: 'Linked datasets',

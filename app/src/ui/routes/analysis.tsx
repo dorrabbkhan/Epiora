@@ -29,6 +29,7 @@ import { AssignDialog } from '../screens/analysis/AssignDialog';
 import { RecodeDialog } from '../screens/analysis/RecodeDialog';
 import { MergeDialog } from '../screens/analysis/MergeDialog';
 import { RelateDialog } from '../screens/analysis/RelateDialog';
+import { RegressionDialog } from '../screens/analysis/RegressionDialog';
 import { DeleteDialog } from '../screens/analysis/DeleteDialog';
 import { WorkingViewBar } from '../screens/analysis/WorkingViewBar';
 import type { ProcedureSource } from '../screens/analysis/procedure-source';
@@ -42,6 +43,8 @@ type DialogKind =
   | 'freq'
   | 'tables'
   | 'means'
+  | 'regress'
+  | 'logistic'
   | 'select'
   | 'sort'
   | 'define'
@@ -172,6 +175,11 @@ export function AnalysisScreen({ project }: { project: string }) {
     } finally {
       setSessionBusy(false);
     }
+  };
+
+  const runRegressionCommand = async (command: string) => {
+    appendProgram(command);
+    await runProgramText(command);
   };
 
   const writeWorkingView = async () => {
@@ -330,6 +338,20 @@ export function AnalysisScreen({ project }: { project: string }) {
             onOpenChange={(open) => !open && setDialog(null)}
             source={procedureSource}
             run={makeRun('means')}
+          />
+          <RegressionDialog
+            open={dialog === 'regress'}
+            onOpenChange={(open) => !open && setDialog(null)}
+            procedure="regress"
+            source={procedureSource}
+            run={runRegressionCommand}
+          />
+          <RegressionDialog
+            open={dialog === 'logistic'}
+            onOpenChange={(open) => !open && setDialog(null)}
+            procedure="logistic"
+            source={procedureSource}
+            run={runRegressionCommand}
           />
           <SelectDialog open={dialog === 'select'} onOpenChange={(open) => !open && setDialog(null)} {...cleaningProps} />
           <SortDialog open={dialog === 'sort'} onOpenChange={(open) => !open && setDialog(null)} {...cleaningProps} />
