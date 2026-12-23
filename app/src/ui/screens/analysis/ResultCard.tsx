@@ -7,6 +7,8 @@ import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { FreqResult } from '@engine-types/FreqResult';
+import type { LinearResult } from '@engine-types/LinearResult';
+import type { LogisticResult } from '@engine-types/LogisticResult';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { MeansResult } from '@engine-types/MeansResult';
 import type { ModelSpec } from '@engine-types/ModelSpec';
@@ -26,6 +28,7 @@ import {
   renderTables,
   type StatRow,
 } from './render-result';
+import { RegressionResult } from './RegressionResult';
 import { ReceiptPanel } from './ReceiptPanel';
 import styles from './analysis.module.css';
 
@@ -132,7 +135,7 @@ export function ResultCard({
           {t.analysis.newerVersion}
           <Button
             onPress={() => rerun.mutate(run.newerVersion ?? 0)}
-            isDisabled={rerun.isPending || isRegression}
+            isDisabled={rerun.isPending}
           >
             {t.analysis.rerunOn(run.newerVersion)}
           </Button>
@@ -140,7 +143,12 @@ export function ResultCard({
       )}
       <div className={styles.result} data-wide-result-scroller>
         {isRegression ? (
-          <p>{t.analysis.regressionPlaceholder}</p>
+          <RegressionResult
+            procedure={run.procedure as 'regress' | 'logistic'}
+            result={run.result as LinearResult | LogisticResult}
+            notes={run.notes}
+            onExplain={setExplaining}
+          />
         ) : run.procedure === 'freq' ? (
           renderFreq(run.result as FreqResult, setExplaining)
         ) : run.procedure === 'means' ? (
@@ -164,7 +172,7 @@ export function ResultCard({
       <div className={styles.actions}>
         <Button
           onPress={() => exportR.mutate()}
-          isDisabled={exportR.isPending || isRegression}
+          isDisabled={exportR.isPending}
         >
           {t.analysis.exportR}
         </Button>

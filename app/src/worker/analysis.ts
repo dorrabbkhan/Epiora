@@ -2,7 +2,8 @@
 // loads the dataset snapshot through the verified loader (the LRU of 2
 // handles lives in snapshots.ts), calls `freq`/`tables`/`means` with a
 // `RunContext` stamped by the worker's clock and naming the project —
-// receipt v2 — and persists result + receipt + the Epi Info command to
+// receipt v2 — or routes `regress`/`logistic` through the lazily loaded
+// model binding (v1.2 Task 9) — and persists result + receipt + command to
 // `runs`. `newerVersion` is the dataset's current version when it
 // exceeds the run's. A pre-v2 row's NULL `command` is generated on load
 // by `epiInfoCommand` and never written back (v1.0 Task 15).
@@ -14,20 +15,23 @@ import type { FreqOptions } from '@engine-types/FreqOptions';
 import type { FreqResult } from '@engine-types/FreqResult';
 import type { MeansOptions } from '@engine-types/MeansOptions';
 import type { MeansResult } from '@engine-types/MeansResult';
+import type { ModelSpec } from '@engine-types/ModelSpec';
 import type { ProcOutput } from '@engine-types/ProcOutput';
 import type { Receipt } from '@engine-types/Receipt';
 import type { TablesOptions } from '@engine-types/TablesOptions';
 import type { TablesResult } from '@engine-types/TablesResult';
 import type { RunRecord } from './api';
-import { engine, type Engine } from './engines';
+import { engine, model, type Engine } from './engines';
 import { rpc } from './errors';
-import { loadHandle } from './snapshots';
+import { viewForRun } from './export';
+import { regressionCommand, runModelOnSnapshot } from './lang-model';
+import { loadEntry, loadHandle } from './snapshots';
 import * as datasets from '../store/repo/datasets';
 import * as projects from '../store/repo/projects';
 import * as runs from '../store/repo/runs';
 import type { Store } from '../store/types';
 
-function isRegressionProcedure(procedure: string): boolean {
+function isRegressionProcedure(procedure: string): procedure is 'regress' | 'logistic' {
   return procedure === 'regress' || procedure === 'logistic';
 }
 
@@ -36,21 +40,22 @@ function toRunRecord(
   currentVersion: number,
   eng: Engine,
 ): RunRecord {
+  const options = JSON.parse(run.options) as RunRecord['options'];
   return {
     id: run.id,
     projectId: run.projectId,
     datasetId: run.datasetId,
     version: run.datasetVersion,
     procedure: run.procedure as RunRecord['procedure'],
-    options: JSON.parse(run.options) as RunRecord['options'],
+    options,
     result: JSON.parse(run.result) as RunRecord['result'],
     receipt: JSON.parse(run.receipt) as Receipt,
     receiptSha256: run.receiptHash,
     command:
       run.command ??
       (isRegressionProcedure(run.procedure)
-        ? ''
-        : eng.epiInfoCommand(run.procedure, JSON.parse(run.options))),
+        ? regressionCommand(run.procedure, options as ModelSpec)
+        : eng.epiInfoCommand(run.procedure, options)),
     // Pre-v3 rows carry NULL — the notes side channel did not exist
     // when they ran, so their cards show none.
     notes: run.notes === null ? [] : (JSON.parse(run.notes) as Note[]),
@@ -64,8 +69,8 @@ async function run(
   projectId: string,
   datasetId: string,
   version: number,
-  procedure: 'freq' | 'tables' | 'means',
-  options: FreqOptions | TablesOptions | MeansOptions,
+  procedure: 'freq' | 'tables' | 'means' | 'regress' | 'logistic',
+  options: FreqOptions | TablesOptions | MeansOptions | ModelSpec,
 ): Promise<RunRecord> {
   const project = (await projects.list(store)).find((p) => p.id === projectId);
   if (project === undefined) {
@@ -74,6 +79,23 @@ async function run(
   const dataset = await datasets.get(store, datasetId);
   if (dataset === null) {
     throw rpc('not_found', `dataset ${datasetId} does not exist`);
+  }
+  if (isRegressionProcedure(procedure)) {
+    const entry = await loadEntry(store, datasetId, version);
+    const record = await runModelOnSnapshot(store, {
+      projectId,
+      datasetId,
+      datasetVersion: version,
+      snapshot: entry.bytes,
+      workingView: null,
+      procedure,
+      spec: options as ModelSpec,
+      mayDiffer: false,
+    });
+    return {
+      ...record,
+      newerVersion: dataset.currentVersion > version ? dataset.currentVersion : null,
+    };
   }
   const handle: DatasetHandle = await loadHandle(store, datasetId, version);
   const eng = await engine();
@@ -149,19 +171,13 @@ export async function rerun(store: Store, runId: string, version: number): Promi
   if (old === null || old.deletedAt !== null) {
     throw rpc('not_found', `run ${runId} does not exist`);
   }
-  if (isRegressionProcedure(old.procedure)) {
-    throw rpc(
-      'regression_action_unavailable',
-      'regression runs cannot be rerun until the regression results UI arrives',
-    );
-  }
   return run(
     store,
     old.projectId,
     old.datasetId,
     version,
-    old.procedure as 'freq' | 'tables' | 'means',
-    JSON.parse(old.options) as FreqOptions | TablesOptions | MeansOptions,
+    old.procedure as RunRecord['procedure'],
+    JSON.parse(old.options) as FreqOptions | TablesOptions | MeansOptions | ModelSpec,
   );
 }
 
@@ -179,10 +195,18 @@ export async function explainRun(
     throw rpc('not_found', `run ${runId} does not exist`);
   }
   if (isRegressionProcedure(run.procedure)) {
-    throw rpc(
-      'regression_action_unavailable',
-      'regression runs cannot be explained until regression explain support arrives',
+    const receipt = JSON.parse(run.receipt) as Receipt;
+    const view = await viewForRun(store, run, receipt);
+    const modelWasm = await model();
+    const text = modelWasm.explain(
+      view.bytes,
+      run.datasetId,
+      run.datasetVersion,
+      run.procedure,
+      run.options,
+      statistic,
     );
+    return JSON.parse(text) as Explanation;
   }
   const handle: DatasetHandle = await loadHandle(
     store,

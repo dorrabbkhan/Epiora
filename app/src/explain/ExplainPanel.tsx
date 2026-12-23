@@ -52,6 +52,35 @@ function formattedValues(step: ExplainStep): Record<string, string> {
   return v;
 }
 
+const COEFFICIENT_VALIDATION_PREFIXES = [
+  'regress.coef',
+  'regress.se',
+  'regress.t',
+  'regress.p',
+  'regress.ci_lower',
+  'regress.ci_upper',
+  'logistic.coef',
+  'logistic.or',
+  'logistic.or_ci_lower',
+  'logistic.or_ci_upper',
+  'logistic.se',
+  'logistic.z',
+  'logistic.p',
+];
+
+function validationHash(statistic: string): string {
+  const registryPath = statistic.replace(/\[\d+\]/g, '[]');
+  for (const prefix of COEFFICIENT_VALIDATION_PREFIXES) {
+    if (
+      registryPath.startsWith(`${prefix}.`) &&
+      registryPath.length > prefix.length + 1
+    ) {
+      return `${prefix}.<term>`;
+    }
+  }
+  return registryPath;
+}
+
 function EstimateCell({ value }: { value: Estimate }) {
   if (typeof value === 'number') return <>{formatNumber(value)}</>;
   return <>{'—'}</>;
@@ -223,10 +252,11 @@ export function ExplainPanel({
               {/* v1.0 Task 24, spec §7.4: the selected statistic's
                   `/validation#<id>` anchor. `path` is concrete
                   (`freq.categories[0].percent`); the registry id it
-                  anchors to uses `[]` for array positions. */}
+                  anchors to uses `[]` for array positions and `<term>`
+                  for regression coefficient-family terms. */}
               <Link
                 to="/validation"
-                hash={selected.replace(/\[\d+\]/g, '[]')}
+                hash={validationHash(selected)}
               >
                 {t.validation.explainLink}
               </Link>
