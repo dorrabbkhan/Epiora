@@ -10914,6 +10914,25 @@ task is the v1.1 Task 18 margin rule: measured p90 × 1.25 for the scenario thre
 measured `gzip -9` module size × 1.10 for the `epiora-model-wasm` and `epiora-bridge-wasm` budgets,
 rounded up.
 
+Measurement of record: one filtered 10-sample dispatch,
+<https://github.com/dorrabbkhan/Epiora/actions/runs/51357268654>, perf job
+<https://github.com/dorrabbkhan/Epiora/actions/runs/51357268654/job/158667983955>, runner
+`GitHub Actions 1000017427` (`ubuntu-latest`). All 10 `logistic_large` samples succeeded. The artifact's
+`summary.md` reports `ms` median **2,305.7 ms** and p90 **2,345.4 ms**; run-order `ms` values rounded to
+0.1 ms were 2345.4, 2313.1, 2280.7, 2301.1, 2281.3, 2295.3, 2326.1, 2436.0, 2297.5 and 2310.3. The
+CPU-heavy wasm-package build step took 69 s on this job, 2 s slower than the slowest current same-shape
+main-push reference (67 s; links and step timings in `docs/perf/v1.2-measurement.md`), so the measurement is
+treated as slow-runner-class evidence.
+
+`gzip -9` sizes measured in the same run by `scripts/wasm-size.sh report` and uploaded as
+`perf-results/wasm-sizes.txt`: `epiora-model-wasm` **326,948 bytes** and `epiora-bridge-wasm`
+**302,279 bytes**.
+
+Owner-gate proposals (not active): `logistic_large` threshold **2,932 ms** (`2345.4 × 1.25 = 2931.75`,
+rounded up); `epiora-model-wasm` budget **359,643 bytes** (`326,948 × 1.10 = 359,642.8`, rounded up);
+`epiora-bridge-wasm` budget **332,507 bytes** (`302,279 × 1.10 = 332,506.9`, rounded up). The owner picks
+the exact threshold and budgets here before Task 19 activates them.
+
 Exact file accounting (`git diff --name-only main` plus files created by this task):
 
 - `.github/workflows/app.yml`
