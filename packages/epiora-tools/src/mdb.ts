@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 // Thin typed wrapper over the epiora-mdb wasm module
 // (app/public/mdb/mdb.js + mdb.wasm, built by
 // crates/epiora-mdb/build-wasm.sh from the same C sources as the
@@ -90,7 +93,9 @@ export async function openMdb(
   codePage?: string,
   moduleUrl?: string,
 ): Promise<MdbHandle> {
-  const fallback = new URL('../../../app/public/mdb/mdb.js', import.meta.url).href;
+  const packaged = new URL('../resources/mdb/mdb.js', import.meta.url);
+  const repository = new URL('../../../app/public/mdb/mdb.js', import.meta.url);
+  const fallback = (existsSync(fileURLToPath(packaged)) ? packaged : repository).href;
   const base = new URL(moduleUrl ?? fallback, (globalThis as { location?: { href: string } }).location?.href ?? import.meta.url);
   const init = (await import(/* @vite-ignore */ base.href)).default as (
     opts?: object,

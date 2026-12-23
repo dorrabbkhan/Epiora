@@ -1,11 +1,14 @@
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
-function load<T = Record<string, unknown>>(rel: string): T {
-  return require(`${root}${rel}`) as T;
+function load<T = Record<string, unknown>>(crate: string, moduleFile: string): T {
+  const packaged = fileURLToPath(new URL(`../wasm/${crate}/${moduleFile}`, import.meta.url));
+  if (existsSync(packaged)) return require(packaged) as T;
+  return require(`${root}crates/${crate}/pkg-node/${moduleFile}`) as T;
 }
 
 export interface Engines {
@@ -20,12 +23,12 @@ export interface Engines {
 let cached: Engines | undefined;
 export function engines(): Engines {
   cached ??= {
-    core: load('crates/epiora-wasm/pkg-node/epiora_wasm.js'),
-    importer: load('crates/epiora-import-wasm/pkg-node/epiora_import_wasm.js'),
-    legacy: load('crates/epiora-legacy-wasm/pkg-node/epiora_legacy_wasm.js'),
-    lang: load('crates/epiora-lang-wasm/pkg-node/epiora_lang_wasm.js'),
-    bridge: load('crates/epiora-bridge-wasm/pkg-node/epiora_bridge_wasm.js'),
-    model: load('crates/epiora-model-wasm/pkg-node/epiora_model_wasm.js'),
+    core: load('epiora-wasm', 'epiora_wasm.js'),
+    importer: load('epiora-import-wasm', 'epiora_import_wasm.js'),
+    legacy: load('epiora-legacy-wasm', 'epiora_legacy_wasm.js'),
+    lang: load('epiora-lang-wasm', 'epiora_lang_wasm.js'),
+    bridge: load('epiora-bridge-wasm', 'epiora_bridge_wasm.js'),
+    model: load('epiora-model-wasm', 'epiora_model_wasm.js'),
   };
   return cached;
 }

@@ -5,10 +5,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { canonicalJson, engines } from '@epiora-placeholder/tools';
+import { canonicalJson, engines } from '@epiora/tools';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const cli = path.join(repo, 'packages/epiora-cli/src/main.ts');
+const cli = path.join(repo, 'packages/epiora-cli/src/bin.ts');
 const fx = (...parts: string[]) => path.join(repo, ...parts);
 const eng = engines();
 const CTX = { timestamp: '2026-10-30T12:00:00Z', project: null, working_view: null };

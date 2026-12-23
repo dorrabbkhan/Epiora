@@ -1,4 +1,4 @@
-import type { Tool, ToolContext } from '@epiora-placeholder/tools';
+import type { Tool, ToolContext } from '@epiora/tools';
 
 function named(tools: Tool[], name: string): Tool {
   const tool = tools.find((t) => t.name === name);

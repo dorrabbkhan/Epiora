@@ -4,13 +4,32 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { createServer } from '../src/server.ts';
-import { copyFileSync, mkdtempSync, symlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { callTool, fx, validEnvelope } from './corpus-lib.ts';
+import { callTool, fx, repo, validEnvelope } from './corpus-lib.ts';
 
 function url(p: string): string { return fileURLToPath(new URL(p, import.meta.url)); }
+
+test('npm_bin_is_dedicated_unconditional_entrypoint', () => {
+  const pkg = JSON.parse(readFileSync(path.join(repo, 'packages/epiora-mcp/package.json'), 'utf8'));
+  assert.equal(pkg.bin?.['epiora-mcp'], './src/bin.ts');
+  const bin = readFileSync(path.join(repo, 'packages/epiora-mcp/src/bin.ts'), 'utf8');
+  assert.match(bin, /await startServer\(parseArgs\(process\.argv\.slice\(2\)\)\)/);
+  assert.doesNotMatch(bin, /process\.argv\[1\]|import\.meta\.url/);
+});
+
+test('bin_rejects_unknown_argument', () => {
+  const out = spawnSync(process.execPath, [path.join(repo, 'packages/epiora-mcp/src/bin.ts'), '--bogus'], {
+    cwd: repo,
+    encoding: 'utf8',
+    timeout: 180_000,
+  });
+  assert.notEqual(out.status, 0, `stdout:\n${out.stdout}\nstderr:\n${out.stderr}`);
+  assert.match(out.stderr, /unknown argument --bogus/);
+});
 
 async function clientFor(opts: { allow?: string[]; allowRows?: boolean; roots?: string[] } = {}) {
   const server = createServer({ allow: opts.allow ?? [], allowRows: opts.allowRows ?? false });

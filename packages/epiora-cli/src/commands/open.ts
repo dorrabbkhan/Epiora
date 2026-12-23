@@ -1,5 +1,5 @@
-import { allowPrjCompanion } from '@epiora-placeholder/tools';
-import type { Tool, ToolContext } from '@epiora-placeholder/tools';
+import { allowPrjCompanion } from '@epiora/tools';
+import type { Tool, ToolContext } from '@epiora/tools';
 
 export async function openCommand(args: { path: string }, ctx: ToolContext, tools: Tool[]): Promise<unknown> {
   const tool = tools.find((t) => t.name === 'open_file');

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AccessPolicy, canonicalJson, engines, SessionStore, toolsFor } from '@epiora-placeholder/tools';
+import { AccessPolicy, canonicalJson, engines, SessionStore, toolsFor } from '@epiora/tools';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const cli = path.join(repo, 'packages/epiora-cli/src/main.ts');
+const cli = path.join(repo, 'packages/epiora-cli/src/bin.ts');
 const fx = (...parts: string[]) => path.join(repo, ...parts);
 const proportionInputs = [
   ['numerator', '30'],
@@ -19,6 +19,24 @@ const proportionInputs = [
   ['compare_with', '35'],
 ] as const;
 const calcArgs = ['calc', 'proportion', ...proportionInputs.flatMap(([k, v]) => ['--in', `${k}=${v}`])];
+
+test('npm_bin_is_dedicated_unconditional_entrypoint', () => {
+  const pkg = JSON.parse(readFileSync(path.join(repo, 'packages/epiora-cli/package.json'), 'utf8'));
+  assert.equal(pkg.bin?.epiora, './src/bin.ts');
+  const bin = readFileSync(path.join(repo, 'packages/epiora-cli/src/bin.ts'), 'utf8');
+  assert.match(bin, /process\.exitCode\s*=\s*await main\(\)/);
+  assert.doesNotMatch(bin, /process\.argv\[1\]|import\.meta\.url/);
+});
+
+test('bin_without_args_prints_usage', () => {
+  const out = spawnSync(process.execPath, [path.join(repo, 'packages/epiora-cli/src/bin.ts')], {
+    cwd: repo,
+    encoding: 'utf8',
+    timeout: 180_000,
+  });
+  assert.equal(out.status, 2, `stdout:\n${out.stdout}\nstderr:\n${out.stderr}`);
+  assert.match(out.stderr, /usage: epiora/);
+});
 
 function runCli(args: string[]) {
   return spawnSync(process.execPath, [cli, ...args], {

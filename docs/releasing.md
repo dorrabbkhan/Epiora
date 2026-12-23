@@ -37,6 +37,11 @@ Do this once, before the first release.
   published release performs is refused.
 - [ ] **Netlify secrets exist.** Settings → Secrets and variables →
   Actions must contain `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID`.
+- [ ] **npm publishing is ready.** The owner controls the `@epiora` npm
+  scope, and Settings → Secrets and variables → Actions must contain
+  `NPM_TOKEN`: an npm access token with publish permission for
+  `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`. Never commit the
+  token or print it in a log.
 - [ ] **Netlify token is valid.** The token must not be expired — a dead
   token fails the deploy step *after* the release is already public.
   Mint a fresh token before release day if in doubt.
@@ -204,6 +209,12 @@ gh release edit v1.1.0 --draft=false   # publish
 Publishing `v1.1.0` fires `app.yml` on `release: [published]`; the `app`
 job re-runs the full gate on the tagged tree, rebuilds without
 `VITE_TEST_HOOKS`, asserts the canary, then `netlify deploy --prod`.
+After that job is green, the `npm-publish` job builds the Node wasm
+packages, packs `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`, runs
+the offline `npx` smoke, and publishes the three tarballs with
+`--provenance` using the `NPM_TOKEN` secret. A manual
+`workflow_dispatch` run of `app.yml` exercises the same pack, smoke and
+publish commands with `npm publish --dry-run` and publishes nothing.
 (The `perf` and desktop-bundle jobs do NOT run on release — desktop
 bundles already shipped as the artifacts you attached.)
 
@@ -213,6 +224,11 @@ bundles already shipped as the artifacts you attached.)
   published but **production is not deployed until this run is green**.
   A perf-style flake does not apply here — there is no perf job on
   release; a red gate is real.
+- [ ] Confirm the `npm-publish` job is green. If it failed before any
+  package uploaded, rerun the failed job. If a partial publish is
+  possible, check `npm view @epiora/tools@$(node -p 'require("./packages/epiora-tools/package.json").version') version`
+  and the `mcp`/`cli` equivalents before deciding whether the remaining
+  versions need a patch release; never reuse a version npm already has.
 
 ## Phase 5 — verify production
 
@@ -241,6 +257,9 @@ bundles already shipped as the artifacts you attached.)
   pre-release. **Never delete the tag to "retry"** — deletion needs the
   ruleset bypass, and `deployed` history/trust is preserved by keeping
   it.
+- **npm packages:** npm versions are immutable for practical purposes.
+  Do not unpublish or reuse `1.2.0`; deprecate a bad version or fix
+  forward as the next patch release.
 
 ## Values for v1.1.0
 

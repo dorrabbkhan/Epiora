@@ -5,11 +5,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AccessPolicy, engines, SessionStore, toolsFor } from '@epiora-placeholder/tools';
+import { AccessPolicy, engines, SessionStore, toolsFor } from '@epiora/tools';
 import { cliContext } from '../src/main.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const cli = path.join(repo, 'packages/epiora-cli/src/main.ts');
+const cli = path.join(repo, 'packages/epiora-cli/src/bin.ts');
 const fx = (...parts: string[]) => path.join(repo, ...parts);
 
 function runCli(args: string[]) {
