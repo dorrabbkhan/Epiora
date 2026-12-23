@@ -1,7 +1,26 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dir = fileURLToPath(new URL('../schemas/', import.meta.url));
+// The schemas ship next to this file in the source tree and in the
+// published package. In the hosted function bundle this file is
+// inlined into the single-file entry under `netlify/functions/` (or
+// `app/netlify/functions/`), so the same files are found through the
+// zip root instead; `process.cwd()` is the zip root there. The first
+// candidate that holds the schemas wins.
+export function schemaDir(): string {
+  const candidates = [
+    fileURLToPath(new URL('../schemas/', import.meta.url)),
+    fileURLToPath(new URL('../../../packages/epiora-tools/schemas/', import.meta.url)),
+    fileURLToPath(new URL('../../packages/epiora-tools/schemas/', import.meta.url)),
+    join(process.cwd(), 'packages/epiora-tools/schemas'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(join(candidate, 'list_calculators.json'))) return candidate.endsWith('/') ? candidate : `${candidate}/`;
+  }
+  return candidates[0]!;
+}
+const dir = schemaDir();
 const cache = new Map<string, Record<string, unknown>>();
 export function schema(name: string): Record<string, unknown> {
   let s = cache.get(name);

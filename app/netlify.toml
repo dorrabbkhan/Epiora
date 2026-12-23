@@ -4,6 +4,22 @@
 [build]
   publish = "app/dist"
 
+# v1.2 Task 20: the hosted calculator MCP is a Netlify Function under
+# netlify/functions/. Its bundle needs files that live outside the
+# function tree: the Node build of the core engine wasm, the tool
+# schemas and the calculator inventory document. They are copied into
+# the function zip verbatim; the bundled code resolves them through
+# the zip root (see packages/epiora-tools/src/hosted.ts).
+[functions]
+  directory = "netlify/functions"
+  included_files = [
+    "../crates/epiora-wasm/pkg-node/**",
+    "../packages/epiora-tools/schemas/**",
+    "../docs/v1.0-calculators.md",
+  ]
+
+# The function route (/mcp) is registered by the function's own
+# in-source config; function routes take precedence over this catch-all.
 [[redirects]]
   from = "/*"
   to = "/index.html"

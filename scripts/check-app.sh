@@ -41,6 +41,9 @@ step "wasm packages (epiora-wasm, epiora-import-wasm, epiora-legacy-wasm, epiora
 # formula guard (app/src/explain/guard.test.ts) drives the corpus
 # through the Node wasm build — build pkg-parity before Vitest too.
 "$root/scripts/wasm-build.sh" parity epiora-wasm
+# v1.2 Task 20: the hosted MCP function and its tests load the
+# production Node release build (pkg-node), not the parity build.
+"$root/scripts/wasm-build.sh" node-release epiora-wasm
 
 step "store-stdio binary (native conformance)"
 # Task 14: the native backend's TypeScript conformance suite runs
@@ -68,6 +71,9 @@ git diff --exit-code -- src/design/tokens.css
 
 step "Vitest (unit)"
 npx vitest run --project unit
+
+step "Vitest (Netlify functions)"
+npx vitest run --project functions
 
 step "node --test scripts (budget gate tests)"
 # Plain node:test files under app/scripts (v0.3 Task 17: budget.mjs).

@@ -10892,3 +10892,96 @@ Additional fix-round files outside the Task 9 Files block added or changed, by f
 No fixture, tolerance, budget or decision-rule bytes changed. No dependency was added.
 
 Supersedes: —
+### v1.2 Task 20 — hosted calculator MCP and listing pack file accounting
+
+Decision: the hosted endpoint serves exactly the four calculator tools through one stateless Netlify
+function (`app/netlify/functions/mcp.mts`) with per-instance isolation, Netlify's own per-client rate
+limiting (100 requests per 60 seconds per client IP and domain, overflow rewritten to `/mcp/limited`), and
+best-effort daily outcome counting in Netlify Blobs keyed by UTC date, countable tool name and outcome.
+Counting can never see an input value, never affects a tool response, and a counting failure is swallowed
+rather than surfaced.
+
+Measurement evidence: a fresh draft deploy `https://6b2c501fa9060a56e371a171--epiora-dev.netlify.app` was
+created on 2026-12-23 with `netlify deploy --dir dist --json --no-build` from a copy outside the worktree
+(the copy is needed only for the local Netlify-CLI worktree quirk recorded below). The MCP SDK client probe
+`node /tmp/mcp-client-probe.mjs https://6b2c501fa9060a56e371a171--epiora-dev.netlify.app/mcp
+/home/dorrabb/Epiora/.worktrees/v1.2-task20` measured initialize/connect 1396.7 ms, tools/list 700.4 ms,
+the first `run_calculator` 1343.6 ms and `list_calculators` 557.7 ms; the hosted `run_calculator` result
+was byte-identical to the local tool result and the endpoint listed 24 calculators. These are reported
+cold-start measurements, not gates. The previous session's rate-limit probe against draft
+`https://6b2bef402ba011c06700735c--epiora-dev.netlify.app` admitted 107 rapid requests before returning 429
+(100/60 s plus the observed enforcement lag), every 429 body exactly `{"error":"rate_limited"}`; its counts
+were verified in the blob store as `unknown.rate_limited = 23`, meaning the overflow rewrites reached the
+function but did not carry a usable tool name in the rewritten bodies. That 100+-request probe was not
+rerun; the local pipeline behaviour is pinned by `rate_limited_outcome_counted` in
+`app/netlify/functions/mcp.test.ts`.
+
+Blob-store accounting: the function uses `getStore({ name: 'mcp-counts' })`, so `mcp-counts` is a
+**site-wide** Netlify Blobs store, not a deploy-scoped store. It is the same store production will use, and
+it therefore now holds the draft probes' count entries. After the fresh SDK probe and one supplemental
+`describe_calculator` smoke call the UTC-date key `2026-12-23` read `{"run_calculator":{"ok":2},"list_calculators":{"ok":2},"freq":{"invalid_input":1},"unknown":{"rate_limited":23},"describe_calculator":{"ok":1}}`:
+the previous draft probe's entries plus one `run_calculator.ok`, one `list_calculators.ok` and one
+`describe_calculator.ok` from the fresh verification. No input values are present. Nothing was deleted.
+
+Interface deviation: the plan says the endpoint consumes `toolsFor('hosted')`. That helper lives in
+the package index, whose import chain carries the dataset tools and `@sqlite.org/sqlite-wasm`; shipping
+them in a public stateless endpoint would grow the bundle, slow the cold start and widen the attack
+surface for no benefit. The function instead filters `calculatorTools()` by the same `expose` marker —
+the exact predicate `toolsFor` applies — and the equivalence is pinned transitively: the package
+contract test pins `toolsFor('hosted')` to the four calculator names and the endpoint test pins the
+served list to the same four. The hosted surface is identical; the bundle carries no dataset-side
+module.
+
+Config-location deviation: the task's Files block names `app/netlify.toml` for the `/mcp` path and
+rate-limit config. Netlify v2 functions take both exclusively from the function's own in-source
+`export const config` (`path` plus `rateLimit` with `action: 'rewrite'` and `to`); `netlify.toml`
+carries only the functions directory and `included_files`. Same feature, same semantics,
+different file — recorded here because the block names the file, not the feature.
+
+Files outside the Task 20 Files block added or changed, by full path:
+
+- `docs/decisions.md` — this implementation and file-accounting entry.
+- `.github/workflows/app.yml` — the release deploy workflow named in the Files block by role rather than
+  path: it moves the colocated function test aside before every deploy.
+- `app/package.json` / `app/package-lock.json` — the task's new packages, exact versions:
+  `@modelcontextprotocol/sdk` 1.32.2 (MIT) and `@netlify/blobs` 11.1.13 (MIT) as runtime dependencies;
+  `@netlify/functions` 7.0.0 (MIT) as a dev dependency for the function config types.
+- `app/src/ui/routes/routes.module.css` — token-only styles for the Use-with-AI privacy headings,
+  lists and client set-up snippets.
+- `app/src/ui/use-with-ai-strings.ts` — the Use-with-AI copy and navigation label. `app/src/ui/strings.ts`
+  is in the Files block but is not modified in the final diff: it is exactly 400 lines on main, so the copy
+  follows the Task 15/16/17 split precedent into a domain strings module rather than growing the shared table.
+- `app/e2e/routes.ts` — adds `/use-with-ai` to the shared route list so the existing viewport spec covers
+  the new route at 320px and 200% zoom in addition to the task's axe assertions.
+- `scripts/check-app.sh` — builds the production Node core wasm (`pkg-node`) the hosted function loads,
+  and runs the new `functions` Vitest project in the app gate; without those changes the colocated
+  hosted-MCP tests would fail on a clean CI checkout or never run there at all.
+- `app/tsconfig.json` — `netlify/**/*.ts` added to the program so the function is type-checked by the app
+  gate; this surfaced two real type errors in the draft (conditional-write option typing, stateless
+  transport typing), both fixed before shipping.
+- `app/vitest.config.ts` — a `functions` project so `netlify/functions/mcp.test.ts` runs under Vitest
+  (the function tests must live beside the function for zisi-aware review but must never deploy; the
+  release workflow moves the test aside before every deploy).
+- `packages/tsconfig.json` — one `paths` entry mapping `@epiora/explain` to its source. The function is
+  bundled by esbuild with `packages: "external"`, which would otherwise leave the private workspace
+  specifier external and unresolvable at runtime; tsconfig paths resolution intercepts it before the
+  external rule, so the explain renderer is inlined into the bundle. tsc type-checking is unaffected
+  because the package ships no type declarations and the import already resolves through the same path
+  in the workspace.
+- `packages/epiora-tools/src/schema.ts` — `schemaDir()` additionally probes bundle layouts
+  (`../packages/...`, `../../packages/...`) and `process.cwd()` so the same source resolves schemas when
+  esbuild inlines it into the single-file function bundle; the first candidate is the unchanged
+  source-tree layout.
+- `packages/epiora-tools/src/tools/calculators.ts` — the same probe extension for
+  `docs/v1.0-calculators.md`, plus removal of two genuinely dead bindings (`schema` import, `desc`
+  constant) surfaced by the app program's `noUnusedLocals` once the function pulled this module in.
+- `packages/epiora-tools/src/tools/reproduce.ts` — one dead import (`sha256Hex`) removed, same cause.
+
+No fixture, tolerance, budget or decision-rule bytes changed. The three added packages are the ones
+the task names, all MIT. A local Netlify-CLI quirk — `findUp('.git', {type:'directory'})` does not match
+a linked worktree's `.git` file, so the CLI resolves the repository root to the main checkout — affects
+only manual deploys from a worktree; CI checkouts are normal clones and resolve correctly, and the
+release workflow is unchanged by it.
+
+
+Supersedes: —

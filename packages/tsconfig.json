@@ -11,7 +11,15 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    // Lets esbuild inline the explain sources into the hosted function
+    // bundle (v1.2 Task 20): the bundler keeps bare package imports
+    // external unless a tsconfig paths mapping resolves them first, and
+    // Node does not strip types inside node_modules. For tsc the target
+    // is the same file the workspace symlink already resolves to.
+    "paths": {
+      "@epiora/explain": ["./epiora-explain/src/index.ts"]
+    }
   },
   "include": ["epiora-explain/src/**/*.ts", "epiora-tools/src/**/*.ts", "epiora-tools/test/**/*.ts", "epiora-mcp/src/**/*.ts", "epiora-mcp/test/**/*.ts", "epiora-cli/src/**/*.ts", "epiora-cli/test/**/*.ts"]
 }

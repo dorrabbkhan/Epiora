@@ -30,3 +30,41 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* Use-with-AI (v1.2 Task 20): privacy headings/lists and preformatted client set-up blocks. */
+.useWithAi h3 {
+  margin: 0;
+  font-size: var(--font-size4);
+}
+
+.useWithAi ul {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--color-textMuted);
+}
+
+.snippet {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.snippet figcaption {
+  color: var(--color-textMuted);
+  font-size: var(--font-size2);
+}
+
+.snippet pre {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  overflow-x: auto;
+}
+
+.snippet code {
+  font-family: var(--font-familyMono);
+  font-size: var(--font-size2);
+}

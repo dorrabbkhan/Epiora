@@ -215,6 +215,27 @@ test.describe('populated bridge report', () => {
   }
 });
 
+// v1.2 Task 20: the Use-with-AI page — static copy with the local
+// server command, client snippets, the hosted endpoint URL and the
+// privacy text — in every engine and both colour schemes.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`use-with-ai in ${colorScheme} has no axe violations`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/use-with-ai');
+    await expect(
+      page.getByRole('heading', { name: 'Use Epiora with AI' }),
+    ).toBeVisible();
+    await expect(page.getByText('npx -y @epiora/mcp')).toBeVisible();
+    await expect(page.getByText('https://epiora.org/mcp').first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'The hosted endpoint counts only' }),
+    ).toBeVisible();
+    await expectNoA11yViolations(page, `use-with-ai (${colorScheme})`);
+  });
+}
+
 // v1.2 Task 9: the LOGISTIC dialog and its rendered result are states
 // rather than routes; cover both in the same engine × colour-scheme
 // matrix. The CSV reproduces the converging deterministic model fixture.

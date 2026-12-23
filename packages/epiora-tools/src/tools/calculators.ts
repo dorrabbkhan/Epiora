@@ -1,6 +1,6 @@
 import { defineTool, type Tool } from '../define.ts';
 import { envelope, metadataEnvelope } from '../envelope.ts';
-import { inputSchema, outputSchema, schema, toolDescription, toolExpose } from '../schema.ts';
+import { inputSchema, outputSchema, toolDescription, toolExpose } from '../schema.ts';
 import { GUIDE, GUIDE_ROOT, isLeaf, type GuideQuestion } from '../guide.ts';
 import { explainCalculator } from '../analysis.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,9 +18,19 @@ const inventoryCache = new Map<string, InventoryText>();
 function inventory(id: string): InventoryText {
   let hit = inventoryCache.get(id);
   if (hit) return hit;
-  const packaged = fileURLToPath(new URL('../../resources/docs/v1.0-calculators.md', import.meta.url));
-  const repository = fileURLToPath(new URL('../../../../docs/v1.0-calculators.md', import.meta.url));
-  const file = existsSync(packaged) ? packaged : repository;
+  // Source tree and published package: the first two candidates. The
+  // hosted function bundle inlines this file into the single-file
+  // entry, where import.meta.url is the bundle under `netlify/functions/`
+  // (or `app/netlify/functions/`) and the document ships at the zip
+  // root; `process.cwd()` is the zip root there. First hit wins.
+  const candidates = [
+    fileURLToPath(new URL('../../resources/docs/v1.0-calculators.md', import.meta.url)),
+    fileURLToPath(new URL('../../../../docs/v1.0-calculators.md', import.meta.url)),
+    fileURLToPath(new URL('../../../docs/v1.0-calculators.md', import.meta.url)),
+    fileURLToPath(new URL('../../docs/v1.0-calculators.md', import.meta.url)),
+    `${process.cwd()}/docs/v1.0-calculators.md`,
+  ];
+  const file = candidates.find((c) => existsSync(c)) ?? candidates[0]!;
   const text = readFileSync(file, 'utf8');
   const section = text.split(new RegExp(`^## ${id}\\s`, 'm'))[1]?.split(/^## /m)[0] ?? '';
   const source = /^- Sources:\s*(.+)$/m.exec(section)?.[1]?.trim() ?? '';
@@ -41,7 +51,6 @@ function assumptionsFor(c: any): string[] {
   return out;
 }
 
-const desc = 'When answering, quote numbers only from the envelope result field.';
 
 export function calculatorTools(): Tool[] {
   return [

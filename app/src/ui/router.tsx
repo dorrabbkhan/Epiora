@@ -16,9 +16,11 @@ import { ProjectsScreen } from './routes/index';
 import { ProjectScreen } from './routes/project';
 import { RegisterScreen } from './routes/register';
 import { SettingsScreen } from './routes/settings';
+import { UseWithAiScreen } from './routes/use-with-ai';
 import { ValidationScreen } from './routes/validation';
 import { MigrationReport } from '../legacy/report/MigrationReport';
 import { t } from './strings';
+import { useWithAiNav } from './use-with-ai-strings';
 import shell from './shell.module.css';
 
 // Spec §8.1 routes. Screens are placeholders until Tasks 10–12 fill
@@ -36,6 +38,9 @@ function Shell() {
           </Link>
           <Link to="/validation" className={shell.link}>
             {t.nav.validation}
+          </Link>
+          <Link to="/use-with-ai" className={shell.link}>
+            {useWithAiNav}
           </Link>
           <Link to="/settings" className={shell.link}>
             {t.nav.settings}
@@ -183,6 +188,14 @@ const registerRoute = createRoute({
   component: RegisterScreen,
 });
 
+// v1.2 Task 20: static help page — local MCP server, hosted endpoint,
+// privacy text. Store-less like `/calc` and `/validation`.
+const useWithAiRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/use-with-ai',
+  component: UseWithAiScreen,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   projectRoute,
@@ -199,6 +212,7 @@ const routeTree = rootRoute.addChildren([
   calcRoute,
   validationRoute,
   registerRoute,
+  useWithAiRoute,
 ]);
 
 export const router = createRouter({
