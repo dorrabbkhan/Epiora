@@ -24,7 +24,7 @@ worst error observed. No comparisons, no rankings, no superlatives.
 
 ## Short description (registry `description` field, directory one-liners)
 
-Validated epidemiological calculators with receipts and validation references.
+Validated epidemiological calculators; calculation results carry receipts and validation references.
 
 ## Long description (directory detail pages)
 
@@ -32,10 +32,10 @@ Epiora is a local-first, open-source successor to CDC's Epi Info. This hosted MC
 calculator tools — two-by-two and R×C tables, rates, means, screening, matched case-control, dose-response,
 sample size and power, random numbers — the calculators of OpenEpi and Epi Info 7 StatCalc.
 
-Every tool answer carries:
+Every `run_calculator` answer carries:
 
 - the engine's own numbers, unchanged — the tool layer never rounds, recomputes or reformats a result;
-- a receipt that re-runs the computation;
+- a receipt with the inputs needed to re-run the computation;
 - the validation reference behind each statistic.
 
 Every statistic is checked against a published reference (R, Epi Info 7 or OpenEpi) in continuous
@@ -43,7 +43,7 @@ integration; the validation page lists the method, references, tolerance class a
 each one.
 
 The endpoint is stateless and stores no request body, no IP address and no user agent. Its only record is
-one anonymous count per call, keyed by UTC date, tool name and outcome class — see the privacy page.
+a best-effort anonymous count of tool calls, keyed by UTC date, tool name and outcome class — see the privacy page.
 
 For datasets and analysis procedures (FREQ, TABLES, MEANS, REGRESS, LOGISTIC) on local files, the same tool
 surface runs as a local server on the user's own machine (`npx -y @epiora/mcp`), where data never leaves the

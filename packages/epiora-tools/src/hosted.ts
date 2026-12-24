@@ -63,12 +63,14 @@ export function allToolNames(): ReadonlySet<string> {
 }
 
 // Tool-layer usage errors (the nine stable tool codes of
-// docs/mcp/tools.md, plus the calculator surface's own usage codes)
-// classify as `invalid_input`: the call itself was never a valid
-// hosted invocation. Everything engine, import or language — and any
-// unexpected internal failure — is `engine_error`: a well-formed call
-// whose computation failed. The classes measure endpoint use; they
-// are never returned to the client and alter no message.
+// docs/mcp/tools.md, plus the calculator surface's own usage codes),
+// hosted schema-validation failures and the engine's typed calculator
+// input errors classify as `invalid_input`: the call itself was never
+// a valid hosted invocation. Every other engine, import or language
+// failure — and any unexpected internal failure — is `engine_error`:
+// a well-formed call whose computation failed. The classes measure
+// endpoint use; they are never returned to the client and alter no
+// message.
 const INVALID_INPUT_CODES: ReadonlySet<string> = new Set([
   'path_not_allowed',
   'session_unknown',
@@ -80,6 +82,9 @@ const INVALID_INPUT_CODES: ReadonlySet<string> = new Set([
   'file_unwritable',
   'legacy_database_ambiguous',
   'calc_unknown',
+  'calc_input_missing',
+  'calc_input_out_of_range',
+  'invalid_input',
   'invalid_options',
   'unknown_tool',
 ]);
@@ -198,23 +203,25 @@ export function isRateLimitedRequest(request: Request): boolean {
 }
 
 /**
- * Best-effort tool name for a rate-limited call. The rewritten
- * request's body is read only to recover which tool the client
- * called; nothing else is looked at and nothing is kept (H3). Any
- * parse failure — or a body that is not a tools/call — counts under
- * `unknown`, as does any name outside the real surface.
+ * Best-effort tool names for rate-limited calls — one entry per
+ * `tools/call` in the rewritten request's body, including every call
+ * in a JSON-RPC batch. The body is read only to recover which tools
+ * the client called; nothing else is looked at and nothing is kept
+ * (H3). Any parse failure — or a body carrying no tools/call — counts
+ * once under `unknown`, as does any name outside the real surface.
  */
-export async function rateLimitedToolName(request: Request, known: ReadonlySet<string>): Promise<string> {
+export async function rateLimitedToolNames(request: Request, known: ReadonlySet<string>): Promise<string[]> {
   try {
     const body: unknown = await request.json();
     const messages = Array.isArray(body) ? body : [body];
-    const call = messages.find(
+    const calls = messages.filter(
       (m): m is { params?: { name?: unknown } } =>
         typeof m === 'object' && m !== null && (m as { method?: unknown }).method === 'tools/call',
     );
-    return countableToolName(call?.params?.name, known);
+    if (calls.length === 0) return [UNKNOWN_TOOL];
+    return calls.map((call) => countableToolName(call?.params?.name, known));
   } catch {
-    return UNKNOWN_TOOL;
+    return [UNKNOWN_TOOL];
   }
 }
 

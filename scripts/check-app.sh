@@ -26,6 +26,19 @@ else
   echo "node_modules up to date"
 fi
 
+step "packages npm ci (tool-layer dependencies)"
+# The hosted MCP function type-checks and tests TypeScript sources
+# under ../packages. Bare imports inside those files resolve upward
+# from packages/, not sideways into app/node_modules, so the app gate
+# must install the packages workspace too or a clean checkout fails
+# with TS2307 while a developer checkout that happens to have
+# packages/node_modules passes silently (v1.2 Task 20 fix round).
+if [ ! -d "$root/packages/node_modules" ] || [ "$root/packages/package-lock.json" -nt "$root/packages/node_modules/.package-lock.json" ]; then
+  (cd "$root/packages" && npm ci)
+else
+  echo "packages node_modules up to date"
+fi
+
 step "wasm packages (epiora-wasm, epiora-import-wasm, epiora-legacy-wasm, epiora-lang-wasm, epiora-bridge-wasm, epiora-model-wasm)"
 # The worker's @engine/@import/@legacy/@lang/@bridge/@model aliases point at
 # crates/*/pkg, which is a git-ignored build artifact — build all

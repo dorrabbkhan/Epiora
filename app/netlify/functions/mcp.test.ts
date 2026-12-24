@@ -121,6 +121,64 @@ describe('hosted calculator MCP', () => {
     expect(flat[`${COUNT_DATE}|freq|invalid_input`]).toBe(1);
   });
 
+  it('schema_violation_is_invalid_input_response_and_count', async () => {
+    const store = memoryCountStore();
+    const handler = handlerWith(store);
+    const res = await post(handler, rpc('tools/call', {
+      name: 'list_calculators',
+      arguments: { keyword: 42 },
+    }));
+    expect(res.status).toBe(200);
+    expect(res.json.result?.isError).toBe(true);
+    expect(String(res.json.result?.content?.[0]?.text)).toMatch(/^invalid_input/);
+    const flat = counts(store);
+    expect(flat[`${COUNT_DATE}|list_calculators|invalid_input`]).toBe(1);
+    expect(flat[`${COUNT_DATE}|list_calculators|engine_error`]).toBeUndefined();
+  });
+
+  it('calc_input_missing_is_counted_invalid_input', async () => {
+    const store = memoryCountStore();
+    const handler = handlerWith(store);
+    const res = await post(handler, rpc('tools/call', {
+      name: 'run_calculator',
+      arguments: { id: 'proportion', inputs: { denominator: 30 } },
+    }));
+    expect(res.status).toBe(200);
+    expect(res.json.result?.isError).toBe(true);
+    expect(String(res.json.result?.content?.[0]?.text)).toMatch(/^calc_input_missing/);
+    const flat = counts(store);
+    expect(flat[`${COUNT_DATE}|run_calculator|invalid_input`]).toBe(1);
+    expect(flat[`${COUNT_DATE}|run_calculator|engine_error`]).toBeUndefined();
+  });
+
+  it('calc_input_out_of_range_is_counted_invalid_input', async () => {
+    const store = memoryCountStore();
+    const handler = handlerWith(store);
+    const res = await post(handler, rpc('tools/call', {
+      name: 'run_calculator',
+      arguments: { id: 'proportion', inputs: { numerator: -1, denominator: 30 } },
+    }));
+    expect(res.status).toBe(200);
+    expect(res.json.result?.isError).toBe(true);
+    expect(String(res.json.result?.content?.[0]?.text)).toMatch(/^calc_input_out_of_range/);
+    const flat = counts(store);
+    expect(flat[`${COUNT_DATE}|run_calculator|invalid_input`]).toBe(1);
+    expect(flat[`${COUNT_DATE}|run_calculator|engine_error`]).toBeUndefined();
+  });
+
+  it('valid_tool_call_is_counted_ok', async () => {
+    const store = memoryCountStore();
+    const handler = handlerWith(store);
+    const res = await post(handler, rpc('tools/call', {
+      name: 'list_calculators',
+      arguments: {},
+    }));
+    expect(res.status).toBe(200);
+    expect(res.json.result?.isError).not.toBe(true);
+    const flat = counts(store);
+    expect(flat[`${COUNT_DATE}|list_calculators|ok`]).toBe(1);
+  });
+
   it('hosted_result_equals_local_result', async () => {
     const store = memoryCountStore();
     const handler = handlerWith(store);
@@ -213,6 +271,23 @@ describe('hosted calculator MCP', () => {
     expect(flat[`${COUNT_DATE}|run_calculator|rate_limited`]).toBe(1);
     // A rate-limited call never reaches the engine: no ok count exists.
     expect(flat[`${COUNT_DATE}|run_calculator|ok`]).toBeUndefined();
+  });
+
+  it('rate_limited_batch_counts_every_tool_call', async () => {
+    const store = memoryCountStore();
+    const handler = handlerWith(store);
+    const batch = [
+      rpc('tools/call', { name: 'list_calculators', arguments: {} }, 1),
+      rpc('tools/call', {
+        name: 'run_calculator',
+        arguments: { id: 'two_by_two', inputs: fixtureInputs() },
+      }, 2),
+    ];
+    const res = await post(handler, batch, '/mcp/limited');
+    expect(res.status).toBe(429);
+    const flat = counts(store);
+    expect(flat[`${COUNT_DATE}|list_calculators|rate_limited`]).toBe(1);
+    expect(flat[`${COUNT_DATE}|run_calculator|rate_limited`]).toBe(1);
   });
 
   it('rate_limited_unparseable_body_counted_as_unknown_tool', async () => {

@@ -23,8 +23,8 @@ control that choice or add another recipient.
 The hosted endpoint at `https://epiora.org/mcp` runs the calculators only — no datasets, no files, no
 accounts. It is stateless.
 
-It stores and logs **no request body, no IP address and no user agent**. Its only record is one anonymous
-count per call, keyed by:
+It stores and logs **no request body, no IP address and no user agent**. Its only record is a best-effort anonymous
+count of tool calls, keyed by:
 
 - the UTC date,
 - the tool name, and

@@ -10977,8 +10977,27 @@ Files outside the Task 20 Files block added or changed, by full path:
   constant) surfaced by the app program's `noUnusedLocals` once the function pulled this module in.
 - `packages/epiora-tools/src/tools/reproduce.ts` — one dead import (`sha256Hex`) removed, same cause.
 
-No fixture, tolerance, budget or decision-rule bytes changed. The three added packages are the ones
-the task names, all MIT. A local Netlify-CLI quirk — `findUp('.git', {type:'directory'})` does not match
+Fix round 1 (2026-12-24): the app gate now installs the `packages/` workspace before type-checking,
+because the hosted-function tests type-check tool-layer sources whose bare imports resolve upward from
+`packages/`, not sideways into `app/node_modules`; `.github/workflows/app.yml` also triggers on
+`packages/**` so tool-layer changes cannot bypass that gate. The hosted endpoint validates tool arguments
+against each advertised input schema before dispatch, returns schema failures as typed `invalid_input`
+tool errors, and counts them together with the engine's typed `calc_input_missing` and
+`calc_input_out_of_range` failures as `invalid_input`. Rate-limited JSON-RPC batches increment once per
+`tools/call`, with unparseable bodies and unknown names still bucketed `unknown`. Public copy now limits
+receipt/validation-reference claims to calculation results and describes the count as the best-effort
+tool-call count the code implements.
+
+No files outside the Task 20 Files block were added in this round. The outside-block files it changed
+were already recorded above: `.github/workflows/app.yml`, `app/package.json`, `app/package-lock.json`,
+`app/src/ui/use-with-ai-strings.ts`, `scripts/check-app.sh` and this file. `ajv` 8.20.0 (MIT) is a new
+direct app runtime dependency because MCP 2025-11-25 requires input validation against the advertised
+JSON schemas; the same version was already in the dependency tree through `@modelcontextprotocol/sdk`,
+so the lockfile change is a hoisting/deduplication change rather than a new package version.
+
+No fixture, tolerance, budget or decision-rule bytes changed. The original three added packages are
+the ones the task names, all MIT; the fix round's direct `ajv` addition is recorded above. A local
+Netlify-CLI quirk — `findUp('.git', {type:'directory'})` does not match
 a linked worktree's `.git` file, so the CLI resolves the repository root to the main checkout — affects
 only manual deploys from a worktree; CI checkouts are normal clones and resolve correctly, and the
 release workflow is unchanged by it.

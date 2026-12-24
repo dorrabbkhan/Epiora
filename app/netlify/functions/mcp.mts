@@ -12,6 +12,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { getStore } from '@netlify/blobs';
+import Ajv, { type ValidateFunction } from 'ajv';
 import type { Config } from '@netlify/functions';
 import { AccessPolicy } from '../../../packages/epiora-tools/src/access.ts';
 import type { Tool, ToolContext } from '../../../packages/epiora-tools/src/define.ts';
@@ -26,7 +27,7 @@ import {
   isRateLimitedRequest,
   outcomeForError,
   rateLimitedResponse,
-  rateLimitedToolName,
+  rateLimitedToolNames,
   recordCount,
   utcDateKey,
   type CountStore,
@@ -48,6 +49,26 @@ const HOSTED_TOOLS: Tool[] = calculatorTools().filter((t) => t.expose.includes('
 // it collapse to `unknown`, so no client-controlled string ever
 // reaches the store (H3).
 const ALL_TOOL_NAMES: ReadonlySet<string> = allToolNames();
+
+// MCP 2025-11-25: validate every tool input against the schema the
+// endpoint advertises before dispatch. The validator is hosted-only:
+// it changes no local-server behaviour and its failures are typed
+// `invalid_input`, so they are counted as caller input errors rather
+// than engine failures. Ajv's error text names schema paths and
+// keywords, never input values.
+const inputAjv = new Ajv({ strict: false, allErrors: true, validateFormats: false });
+const inputValidators = new Map<string, ValidateFunction>();
+function validateToolInput(tool: Tool, input: unknown): void {
+  let validate = inputValidators.get(tool.name);
+  if (validate === undefined) {
+    validate = inputAjv.compile(tool.input);
+    inputValidators.set(tool.name, validate);
+  }
+  if (validate(input)) return;
+  const error = new Error(`invalid input: ${inputAjv.errorsText(validate.errors)}`) as Error & { code?: string };
+  error.code = 'invalid_input';
+  throw error;
+}
 
 // Stateless calculator context: core engine only, no sessions, no
 // file access, no row-level output. Built once per function instance;
@@ -120,8 +141,9 @@ export function createHandler(
   const dateKey = () => utcDateKey((deps.now ?? (() => new Date()))());
   return async (req: Request): Promise<Response> => {
     if (isRateLimitedRequest(req)) {
-      const tool = await rateLimitedToolName(req, ALL_TOOL_NAMES);
-      await recordCount(store, tool, 'rate_limited', dateKey());
+      for (const tool of await rateLimitedToolNames(req, ALL_TOOL_NAMES)) {
+        await recordCount(store, tool, 'rate_limited', dateKey());
+      }
       return rateLimitedResponse();
     }
 
@@ -146,7 +168,9 @@ export function createHandler(
             }
             throw unknownToolError(call.params.name);
           }
-          out = await tool.handler(call.params.arguments ?? {}, hostedContext());
+          const input = call.params.arguments ?? {};
+          validateToolInput(tool, input);
+          out = await tool.handler(input, hostedContext());
         } catch (error) {
           await recordCount(store, countable, outcomeForError(error), dateKey());
           throw error;

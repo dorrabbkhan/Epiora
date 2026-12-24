@@ -8,7 +8,7 @@ export const useWithAiNav = 'Use with AI';
 export const useWithAiT = {
   title: 'Use Epiora with AI',
   intro:
-    "Epiora's statistics tools are available to AI assistants through the Model Context Protocol (MCP). Every answer carries the engine's own numbers, a receipt that re-runs them, and the validation reference behind them.",
+    "Epiora's statistics tools are available to AI assistants through the Model Context Protocol (MCP). Calculation results carry the engine's own numbers, a receipt with the inputs needed to re-run them, and the validation reference behind them.",
   localTitle: 'On your computer: the local server',
   localIntro:
     'The local server runs entirely on your machine. It makes no network call after install, and your data never leaves your computer. It can run every calculator and, on files you explicitly allow, open datasets and run the analysis procedures.',
@@ -58,7 +58,7 @@ export const useWithAiT = {
   privacyHostedIntro:
     'The hosted endpoint at https://epiora.org/mcp runs the calculators only — no datasets, no files, no accounts. It is stateless.',
   privacyHostedCounts:
-    'It stores and logs no request body, no IP address and no user agent. Its only record is one anonymous count per call, keyed by:',
+    'It stores and logs no request body, no IP address and no user agent. Its only record is a best-effort anonymous count of tool calls, keyed by:',
   privacyHostedBullets: ['the UTC date,', 'the tool name, and', 'the outcome class (ok, engine_error, invalid_input or rate_limited).'],
   privacyHostedExample:
     'A count looks like 2026-12-23 · run_calculator · ok → 41. There is nothing in it that ties back to a person, a machine or a computation. Inputs you send to the hosted endpoint go to your assistant\'s conversation and provider as above; the endpoint itself keeps only the count.',

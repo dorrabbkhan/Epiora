@@ -9,6 +9,7 @@ on:
     paths:
       - 'app/**'
       - 'crates/**'
+      - 'packages/**'
       - 'scripts/check-app.sh'
       - 'scripts/check.sh'
       - '.github/workflows/app.yml'
@@ -19,6 +20,7 @@ on:
     paths:
       - 'app/**'
       - 'crates/**'
+      - 'packages/**'
       - 'scripts/check-app.sh'
       - 'scripts/check.sh'
       - '.github/workflows/app.yml'
