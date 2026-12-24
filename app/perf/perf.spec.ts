@@ -19,8 +19,9 @@
 // — the single file had grown past the ~400-line rule; behaviour is
 // unchanged). One sample runs, in order: empty_store_opfs,
 // create_project, import_1m, legacy_import_large, reimport_1m,
-// open_tables_1m, means_1m, grid_scroll_10k, grid_scroll_1m — each dependent records its own
-// skip when the scenario it needs failed.
+// open_tables_1m, means_1m, grid_scroll_10k, grid_scroll_1m,
+// logistic_large — each dependent records its own skip when the
+// scenario it needs failed.
 //
 // Run with EPIORA_PERF=1 (playwright.config.ts switches testDir to
 // ./perf). Environment: PERF_RUNS samples (5 on push to main; CI
@@ -85,6 +86,7 @@ import type { SampleCtx } from './scenarios/shared';
 import { runStore } from './scenarios/store';
 import { runImport } from './scenarios/import';
 import { runLegacy } from './scenarios/legacy';
+import { runLogistic } from './scenarios/logistic';
 import { runTables } from './scenarios/tables';
 import { runMeans } from './scenarios/means';
 import { runGrid } from './scenarios/grid';
@@ -181,6 +183,7 @@ for (let i = 0; i < RUNS; i++) {
     await runTables(ctx);
     await runMeans(ctx);
     await runGrid(ctx);
+    await runLogistic(ctx);
   });
 }
 
