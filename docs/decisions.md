@@ -10995,6 +10995,23 @@ direct app runtime dependency because MCP 2025-11-25 requires input validation a
 JSON schemas; the same version was already in the dependency tree through `@modelcontextprotocol/sdk`,
 so the lockfile change is a hoisting/deduplication change rather than a new package version.
 
+Decision (owner, 2026-12-24, PR #164): 1A, 2A; texts approved.
+
+Fix round 2 (2026-12-24) applies those decisions. `docs/mcp/privacy.md` and `/use-with-ai` now state
+that the hosting platform (Netlify) sees the client IP address to apply the rate limit and to run its
+network, while Epiora's code never reads, stores or logs it. The function reads the Functions v2
+request context's `deploy.context` and uses the count store only when that value is `production`;
+deploy previews, branch deploys, local runs and missing contexts use a no-op count store. The counting
+gate changes no response. `counts_only_in_production_context` covers `deploy-preview`, `branch-deploy`
+and missing context with a valid `run_calculator` call; the pre-existing count tests are invoked with
+a production context without weakened assertions.
+
+Owner follow-up: delete the `2026-12-23` key from the `mcp-counts` store before launch. That deletion
+is an owner step and was not performed in this round.
+
+No files outside the Task 20 Files block were added in this round. The only outside-block files it
+changed were already recorded above: `app/src/ui/use-with-ai-strings.ts` and this file.
+
 No fixture, tolerance, budget or decision-rule bytes changed. The original three added packages are
 the ones the task names, all MIT; the fix round's direct `ajv` addition is recorded above. A local
 Netlify-CLI quirk — `findUp('.git', {type:'directory'})` does not match

@@ -3,17 +3,18 @@
 // only. Per-client rate limiting is the platform's (the static config
 // export below — Netlify traffic rules, never a hand-rolled counter);
 // overflow traffic is rewritten to /mcp/limited, where the call is
-// counted as rate_limited and answered 429 without ever touching the
-// engine. H3: no request body, IP address or user agent is stored or
-// logged anywhere in this file — the only record is one count per
-// tool call keyed (UTC date, tool, outcome) in the blob store, and
-// nothing is ever written to the console here.
+// answered 429 without ever touching the engine — and counted as
+// rate_limited when the deploy context is production. H3: no request
+// body, IP address or user agent is stored or logged anywhere in this
+// file — the only record is one count per tool call keyed (UTC date,
+// tool, outcome) in the blob store, and nothing is ever written to
+// the console here.
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { getStore } from '@netlify/blobs';
 import Ajv, { type ValidateFunction } from 'ajv';
-import type { Config } from '@netlify/functions';
+import type { Config, Context } from '@netlify/functions';
 import { AccessPolicy } from '../../../packages/epiora-tools/src/access.ts';
 import type { Tool, ToolContext } from '../../../packages/epiora-tools/src/define.ts';
 import type { Engines } from '../../../packages/epiora-tools/src/engines.ts';
@@ -130,16 +131,34 @@ function lazyProductionStore(): CountStore {
   };
 }
 
+// The structural slice of the Functions v2 request context this
+// endpoint reads. Deploy previews, branch deploys, local runs and a
+// missing context all use the no-op store; only production counts.
+type FunctionRequestContext = {
+  deploy?: {
+    context?: Context['deploy']['context'];
+  };
+};
+
+const noCountStore: CountStore = {
+  increment: async () => undefined,
+};
+
+function countStoreFor(context: FunctionRequestContext | undefined, productionStore: CountStore): CountStore {
+  return context?.deploy?.context === 'production' ? productionStore : noCountStore;
+}
+
 /**
  * The request pipeline, injectable for tests: the count store is the
  * only dependency the platform supplies in production.
  */
 export function createHandler(
   deps: { countStore?: CountStore; now?: () => Date } = {},
-): (req: Request) => Promise<Response> {
-  const store = deps.countStore ?? lazyProductionStore();
+): (req: Request, context?: FunctionRequestContext) => Promise<Response> {
+  const productionStore = deps.countStore ?? lazyProductionStore();
   const dateKey = () => utcDateKey((deps.now ?? (() => new Date()))());
-  return async (req: Request): Promise<Response> => {
+  return async (req: Request, context?: FunctionRequestContext): Promise<Response> => {
+    const store = countStoreFor(context, productionStore);
     if (isRateLimitedRequest(req)) {
       for (const tool of await rateLimitedToolNames(req, ALL_TOOL_NAMES)) {
         await recordCount(store, tool, 'rate_limited', dateKey());
@@ -208,8 +227,8 @@ export default createHandler();
 // executing the bundle, so it must stay a plain literal. The rate
 // limit is the platform's own per-client rule — 100 requests per 60 s
 // for each (ip, domain) pair — with overflow rewritten to the
-// limited path so the rate_limited outcome is still counted (H3)
-// instead of vanishing into a bare edge 429.
+// limited path so production still counts the rate_limited outcome
+// (H3) instead of it vanishing into a bare edge 429.
 export const config: Config = {
   path: ['/mcp', '/mcp/limited'],
   rateLimit: {

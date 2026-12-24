@@ -57,6 +57,8 @@ export const useWithAiT = {
   privacyHostedTitle: 'The hosted endpoint counts only',
   privacyHostedIntro:
     'The hosted endpoint at https://epiora.org/mcp runs the calculators only — no datasets, no files, no accounts. It is stateless.',
+  privacyHostedPlatform:
+    "The hosting platform (Netlify) sees your IP address to apply the rate limit and to run its network; Epiora's code never reads, stores or logs it.",
   privacyHostedCounts:
     'It stores and logs no request body, no IP address and no user agent. Its only record is a best-effort anonymous count of tool calls, keyed by:',
   privacyHostedBullets: ['the UTC date,', 'the tool name, and', 'the outcome class (ok, engine_error, invalid_input or rate_limited).'],

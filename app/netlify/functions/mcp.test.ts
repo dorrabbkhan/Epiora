@@ -32,6 +32,7 @@ type RpcResult = {
   [key: string]: unknown;
 };
 type Json = { result?: RpcResult; error?: unknown };
+type TestFunctionContext = { deploy?: { context?: string } };
 
 function fixtureInputs(): unknown {
   const file = fileURLToPath(
@@ -45,9 +46,10 @@ function rpc(method: string, params?: unknown, id: number | string = 1): Json {
 }
 
 async function post(
-  handler: (req: Request) => Promise<Response>,
+  handler: (req: Request, context?: TestFunctionContext) => Promise<Response>,
   body: unknown,
   path = '/mcp',
+  context?: TestFunctionContext,
 ): Promise<{ status: number; json: Json }> {
   const req = new Request(`https://epiora.test${path}`, {
     method: 'POST',
@@ -57,13 +59,14 @@ async function post(
     },
     body: JSON.stringify(body),
   });
-  const res = await handler(req);
+  const res = await handler(req, context);
   const text = await res.text();
   return { status: res.status, json: text === '' ? null : JSON.parse(text) };
 }
 
 function handlerWith(store: CountStore): (req: Request) => Promise<Response> {
-  return createHandler({ countStore: store, now: () => COUNT_NOW });
+  const handler = createHandler({ countStore: store, now: () => COUNT_NOW });
+  return (req) => handler(req, { deploy: { context: 'production' } });
 }
 
 function counts(store: CountStore): Record<string, number> {
@@ -177,6 +180,43 @@ describe('hosted calculator MCP', () => {
     expect(res.json.result?.isError).not.toBe(true);
     const flat = counts(store);
     expect(flat[`${COUNT_DATE}|list_calculators|ok`]).toBe(1);
+  });
+
+  it('counts_only_in_production_context', async () => {
+    const call = rpc('tools/call', {
+      name: 'run_calculator',
+      arguments: { id: 'two_by_two', inputs: fixtureInputs() },
+    }, 42);
+
+    async function run(context?: TestFunctionContext) {
+      const store = memoryCountStore();
+      const handler = createHandler({ countStore: store, now: () => COUNT_NOW });
+      const res = await post(handler, call, '/mcp', context);
+      return { store, res };
+    }
+
+    const production = await run({ deploy: { context: 'production' } });
+    expect(production.res.status).toBe(200);
+    expect(production.res.json.result?.isError).not.toBe(true);
+    const productionResult = production.res.json.result?.structuredContent?.result;
+    expect(productionResult).toBeDefined();
+    expect(counts(production.store)[`${COUNT_DATE}|run_calculator|ok`]).toBe(1);
+
+    const nonProductionContexts: Array<TestFunctionContext | undefined> = [
+      { deploy: { context: 'deploy-preview' } },
+      { deploy: { context: 'branch-deploy' } },
+      { deploy: {} },
+      undefined,
+    ];
+    for (const context of nonProductionContexts) {
+      const nonProduction = await run(context);
+      expect(nonProduction.res.status).toBe(production.res.status);
+      expect(nonProduction.res.json.result?.isError).not.toBe(true);
+      expect(canonicalJson(nonProduction.res.json.result?.structuredContent?.result)).toBe(
+        canonicalJson(productionResult),
+      );
+      expect(memorySnapshot(nonProduction.store)).toEqual({});
+    }
   });
 
   it('hosted_result_equals_local_result', async () => {

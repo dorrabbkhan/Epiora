@@ -50,6 +50,7 @@ export function UseWithAiScreen() {
 
       <h3>{s.privacyHostedTitle}</h3>
       <p>{s.privacyHostedIntro}</p>
+      <p>{s.privacyHostedPlatform}</p>
       <p>{s.privacyHostedCounts}</p>
       <ul>
         {s.privacyHostedBullets.map((item) => (
