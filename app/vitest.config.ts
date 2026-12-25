@@ -70,6 +70,16 @@ export default defineConfig({
         },
       },
       {
+        // v1.2 Task 20: the hosted MCP function and its tests are plain
+        // Node — no jsdom, no browser. The tool layer they exercise
+        // imports TypeScript sources straight out of ../packages.
+        test: {
+          name: 'functions',
+          environment: 'node',
+          include: ['netlify/**/*.test.ts'],
+        },
+      },
+      {
         // Mirrors vite.config.ts (vitest does not read it): the `?raw`
         // migration imports live outside the app root, sqlite-wasm must
         // not be pre-bundled, and workers stay ES modules.

@@ -12,4 +12,5 @@ export const ROUTES = [
   '/calc/two_by_two',
   '/validation',
   '/register',
+  '/use-with-ai',
 ] as const;

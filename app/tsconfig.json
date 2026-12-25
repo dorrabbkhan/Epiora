@@ -33,6 +33,7 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
+    "netlify/**/*.ts",
     "e2e/**/*.ts",
     "perf/**/*.ts",
     "*.ts"

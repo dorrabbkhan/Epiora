@@ -2,7 +2,7 @@ import { defineTool, type Tool } from '../define.ts';
 import { metadataEnvelope, validationLinks } from '../envelope.ts';
 import { inputSchema, outputSchema, toolDescription, toolExpose } from '../schema.ts';
 import { readAllowed } from '../fileio.ts';
-import { canonicalJson, sha256Hex } from '../canonical.ts';
+import { canonicalJson } from '../canonical.ts';
 import { ToolError } from '../errors.ts';
 import { runProcedure } from '../analysis.ts';
 import { executeModel, type ModelProcedure } from './regress.ts';

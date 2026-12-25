@@ -9,6 +9,7 @@ on:
     paths:
       - 'app/**'
       - 'crates/**'
+      - 'packages/**'
       - 'scripts/check-app.sh'
       - 'scripts/check.sh'
       - '.github/workflows/app.yml'
@@ -19,6 +20,7 @@ on:
     paths:
       - 'app/**'
       - 'crates/**'
+      - 'packages/**'
       - 'scripts/check-app.sh'
       - 'scripts/check.sh'
       - '.github/workflows/app.yml'
@@ -359,14 +361,14 @@ jobs:
           cp /tmp/validation-json/validation.json app/public/validation.json
           echo "bundled validation.json from engine run $run_id"
 
-      - name: Build production dist
+      - name: Build production dist and prepare the function deploy
         if: >-
           github.event_name == 'release' || github.event_name == 'workflow_dispatch' ||
           (github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository)
         # check-app.sh built dist with VITE_TEST_HOOKS=1 for the e2e
         # suite; the deploy must ship a fresh build without it.
-        run: env -u VITE_TEST_HOOKS npm run build
+        run: mv netlify/functions/mcp.test.ts netlify/mcp.test.ts.deploy-aside && env -u VITE_TEST_HOOKS npm run build
         working-directory: app
 
       - name: Assert no test hooks in the deploy build

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.epiora/mcp",
+  "title": "Epiora",
+  "description": "Validated epidemiological calculators; calculation results carry receipts and validation references.",
+  "repository": {
+    "url": "https://github.com/dorrabbkhan/Epiora",
+    "source": "github",
+    "id": "1437133296"
+  },
+  "version": "1.2.0",
+  "websiteUrl": "https://epiora.org/use-with-ai",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://epiora.org/mcp"
+    }
+  ]
+}

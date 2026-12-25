@@ -26,6 +26,19 @@ else
   echo "node_modules up to date"
 fi
 
+step "packages npm ci (tool-layer dependencies)"
+# The hosted MCP function type-checks and tests TypeScript sources
+# under ../packages. Bare imports inside those files resolve upward
+# from packages/, not sideways into app/node_modules, so the app gate
+# must install the packages workspace too or a clean checkout fails
+# with TS2307 while a developer checkout that happens to have
+# packages/node_modules passes silently (v1.2 Task 20 fix round).
+if [ ! -d "$root/packages/node_modules" ] || [ "$root/packages/package-lock.json" -nt "$root/packages/node_modules/.package-lock.json" ]; then
+  (cd "$root/packages" && npm ci)
+else
+  echo "packages node_modules up to date"
+fi
+
 step "wasm packages (epiora-wasm, epiora-import-wasm, epiora-legacy-wasm, epiora-lang-wasm, epiora-bridge-wasm, epiora-model-wasm)"
 # The worker's @engine/@import/@legacy/@lang/@bridge/@model aliases point at
 # crates/*/pkg, which is a git-ignored build artifact — build all
@@ -41,6 +54,9 @@ step "wasm packages (epiora-wasm, epiora-import-wasm, epiora-legacy-wasm, epiora
 # formula guard (app/src/explain/guard.test.ts) drives the corpus
 # through the Node wasm build — build pkg-parity before Vitest too.
 "$root/scripts/wasm-build.sh" parity epiora-wasm
+# v1.2 Task 20: the hosted MCP function and its tests load the
+# production Node release build (pkg-node), not the parity build.
+"$root/scripts/wasm-build.sh" node-release epiora-wasm
 
 step "store-stdio binary (native conformance)"
 # Task 14: the native backend's TypeScript conformance suite runs
@@ -68,6 +84,9 @@ git diff --exit-code -- src/design/tokens.css
 
 step "Vitest (unit)"
 npx vitest run --project unit
+
+step "Vitest (Netlify functions)"
+npx vitest run --project functions
 
 step "node --test scripts (budget gate tests)"
 # Plain node:test files under app/scripts (v0.3 Task 17: budget.mjs).
