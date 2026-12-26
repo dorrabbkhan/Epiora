@@ -19,16 +19,22 @@ import {
   parseWasmLimit,
 } from './validation-report-shared.mjs';
 import {
-  epioraBridgeTestSlice, liveSmokeState, npxSmokePassed, parseCargoNamedTests, parseCargoResult,
-  parseLazySizes, parseNodeTestLog, parseVitestFileCount, validateEi7Comparison,
-  V12_EI7_CHOICES, V12_REQUIRED_TOOL_TESTS,
+  npxSmokePassed,
+  parseLazySizes,
+  parseNodeTestLog,
+  validateEi7Comparison,
+  V12_REQUIRED_TOOL_TESTS,
 } from './validation-report-v1.2-parse.mjs';
+import {
+  missing,
+  passfail,
+  pushBridgeSections,
+  pushEi7Section,
+  pushRegressionSection,
+  row,
+} from './validation-report-v1.2-sections.mjs';
 
 const num = (s) => +String(s).replace(/,/g, '');
-const missing = (id) => `not reported by run ${id}`;
-const passfail = (ok) => (ok ? 'PASS' : 'FAIL');
-const mdCell = (v) => String(v).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|');
-const row = (cells) => `| ${cells.map(mdCell).join(' | ')} |`;
 const gateRow = (name, threshold, measured, verdict) => row([name, threshold, measured, verdict]);
 
 function parseEngineMd(md) {
@@ -44,13 +50,6 @@ function parseEngineMd(md) {
     },
   };
 }
-
-const fmtWorst = (s) => {
-  if (!('worst_error' in s)) return 'not measured';
-  if (s.worst_error === null) return 'inf';
-  if (s.worst_error === 0) return '0';
-  return Number(s.worst_error).toExponential(2).replace('e+', 'e');
-};
 
 const e2ePassedCount = (log) => {
   for (const raw of log.split('\n')) {
@@ -162,7 +161,7 @@ export function buildReportV12(input) {
   }
   out.push(
     '',
-    `- Corpus measurements: engine artifact \`v1.0-validation-json\` (engine_version \`${json.engine_version}\`, generated in run ${json.run_url}).`,
+    `- Corpus measurements: engine artifact \`v1.0-validation-json\` (engine_version \`${json.engine_version ?? engineMissing}\`, generated in run ${json.run_url ?? engineMissing}).`,
     '',
   );
 
@@ -235,40 +234,9 @@ export function buildReportV12(input) {
     out.push('');
   }
 
-  const regressionStats = (json.statistics ?? []).filter((s) => /^regress\.|^logistic\./.test(s.id));
-  out.push(
-    '## Regression statistics added in v1.2', '',
-    `Every \`regress.*\` and \`logistic.*\` row emitted by the engine run’s \`v1.0-validation-json\` artifact (${fmt(regressionStats.length)} rows).`,
-    '', '| Statistic | Method | Class | References | Cases | Worst relative error |', '|---|---|---|---|---|---|---|',
-  );
-  for (const s of regressionStats) {
-    const refs = Object.values(s.references ?? {});
-    out.push(row([s.id, s.method, s.class, refs.length === 0 ? '—' : refs.join('; '), s.cases, fmtWorst(s)]));
-  }
-  out.push('', '| reference check | mapped values | mismatches | tolerance |', '|---|---|---|---|');
-  if (eng.ei7 !== null) out.push(row([`Epi Info 7 (${eng.ei7.version}, \`ei7/oswego.json\`)`, eng.ei7.mapped, eng.ei7.mismatches, '`ei7_display`']));
-  if (eng.openepi !== null) out.push(row([`OpenEpi (\`openepi/*.json\`, ${fmt(eng.openepi.calculators)} calculators)`, eng.openepi.mapped, eng.openepi.mismatches, '`openepi_display`']));
-  out.push('');
+  pushRegressionSection(out, { json, eng, engineMissing });
 
-  out.push('## Epi Info 7 regression comparison', '');
-  out.push(
-    'The validation-report job runs the otherwise-ignored `ei7_comparison` harness. It exits non-zero by design:',
-    'the mismatch rows are the owner-accepted method differences in the `### v1.2 Task 7` decisions table, so',
-    'the renderer — not the shell — decides whether those rows are exactly the accepted rows. The six accepted',
-    'choices are:', '',
-  );
-  for (const choice of V12_EI7_CHOICES) out.push(`- ${choice}`);
-  out.push('', '| check | result |', '|---|---|', row(['Epi Info 7 regression comparison', ei7.errors.length === 0 ? 'PASS' : 'FAIL']), '');
-  out.push(`Harness result: \`${ei7.harness ?? missing(source.id)}\`; accepted table rows: ${ei7.expectedCount}.`, '');
-  out.push('| case (measured output case) | statistic | term | engine | EI7 | comparison |', '|---|---|---|---|---|---|');
-  for (const r of ei7.rows) out.push(row([`${r.case} (\`${r.outputCase}\`)`, r.statistic, r.term, r.engine, r.ei7, r.verdict]));
-  for (const r of ei7.missing) out.push(row([r.case, r.statistic, r.term, r.engine, r.ei7, 'no longer measured']));
-  if (ei7.rows.length === 0 && ei7.missing.length === 0) out.push(row(['none', missing(source.id), '', '', '', 'FAIL']));
-  if (ei7.errors.length > 0) {
-    out.push('', 'Validation errors:');
-    for (const e of ei7.errors) out.push(`- ${e}`);
-  }
-  out.push('');
+  pushEi7Section(out, { ei7, sourceId: source.id });
 
   out.push('## Tool equivalence and MCP conformance', '');
   out.push(`Read from tools run ${input.toolsRun?.url ?? ''}. Node \`--test\` names missing from a leg are reported as missing, never as passed.`, '');
@@ -296,30 +264,12 @@ export function buildReportV12(input) {
   }
   out.push('');
 
-  out.push('## Collection bridge goldens', '');
-  const bridgeCargo = parseCargoResult(input.bridgeRun?.testJobLog ?? '');
-  const bridgeNamed = parseCargoNamedTests(input.bridgeRun?.testJobLog ?? '');
-  const bridgeNode = parseNodeTestLog(input.bridgeRun?.testJobLog ?? '');
-  const client = parseVitestFileCount(input.bridgeRun?.testJobLog ?? '', 'bridge-client.test.ts');
-  const browser = parseVitestFileCount(input.bridgeRun?.testJobLog ?? '', 'bridge.browser.test.ts');
-  out.push('| bridge check | measured | result |', '|---|---|---|');
-  out.push(row(['recorded API pulls replay to goldens (`pull_replays_recorded_responses_to_golden`)', bridgeCargo === null ? missing(input.bridgeRun?.id ?? source.id) : `${bridgeCargo.passed} passed / ${bridgeCargo.failed} failed`, bridgeNamed.get('pull_replays_recorded_responses_to_golden') ?? 'not reported']));
-  out.push(row(['secrets are not logged (`token_never_in_logs_store_or_errors`)', bridgeNamed.get('token_never_in_logs_store_or_errors') ?? missing(input.bridgeRun?.id ?? source.id), bridgeNamed.get('token_never_in_logs_store_or_errors') ?? 'not reported']));
-  for (const name of ['open_file_imports_kobo_export_with_xlsform_companion', 'open_file_infers_odk_zip_export_with_xlsform_companion', 'open_file_imports_redcap_raw_export_with_dictionary_companion']) {
-    out.push(row([`\`${name}\``, `${bridgeNode.totals.pass ?? missing(input.bridgeRun?.id ?? source.id)} passed / ${bridgeNode.totals.fail ?? 0} failed`, bridgeNode.tests.get(name) ?? 'missing']));
-  }
-  out.push(row(['bridge IPC client tests', client === null ? missing(input.bridgeRun?.id ?? source.id) : `${client.tests} tests`, client === null ? 'not reported' : client.passed ? 'PASS' : 'FAIL']));
-  out.push(row(['browser re-pull re-import diff tests', browser === null ? missing(input.bridgeRun?.id ?? source.id) : `${browser.tests} tests`, browser === null ? 'not reported' : browser.passed ? 'PASS' : 'FAIL']));
-  const liveSmoke = liveSmokeState(input.bridgeRun?.liveSmokeSteps, missing(input.bridgeRun?.id ?? source.id));
-  out.push(row(['live-smoke', liveSmoke.measured, liveSmoke.result]));
-  out.push('', '### epiora-bridge tests in the engine run', '');
-  const engineBridge = parseCargoNamedTests(epioraBridgeTestSlice(input.engineRun?.jobLog ?? ''));
-  const bridgePass = [...engineBridge.values()].filter((v) => v === 'PASS').length;
-  const bridgeFail = [...engineBridge.values()].filter((v) => v === 'FAIL').length;
-  out.push(`Measured named tests: ${engineBridge.size === 0 ? engineMissing : `${bridgePass} passed / ${bridgeFail} failed`}.`, '');
-  out.push('| test | result |', '|---|---|');
-  for (const [name, result] of engineBridge) out.push(row([`\`${name}\``, result]));
-  out.push('');
+  pushBridgeSections(out, {
+    bridgeRun: input.bridgeRun,
+    engineRun: input.engineRun,
+    sourceId: source.id,
+    engineMissing,
+  });
 
   const command = testResultAfter(input.engineRun?.jobLog ?? '', 'every_reference_program_step_matches');
   const commandResult = resultState(command, input.engineRun?.jobConclusion ?? input.engineRun?.conclusion);
@@ -369,7 +319,12 @@ export function buildReportV12(input) {
   if (axe.size === 0) out.push(row(['all engines', appMissing, appMissing, appMissing, 'not reported']));
   if (e2ePassed !== null) out.push('', `Playwright end-to-end total: **${fmt(e2ePassed)} tests passed** across the three engines.`);
   out.push('', `## Desktop (desktop run ${input.desktopRun.url}, conclusion ${input.desktopRun.conclusion})`, '');
-  for (const a of input.desktopRun?.artifacts ?? []) out.push(`- \`${a.name}\` — ${fmt(a.size_in_bytes)} bytes`);
+  const desktopArtifacts = input.desktopRun?.artifacts ?? [];
+  if (desktopArtifacts.length === 0) {
+    out.push(`- Desktop artifact metadata: **${missing(input.desktopRun?.id ?? source.id)}** — result: **not reported**.`);
+  } else {
+    for (const a of desktopArtifacts) out.push(`- \`${a.name}\` — ${fmt(a.size_in_bytes)} bytes`);
+  }
   const linuxConclusion = input.desktopRun.linuxBundleConclusion ?? input.desktopRun.conclusion;
   const smokeText = smoke.passed ? `PASSED — ${smoke.files ?? ''}` : smoke.files !== null || linuxConclusion === 'failure' ? 'FAILED' : missing(input.desktopRun.id);
   out.push('', `Linux smoke test: **${smokeText}**.`, '');

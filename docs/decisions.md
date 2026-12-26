@@ -11209,8 +11209,19 @@ authentication and OS-keychain/process-memory secret storage as built; and §11.
 count as the one exception to the no-telemetry posture. No date or history line changed.
 
 `docs/v1.1-command-register.md` now marks REGRESS and LOGISTIC `supported` at version 1.2, matching the already
-supported rows in `crates/epiora-lang/register.json`; `node scripts/legacy/register-check.mjs` passes. No count in
-that file was affected. `crates/epiora-lang/register.json` is unchanged.
+supported rows in `crates/epiora-lang/register.json`; `node scripts/legacy/register-check.mjs` passes. The command
+counts are corrected accordingly: supported 39 (v1.0: 3, v1.1: 34, v1.2: 2), planned 35 (v1.3: 24, v1.4: 2,
+v1.5: 2, v1.6: 7), not_planned 12. `crates/epiora-lang/register.json` is unchanged.
+
+The fix-round renderer corrections are evidence presentation only. Missing or empty regression-statistics
+artifacts, missing bridge suite totals and missing desktop artifact metadata render explicit `not reported`
+states rather than zero rows, zero failures or a blank section. The accepted EI7 rows are labelled as differences
+from Epi Info 7, not matches; the summary counts 15 LOGISTIC and 0 REGRESS differing rows without a bare PASS
+when the measured set is exactly the accepted Task 7 table, while extra, changed, missing and compile-error-shaped
+comparison output remains FAIL. Bridge named tests carry their own results, with cargo and node suite totals on
+separate rows labelled as suite totals. A dangling empty R package-list separator is trimmed only in the v1.2
+renderer. The v0.3, v1.0 and v1.1 renderer files are untouched by these corrections, so their output remains
+byte-identical for the same inputs.
 
 `docs/release-notes/v1.2.md` covers pre-release status, unsigned desktop builds, hosted MCP counting,
 `--allow`/`--allow-rows`, the assistant/provider privacy boundary, and the required limitations: no write-back,
@@ -11237,6 +11248,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `app/scripts/validation-report-v0.3.mjs`
 - `app/scripts/validation-report-v1.1.mjs`
 - `app/scripts/validation-report-v1.2-parse.mjs`
+- `app/scripts/validation-report-v1.2-sections.mjs`
 - `app/scripts/validation-report-v1.2.fixtures.mjs`
 - `app/scripts/validation-report-v1.2.mjs`
 - `app/scripts/validation-report-v1.2.test.mjs`
@@ -11269,13 +11281,16 @@ Files outside the Files block modified or created by full path:
 - `app/scripts/validation-report-v1.1.mjs` and `app/scripts/validation-report-v1.mjs` — import the moved shared
   parsers only; no renderer logic changed.
 - `app/scripts/validation-report-v1.2.mjs`, `app/scripts/validation-report-v1.2-parse.mjs`,
-  `app/scripts/validation-report-v1.2.fixtures.mjs` and `app/scripts/validation-report-v1.2.test.mjs` —
-  owner-authorised v1.2 renderer, fail-closed EI7 validation, fixture inputs and node tests.
+  `app/scripts/validation-report-v1.2-sections.mjs`, `app/scripts/validation-report-v1.2.fixtures.mjs` and
+  `app/scripts/validation-report-v1.2.test.mjs` — owner-authorised v1.2 renderer, fail-closed EI7 validation,
+  evidence-section renderers, fixture inputs and node tests.
 - `app/scripts/validation-report.mjs` — dispatches `v1.2`, re-exports the pure renderers and exits non-zero when
   the checked EI7 comparison input is invalid; v0.3/v1.0/v1.1 dispatch remains.
 - `app/src-tauri/Cargo.lock` — mechanical lockfile update for the app workspace version bump.
-- `docs/releasing.md` — owner-directed version-specific release values, the v1.2 rollback instruction and the
-  Task 20 owner follow-up to delete the `2026-12-23` `mcp-counts` key manually.
+- `docs/releasing.md` — owner-directed version-specific release values, the v1.2 rollback instruction, the
+  Task 20 owner follow-up to delete the `2026-12-23` `mcp-counts` key manually, and owner checks that the
+  `epiora.org` domain is registered/attached with HTTPS before publishing, that `https://epiora.org/mcp` answers
+  an MCP `initialize` request after deploy, and that no directory listing is submitted before that check passes.
 - `scripts/check-app.sh` — the licence check pins `epiora-app@<version>`, so its first-party exclusion moves to
   1.2.0 with the app version.
 - `docs/decisions.md` — this required implementation and file-accounting entry.

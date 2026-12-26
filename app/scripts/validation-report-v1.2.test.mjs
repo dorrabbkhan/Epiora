@@ -102,8 +102,22 @@ test('ei7_regression_comparison_lists_rows_and_six_accepted_choices', () => {
     const row = lines.find((l) =>
       l.startsWith(`| ${key} `) && l.includes(`| ${statistic} | ${term} | ${engine} | ${ei7} |`));
     assert.ok(row !== undefined, `comparison row missing for ${key} ${statistic} ${term}:\n${report}`);
-    assert.ok(row.endsWith('| match |'), `comparison row is not a match: ${row}`);
+    assert.ok(row.endsWith('| differs from Epi Info 7 — accepted (v1.2 Task 7) |'),
+      `accepted difference mislabeled as agreement: ${row}`);
   }
+  assert.ok(report.includes('| case (measured output case) | statistic | term | engine | EI7 | status |'),
+    'status column missing');
+  assert.ok(report.includes('Epi Info 7 stops at an earlier coefficient vector.'), 'reason sentence missing');
+  const summary = rowStarting('| Epi Info 7 regression comparison |');
+  assert.equal(summary,
+    '| Epi Info 7 regression comparison | checked — 15 LOGISTIC rows and 0 REGRESS rows differ beyond `ei7_display`; this set is exactly the accepted v1.2 Task 7 table |');
+  const section = report.slice(
+    report.indexOf('## Epi Info 7 regression comparison'),
+    report.indexOf('## Tool equivalence and MCP conformance'),
+  );
+  assert.ok(!section.includes('| match |'), 'a difference is labeled as a match');
+  assert.ok(!section.includes('| Epi Info 7 regression comparison | PASS |'),
+    'accepted differences are summarized as a bare PASS');
   assert.ok(rowStarting('## Epi Info 7 regression comparison') !== undefined);
 });
 
@@ -112,16 +126,22 @@ test('ei7_regression_comparison_rejects_extra_changed_missing_and_unterminated_o
     ei7RegressionLog: `${V12_EI7_COMPARISON_LOG}\ncase=ei7/regress/L8 statistic=coef term=(intercept) engine=1 ei7=1`,
   });
   assert.ok(validateV12Input(withExtra).some((e) => e.includes('not in the Task 7 table')));
+  assert.ok(buildReportV12(withExtra).includes('| Epi Info 7 regression comparison | FAIL |'),
+    'an extra row must render FAIL');
 
   const changed = buildV12Input({
     ei7RegressionLog: V12_EI7_COMPARISON_LOG.replace('23.454545454536753', '23.454545454536754'),
   });
   assert.ok(validateV12Input(changed).some((e) => e.includes('changed engine value')));
+  assert.ok(buildReportV12(changed).includes('| Epi Info 7 regression comparison | FAIL |'),
+    'a changed value must render FAIL');
 
   const missingRow = buildV12Input({
     ei7RegressionLog: V12_EI7_COMPARISON_LOG.split('\n').filter((l) => !l.includes('or_ci_lower')).join('\n'),
   });
   assert.ok(validateV12Input(missingRow).some((e) => e.includes('no longer measured')));
+  assert.ok(buildReportV12(missingRow).includes('| Epi Info 7 regression comparison | FAIL |'),
+    'a missing accepted row must render FAIL');
 
   const noHarness = buildV12Input({
     ei7RegressionLog: V12_EI7_COMPARISON_LOG.split('\n').filter((l) => !l.startsWith('test result:')).join('\n'),
@@ -172,12 +192,45 @@ test('bridge_goldens_engine_tests_and_live_smoke_are_reported_truthfully', () =>
     'open_file_imports_redcap_raw_export_with_dictionary_companion',
     'select_multiple_space_separated_splits_to_choice_fields',
     'redcap_date_mdy_parses_by_validation',
-    '14 passed / 0 failed',
-    '3 passed / 0 failed',
     '9 tests',
   ]) {
     assert.ok(report.includes(text), `${text} missing`);
   }
+
+  const pull = lines.find((l) => l.startsWith('| recorded API pulls replay to goldens'));
+  assert.ok(pull !== undefined && pull.endsWith('| PASS |'), pull);
+  assert.ok(!pull.includes('14 passed / 0 failed'),
+    `suite total attributed to the named pull test: ${pull}`);
+  const cargoSuite = lines.find((l) => l.startsWith('| cargo bridge suite total'));
+  assert.ok(cargoSuite !== undefined, 'cargo suite-total row missing');
+  assert.ok(cargoSuite.includes('suite total'), cargoSuite);
+  assert.ok(cargoSuite.includes('| 14 passed / 0 failed | PASS |'), cargoSuite);
+
+  for (const name of [
+    'open_file_imports_kobo_export_with_xlsform_companion',
+    'open_file_infers_odk_zip_export_with_xlsform_companion',
+    'open_file_imports_redcap_raw_export_with_dictionary_companion',
+  ]) {
+    const row = lines.find((l) => l.startsWith(`| \`${name}\` |`));
+    assert.ok(row !== undefined && row.endsWith('| PASS |'), `${name}: ${row}`);
+    assert.ok(!row.includes('3 passed / 0 failed'),
+      `suite total attributed to named test ${name}: ${row}`);
+  }
+  const nodeSuite = lines.find((l) => l.startsWith('| node open-file suite total'));
+  assert.ok(nodeSuite !== undefined, 'node suite-total row missing');
+  assert.ok(nodeSuite.includes('suite total'), nodeSuite);
+  assert.ok(nodeSuite.includes('| 3 passed / 0 failed | PASS |'), nodeSuite);
+
+  const missingOne = buildV12Input();
+  missingOne.bridgeRun.testJobLog = missingOne.bridgeRun.testJobLog
+    .split('\n')
+    .filter((l) => !l.includes('open_file_infers_odk_zip_export_with_xlsform_companion'))
+    .join('\n');
+  const missingOut = buildReportV12(missingOne);
+  const missingRow = missingOut.split('\n').find((l) =>
+    l.startsWith('| `open_file_infers_odk_zip_export_with_xlsform_companion` |'));
+  assert.ok(missingRow.endsWith('| missing |'), missingRow);
+
   const live = lines.find((l) => l.startsWith('| live-smoke |'));
   assert.ok(live !== undefined, 'live-smoke row missing');
   assert.ok(live.includes('not run'), live);
@@ -221,4 +274,75 @@ test('missing_measurements_are_not_zero_or_pass', () => {
   const logisticGate = out.split('\n').find((l) => l.startsWith('| `logistic_large`'));
   assert.ok(!logisticGate.endsWith('| PASS |'), logisticGate);
   assert.ok(!logisticGate.includes('| 0 ms |'), logisticGate);
+});
+
+test('missing_validation_json_and_reference_summaries_are_not_zero_rows_or_empty_tables', () => {
+  for (const validationJson of [
+    undefined,
+    { engine_version: '1.0.0', commit: V12_SHA, run_url: V12_ENGINE_URL, statistics: [] },
+  ]) {
+    const input = buildV12Input();
+    input.engineRun.validationMd = '';
+    input.engineRun.validationJson = validationJson;
+    const out = buildReportV12(input);
+    const section = out.slice(
+      out.indexOf('## Regression statistics added in v1.2'),
+      out.indexOf('## Epi Info 7 regression comparison'),
+    );
+    assert.ok(!section.includes('(0 rows)'), section);
+    assert.ok(section.includes('not reported by run 51973687293'), section);
+    assert.ok(section.includes('regression statistics result: **not reported**'), section);
+    assert.ok(section.includes('Reference-check result: **not reported**'), section);
+    assert.ok(!section.includes('| PASS |'), section);
+    assert.ok(!out.includes('engine_version `undefined`'), 'missing engine version rendered as undefined');
+  }
+});
+
+test('missing_bridge_suite_totals_are_not_rendered_as_zero_failures', () => {
+  const input = buildV12Input();
+  input.bridgeRun.testJobLog = input.bridgeRun.testJobLog
+    .split('\n')
+    .filter((l) => !l.includes('test result:') && !l.includes('ℹ pass') && !l.includes('ℹ fail'))
+    .join('\n');
+  const out = buildReportV12(input);
+  const section = out.slice(
+    out.indexOf('## Collection bridge goldens'),
+    out.indexOf('## Epi Info 7 command reference corpus'),
+  );
+  const cargoSuite = section.split('\n').find((l) => l.startsWith('| cargo bridge suite total'));
+  const nodeSuite = section.split('\n').find((l) => l.startsWith('| node open-file suite total'));
+  assert.ok(cargoSuite.includes('not reported by run 51350155566'), cargoSuite);
+  assert.ok(cargoSuite.endsWith('| not reported |'), cargoSuite);
+  assert.ok(nodeSuite.includes('not reported by run 51350155566'), nodeSuite);
+  assert.ok(nodeSuite.endsWith('| not reported |'), nodeSuite);
+  assert.ok(!section.includes('not reported by run 51350155566 passed / 0 failed'), section);
+  assert.ok(!section.includes('| undefined passed /'), section);
+});
+
+test('missing_desktop_artifact_metadata_is_reported', () => {
+  const input = buildV12Input();
+  input.desktopRun.artifacts = [];
+  const out = buildReportV12(input);
+  const section = out.slice(
+    out.indexOf('## Desktop (desktop run'),
+    out.indexOf('## Sizes from the perf summary'),
+  );
+  assert.ok(section.includes('artifact metadata: **not reported by run 51973687315**'), section);
+  assert.ok(section.includes('result: **not reported**'), section);
+});
+
+test('regression_references_drop_a_dangling_empty_package_separator', () => {
+  const input = buildV12Input();
+  input.engineRun.validationJson = {
+    ...input.engineRun.validationJson,
+    statistics: input.engineRun.validationJson.statistics.map((s) =>
+      s.id === 'regress.r_squared'
+        ? { ...s, references: { r: 'R version 4.6.2 (2026-10-29): ' } }
+        : s),
+  };
+  const out = buildReportV12(input);
+  const row = out.split('\n').find((l) => l.startsWith('| regress.r_squared |'));
+  assert.ok(row.includes('R version 4.6.2 (2026-10-29) |'), row);
+  assert.ok(!row.includes('R version 4.6.2 (2026-10-29):  |'), row);
+  assert.ok(!row.includes('R version 4.6.2 (2026-10-29): |'), row);
 });
