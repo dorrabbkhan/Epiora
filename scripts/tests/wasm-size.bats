@@ -41,9 +41,13 @@ make_module_tree() {
   mkdir -p \
     "$root/crates/epiora-legacy-wasm/pkg" \
     "$root/crates/epiora-lang-wasm/pkg" \
+    "$root/crates/epiora-bridge-wasm/pkg" \
+    "$root/crates/epiora-model-wasm/pkg" \
     "$root/app/public/mdb"
   head -c 1024 /dev/zero > "$root/crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm"
   head -c 1024 /dev/zero > "$root/crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm"
+  head -c 1024 /dev/zero > "$root/crates/epiora-bridge-wasm/pkg/epiora_bridge_wasm_bg.wasm"
+  head -c 1024 /dev/zero > "$root/crates/epiora-model-wasm/pkg/epiora_model_wasm_bg.wasm"
   head -c 1024 /dev/zero > "$root/app/public/mdb/mdb.wasm"
 }
 
@@ -51,6 +55,8 @@ make_module_tree() {
   cases=(
     "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm 149340"
     "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm 257988"
+    "epiora-bridge-wasm crates/epiora-bridge-wasm/pkg/epiora_bridge_wasm_bg.wasm 332507"
+    "epiora-model-wasm crates/epiora-model-wasm/pkg/epiora_model_wasm_bg.wasm 359643"
     "mdb app/public/mdb/mdb.wasm 51487"
   )
   for case in "${cases[@]}"; do
@@ -73,15 +79,28 @@ make_module_tree() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"epiora-legacy-wasm: "* ]]
   [[ "$output" == *"epiora-lang-wasm: "* ]]
+  [[ "$output" == *"epiora-bridge-wasm: "* ]]
+  [[ "$output" == *"epiora-model-wasm: "* ]]
   [[ "$output" == *"mdb: "* ]]
 }
 
-@test "gate fails when a module is missing" {
-  root="$BATS_TEST_TMPDIR/tree-missing"
-  make_module_tree "$root"
-  rm "$root/app/public/mdb/mdb.wasm"
-  run "$REPO/scripts/wasm-size.sh" gate "$root"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"mdb: not built"* ]]
-  [[ "$output" == *"wasm size gate: mdb is not built at app/public/mdb/mdb.wasm"* ]]
+@test "gate fails when any gated module is missing" {
+  cases=(
+    "epiora-legacy-wasm crates/epiora-legacy-wasm/pkg/epiora_legacy_wasm_bg.wasm"
+    "epiora-lang-wasm crates/epiora-lang-wasm/pkg/epiora_lang_wasm_bg.wasm"
+    "epiora-bridge-wasm crates/epiora-bridge-wasm/pkg/epiora_bridge_wasm_bg.wasm"
+    "epiora-model-wasm crates/epiora-model-wasm/pkg/epiora_model_wasm_bg.wasm"
+    "mdb app/public/mdb/mdb.wasm"
+  )
+  for case in "${cases[@]}"; do
+    read -r name rel <<< "$case"
+    root="$BATS_TEST_TMPDIR/tree-missing-$name"
+    make_module_tree "$root"
+    rm "$root/$rel"
+
+    run "$REPO/scripts/wasm-size.sh" gate "$root"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"$name: not built"* ]]
+    [[ "$output" == *"wasm size gate: $name is not built at $rel"* ]]
+  done
 }

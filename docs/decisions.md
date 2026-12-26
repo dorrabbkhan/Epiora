@@ -11088,3 +11088,53 @@ only manual deploys from a worktree; CI checkouts are normal clones and resolve 
 release workflow is unchanged by it.
 
 Supersedes: —
+
+### v1.2 Task 19 — owner-picked regression gates (2026-12-26)
+
+Decision: the v1.2 Task 18 measurements become gates exactly at the owner's PR #163 option-B values:
+`logistic_large` median of successful samples ≤ **2,932 ms**; `epiora-model-wasm` ≤ **359,643 bytes**
+after `gzip -9`; `epiora-bridge-wasm` ≤ **332,507 bytes** after `gzip -9`. No other threshold, budget,
+fixture or decision rule changed; the existing gates keep their exact values.
+
+`logistic_large` uses the existing perf-gate rule: the median of successful samples in the invocation's
+batch/profile must be at or below the threshold, a scenario with no successful sample fails, and a
+filtered dispatch whose scenario list omits it reports `not run (filtered)` instead of failing. Because
+the scenario's synthetic cohort is fixed at 250,000 rows and its name has no CSV-row suffix, it is
+evaluated whenever the harness runs it, at any `PERF_ROWS` label, like `legacy_import_large`.
+
+The filtered-dispatch exception never covers the perf artifact itself. Zero `results.jsonl` lines for the
+current batch/profile means the artifact is absent, empty or stale and fails the gate even when the run is
+filtered. The app perf job also requires non-empty `results.jsonl`, `summary.md`, `gates.md` and
+`wasm-sizes.txt` before upload; a wholly missing artifact is an upload error rather than a warning.
+`scripts/wasm-size.sh report` keeps its report-only behavior. Its `gate` mode now applies the model and
+bridge budgets above, so a missing wasm-size entry for any gated module fails. `engine.yml` already built
+both modules before the gate; its change is the provenance comment only.
+
+Exact file accounting (`git diff --name-only main`):
+
+- `.github/workflows/app.yml`
+- `.github/workflows/engine.yml`
+- `app/perf/gate-eval.ts`
+- `app/perf/perf.spec.ts`
+- `app/perf/scenarios/logistic.ts`
+- `app/scripts/perf-gate.test.mjs`
+- `docs/decisions.md`
+- `scripts/tests/wasm-size.bats`
+- `scripts/wasm-size.sh`
+
+Files outside the Task 19 Files block modified by full path:
+
+- `app/perf/perf.spec.ts` — updates the harness contract comment so it no longer describes
+  `logistic_large` as ungated; no behavior change.
+- `app/perf/scenarios/logistic.ts` — updates the scenario comment from report-only to gated at the
+  owner-picked threshold; no behavior change.
+- `app/scripts/perf-gate.test.mjs` — gate-eval unit coverage for the exact 2,932 ms boundary,
+  above-threshold failure, missing unfiltered scenario, filtered dispatch behavior, row-independent
+  non-`1m` evaluation and the missing-artifact failure.
+- `scripts/tests/wasm-size.bats` — gate coverage for the exact model/bridge budgets and for a missing
+  wasm-size entry in every gated module; tests ship with the code they test.
+- `docs/decisions.md` — this required implementation and file-accounting entry.
+
+No dependency was added.
+
+Supersedes: —

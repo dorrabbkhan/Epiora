@@ -2,9 +2,10 @@
 // 18–19) — Chromium only, production build. Task 16 measured; Task 17
 // gates: the file's last test enforces the owner-picked thresholds in
 // gate-eval.ts's GATES (PR #52; means_1m with the owner's PR #94
-// pick; legacy_import_large with the owner's PR #131 pick) — a
+// pick; legacy_import_large with the owner's PR #134 re-pick;
+// logistic_large with the owner's PR #163 option-B decision) — a
 // scenario passes when the median `ms` of its successful samples is ≤
-// the threshold. Every other scenario is reported, never gated.
+// the threshold. Every scenario outside GATES is reported, never gated.
 //
 // PERF_SCENARIOS (the `scenarios` dispatch input, owner instruction
 // 2026-11-19) restricts which scenarios a sample runs — push to main
