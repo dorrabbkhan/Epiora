@@ -147,9 +147,11 @@ jobs:
           fi
 
       # Lazily-loaded modules (v1.1 Task 13): built so the size gate
-      # measures this run's binaries. Budgets are owner-picked on
-      # PR #131 (v1.1 Task 19); the mdb module is the committed
-      # app/public/mdb/mdb.wasm file.
+      # measures this run's binaries. Legacy/lang/mdb budgets are
+      # owner-picked on PR #131 (v1.1 Task 19); bridge/model budgets are
+      # the owner's v1.2 Task 18 decision (PR #163 option B). The mdb
+      # module is the committed app/public/mdb/mdb.wasm file, and a
+      # missing module fails the gate.
       - name: Build lazy wasm modules (release)
         run: |
           ./scripts/wasm-build.sh release epiora-legacy-wasm

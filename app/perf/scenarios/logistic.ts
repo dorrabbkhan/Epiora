@@ -3,8 +3,8 @@
 // (snapshot load, lang-wasm replay) plus the program-planner
 // REGRESS/LOGISTIC path (lazy model-wasm load, IRLS fit, run insert).
 // `ms` is the sum; `open_ms` and `model_ms` are recorded separately.
-// CSV import is fixture setup, not part of `ms`. Reported only — no
-// gate before the owner picks the threshold.
+// CSV import is fixture setup, not part of `ms`. v1.2 Task 19 gates
+// the median at the owner-picked 2,932 ms (PR #163 option B).
 //
 // The cohort is 250,000 rows: one quarter of the established
 // 1,000,000-row perf dataset. LOGISTIC pays several full design-matrix

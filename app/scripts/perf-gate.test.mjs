@@ -41,6 +41,8 @@ test('gate counts samples recorded by an earlier worker of the same invocation',
     { batch: recorded, profile: 'persistent', run: 2, scenario: 'means_1m', ms: 2_200 },
     { batch: recorded, profile: 'persistent', run: 1, scenario: 'legacy_import_large', ms: 2_500 },
     { batch: recorded, profile: 'persistent', run: 2, scenario: 'legacy_import_large', ms: 2_600 },
+    { batch: recorded, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 1_800 },
+    { batch: recorded, profile: 'persistent', run: 2, scenario: 'logistic_large', ms: 1_900 },
   ];
   const { markdown, failures } = evaluateGates(lines, {
     batch: gateBatch,
@@ -52,6 +54,7 @@ test('gate counts samples recorded by an earlier worker of the same invocation',
   assert.match(markdown, /\| open_tables_1m \| 2 \|/);
   assert.match(markdown, /\| means_1m \| 2 \|/);
   assert.match(markdown, /\| legacy_import_large \| 2 \|/);
+  assert.match(markdown, /\| logistic_large \| 2 \|/);
 });
 
 test('batch id is per-invocation; stale runs are still excluded', () => {
@@ -66,6 +69,7 @@ test('batch id is per-invocation; stale runs are still excluded', () => {
     { batch, profile: 'persistent', run: 1, scenario: 'open_tables_1m', ms: 2_000 },
     { batch, profile: 'persistent', run: 1, scenario: 'means_1m', ms: 2_100 },
     { batch, profile: 'persistent', run: 1, scenario: 'legacy_import_large', ms: 2_500 },
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 1_800 },
     // If this stale line were counted, import_1m's median would
     // move above the 89,550 ms threshold.
     { batch: batchId({}, nextInvocation), profile: 'persistent', run: 9, scenario: 'import_1m', ms: 9_000_000 },
@@ -106,6 +110,7 @@ test('filtered run reports a gated scenario it did not run instead of failing', 
   assert.deepEqual(failures, [], failures.join('; '));
   assert.match(markdown, /\| means_1m \| — \| — \| — \| — \| 3173 \| not run \(filtered\) \|/);
   assert.match(markdown, /\| legacy_import_large \| — \| — \| — \| — \| 5343 \| not run \(filtered\) \|/);
+  assert.match(markdown, /\| logistic_large \| — \| — \| — \| — \| 2932 \| not run \(filtered\) \|/);
 });
 
 test('unfiltered run fails a missing gated scenario, as before', () => {
@@ -117,6 +122,7 @@ test('unfiltered run fails a missing gated scenario, as before', () => {
     { batch, profile: 'persistent', run: 1, scenario: 'import_1m', ms: 60_000 },
     { batch, profile: 'persistent', run: 1, scenario: 'open_tables_1m', ms: 2_000 },
     { batch, profile: 'persistent', run: 1, scenario: 'legacy_import_large', ms: 2_500 },
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 1_800 },
   ];
   const { failures } = evaluateGates(lines, {
     batch,
@@ -155,6 +161,7 @@ test('unfiltered run fails when legacy_import_large is missing', () => {
     { batch, profile: 'persistent', run: 1, scenario: 'import_1m', ms: 60_000 },
     { batch, profile: 'persistent', run: 1, scenario: 'open_tables_1m', ms: 2_000 },
     { batch, profile: 'persistent', run: 1, scenario: 'means_1m', ms: 2_100 },
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 1_800 },
   ];
   const { failures } = evaluateGates(lines, {
     batch,
@@ -222,4 +229,110 @@ test('legacy_import_large is gated at a non-1m row label', () => {
   });
   assert.deepEqual(failures, ['legacy_import_large: median 5344 ms > 5343 ms']);
   assert.match(markdown, /\| legacy_import_large \| 1 \| 0 \| 0 \| 5344 \| 5343 \| FAIL \|/);
+});
+
+test('unfiltered run fails when logistic_large is missing', () => {
+  const batch = 'ci-1-x1';
+  const lines = [
+    { batch, profile: 'persistent', run: 1, scenario: 'import_1m', ms: 60_000 },
+    { batch, profile: 'persistent', run: 1, scenario: 'open_tables_1m', ms: 2_000 },
+    { batch, profile: 'persistent', run: 1, scenario: 'means_1m', ms: 2_100 },
+    { batch, profile: 'persistent', run: 1, scenario: 'legacy_import_large', ms: 2_500 },
+  ];
+  const { failures } = evaluateGates(lines, {
+    batch,
+    profile: 'persistent',
+    label: '1m',
+  });
+  assert.deepEqual(failures, ['logistic_large: no successful sample']);
+});
+
+test('filtered dispatch listing logistic_large evaluates its gate', () => {
+  const batch = 'ci-1-x1';
+  const lines = [
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 2_000 },
+  ];
+  const { markdown, failures } = evaluateGates(lines, {
+    batch,
+    profile: 'persistent',
+    label: '1m',
+    filtered: true,
+  });
+  assert.deepEqual(failures, [], failures.join('; '));
+  assert.match(markdown, /\| logistic_large \| 1 \| 0 \| 0 \| 2000 \| 2932 \| PASS \|/);
+});
+
+test('logistic_large passes at the owner threshold', () => {
+  const batch = 'ci-1-x1';
+  const lines = [
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 2_932 },
+  ];
+  const { markdown, failures } = evaluateGates(lines, {
+    batch,
+    profile: 'persistent',
+    label: '1m',
+    filtered: true,
+  });
+  assert.deepEqual(failures, [], failures.join('; '));
+  assert.match(markdown, /\| logistic_large \| 1 \| 0 \| 0 \| 2932 \| 2932 \| PASS \|/);
+});
+
+test('logistic_large fails above the owner threshold', () => {
+  const batch = 'ci-1-x1';
+  const lines = [
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 2_933 },
+  ];
+  const { markdown, failures } = evaluateGates(lines, {
+    batch,
+    profile: 'persistent',
+    label: '1m',
+    filtered: true,
+  });
+  assert.deepEqual(failures, ['logistic_large: median 2933 ms > 2932 ms']);
+  assert.match(markdown, /\| logistic_large \| 1 \| 0 \| 0 \| 2933 \| 2932 \| FAIL \|/);
+});
+
+test('logistic_large is gated at a non-1m row label', () => {
+  const batch = 'ci-1-x1';
+  const lines = [
+    { batch, profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 2_933 },
+  ];
+  const { markdown, failures } = evaluateGates(lines, {
+    batch,
+    profile: 'persistent',
+    label: '100k',
+    filtered: true,
+  });
+  assert.deepEqual(failures, ['logistic_large: median 2933 ms > 2932 ms']);
+  assert.match(markdown, /\| logistic_large \| 1 \| 0 \| 0 \| 2933 \| 2932 \| FAIL \|/);
+});
+
+test('a filtered invocation with no current-batch lines fails as a missing perf artifact', () => {
+  // The filtered-dispatch exception covers a scenario the filter did
+  // not run; it must never turn an absent or stale results.jsonl into
+  // a pass (owner decision, v1.2 Task 19).
+  const { failures } = evaluateGates([], {
+    batch: 'ci-1-x1',
+    profile: 'persistent',
+    label: '1m',
+    filtered: true,
+  });
+  assert.deepEqual(failures, [
+    'perf results artifact: no lines for batch ci-1-x1 (persistent)',
+  ]);
+});
+
+test('a filtered invocation with only stale-batch lines fails as a missing perf artifact', () => {
+  const lines = [
+    { batch: 'stale-batch', profile: 'persistent', run: 1, scenario: 'logistic_large', ms: 2_000 },
+  ];
+  const { failures } = evaluateGates(lines, {
+    batch: 'ci-1-x1',
+    profile: 'persistent',
+    label: '1m',
+    filtered: true,
+  });
+  assert.deepEqual(failures, [
+    'perf results artifact: no lines for batch ci-1-x1 (persistent)',
+  ]);
 });

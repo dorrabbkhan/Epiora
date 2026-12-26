@@ -17,17 +17,21 @@
 // legacy_import_large: owner re-pick on 2026-12-02 in PR #134 —
 // worst observed p90 4,273.9 ms (run 46737257704) × 1.25, rounded up;
 // this supersedes the PR #131 pick of 3,255 ms for this scenario only.
+// logistic_large: owner decision on 2026-12-24 in PR #163 (option B) —
+// max observed p90 2,345.4 ms × 1.25, rounded up.
 // A scenario passes when the median `ms` of its successful samples is
 // ≤ the threshold; a scenario with no successful sample cannot pass.
 // The CSV-row gates evaluate the `1m` scenario names only: a run at
 // another PERF_ROWS records `*_<label>` names they do not apply to.
-// `legacy_import_large` has no row suffix, so it is evaluated whenever
-// the harness runs it, at any PERF_ROWS label.
+// `legacy_import_large` and `logistic_large` have no row suffix, so
+// they are evaluated whenever the harness runs them, at any PERF_ROWS
+// label.
 export const GATES: Record<string, number> = {
   import_1m: 89_550, // p90 71,639.3 ms × 1.25
   open_tables_1m: 2_874, // p90 2,299.2 ms × 1.25
   means_1m: 3_173, // p90 2,538.2 ms × 1.25 (owner pick, PR #94)
   legacy_import_large: 5_343, // worst p90 4,273.9 ms (run 46737257704) × 1.25 (owner re-pick 2026-12-02, PR #134; was 3,255, PR #131)
+  logistic_large: 2_932, // max p90 2,345.4 ms × 1.25 (owner decision 2026-12-24, PR #163 option B)
 };
 
 const ROW_LABEL_GATES = new Set(['import_1m', 'open_tables_1m', 'means_1m']);
@@ -70,8 +74,11 @@ export function medianOf(samples: number[]): number {
  *  instruction, v1.0 Task 19, 2026-11-19): a gated scenario that did
  *  not run at all is reported `not run (filtered)` instead of FAIL.
  *  A scenario that ran but produced no successful sample — or that is
- *  missing on an unfiltered run — still FAILs. Returns the gates.md
- *  markdown and the failure list — empty means pass. */
+ *  missing on an unfiltered run — still FAILs. The filtered exception
+ *  never covers the artifact itself: zero lines for this batch/profile
+ *  means results.jsonl is absent, empty or stale, and is a failure
+ *  (owner decision, v1.2 Task 19). Returns the gates.md markdown and
+ *  the failure list — empty means pass. */
 export function evaluateGates(
   lines: PerfLine[],
   opts: {
@@ -92,13 +99,19 @@ export function evaluateGates(
     '',
   ];
   const failures: string[] = [];
+  if (mine.length === 0) {
+    const missing =
+      `perf results artifact: no lines for batch ${opts.batch} (${opts.profile})`;
+    failures.push(missing);
+    out.push(`**FAIL:** ${missing}.`, '');
+  }
 
   const rowGatesApply = opts.label === '1m';
   if (!rowGatesApply) {
     out.push(
       `Not evaluated for the CSV-row gates — scenarios are \`*_${opts.label}\`; ` +
         'those owner thresholds apply to the `1m` names only. ' +
-        '`legacy_import_large` is row-independent and is still evaluated.',
+        '`legacy_import_large` and `logistic_large` are row-independent and are still evaluated.',
       '',
     );
   }
