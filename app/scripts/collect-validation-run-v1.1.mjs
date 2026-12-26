@@ -137,12 +137,14 @@ export function collectV11(runUrl, overrides = {}) {
       importRun: {
         id: importMeta.id,
         url: importMeta.html_url,
+        sha: importMeta.head_sha,
         conclusion: importMeta.conclusion,
         jobLog: jobLog(importJob),
       },
       engineRun: {
         id: engineMeta.id,
         url: engineMeta.html_url,
+        sha: engineMeta.head_sha,
         conclusion: engineMeta.conclusion,
         jobConclusion: engineJob?.conclusion ?? null,
         validationMd,
@@ -153,6 +155,7 @@ export function collectV11(runUrl, overrides = {}) {
       rExportRun: {
         id: rExportMeta.id,
         url: rExportMeta.html_url,
+        sha: rExportMeta.head_sha,
         conclusion: rExportMeta.conclusion,
         jobConclusion: rExportJob?.conclusion ?? null,
         jobLog: jobLog(rExportJob),
@@ -160,6 +163,7 @@ export function collectV11(runUrl, overrides = {}) {
       desktopRun: {
         id: desktopMeta.id,
         url: desktopMeta.html_url,
+        sha: desktopMeta.head_sha,
         conclusion: desktopMeta.conclusion,
         linuxBundleConclusion: linuxJob?.conclusion ?? null,
         artifacts: artifactsOf(desktopMeta).map((a) => ({ name: a.name, size_in_bytes: a.size_in_bytes })),
@@ -168,6 +172,7 @@ export function collectV11(runUrl, overrides = {}) {
       legacyRun: {
         id: legacyMeta.id,
         url: legacyMeta.html_url,
+        sha: legacyMeta.head_sha,
         conclusion: legacyMeta.conclusion,
         mdbConclusion: mdbJob?.conclusion ?? null,
         sqlserverConclusion: sqlJob?.conclusion ?? null,

@@ -47,7 +47,7 @@ on:
         type: boolean
         default: false
       validation_run:
-        description: 'validation-report job: app-workflow run URL to read'
+        description: 'validation-report job: app-workflow run URL to read (v1.1)'
         required: false
         type: string
         default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46769743101'
@@ -76,11 +76,51 @@ on:
         required: false
         type: string
         default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/46688044438'
-      report_version:
-        description: 'validation-report job: report version (v1.1, v1.0, or v0.3)'
+      v12_validation_run:
+        description: 'validation-report job: app-workflow run URL to read (v1.2)'
         required: false
         type: string
-        default: 'v1.1'
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687387'
+      v12_engine_validation_run:
+        description: 'validation-report job: engine run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687293'
+      v12_import_validation_run:
+        description: 'validation-report job: import run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687340'
+      v12_r_export_validation_run:
+        description: 'validation-report job: r-export run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51350004166'
+      v12_desktop_validation_run:
+        description: 'validation-report job: desktop run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687315'
+      v12_legacy_validation_run:
+        description: 'validation-report job: legacy workflow-dispatch run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973772359'
+      tools_validation_run:
+        description: 'validation-report job: tools run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51794976319'
+      bridge_validation_run:
+        description: 'validation-report job: bridge run URL (v1.2)'
+        required: false
+        type: string
+        default: 'https://github.com/dorrabbkhan/Epiora/actions/runs/51350155566'
+      report_version:
+        description: 'validation-report job: report version (v1.2, v1.1, v1.0, or v0.3)'
+        required: false
+        type: string
+        default: 'v1.2'
   release:
     types: [published]
 
@@ -781,52 +821,116 @@ jobs:
             target/perf/wasm-sizes.txt
           if-no-files-found: error
 
-  # Validation report (v0.3 Task 18, spec §10.5; v1.0/v1.1 Task 21,
-  # platform §12.10): renders docs/validation/<version>.md from the
-  # source runs' artifacts and job logs via the Actions API. The perf
-  # and desktop results it reports exist only on main-push and manual
-  # runs. v1.1's perf source is the full branch dispatch
-  # https://github.com/dorrabbkhan/Epiora/actions/runs/46769743101 at
-  # dc4ccdd — main 8dbb193 plus the owner's threshold re-pick — because
-  # the re-picked threshold is not on main yet. Its sibling sources are
-  # the 8dbb193 Task-20-merge runs plus the legacy workflow_dispatch
-  # run, overridable with the dispatch inputs; `report_version` keeps
-  # v0.3 and v1.0 reproducible from their recorded runs. The artifact
-  # is committed unchanged as docs/validation/<version>.md.
+  # Validation report (v0.3 Task 18, spec §10.5; v1.0/v1.1/v1.2
+  # Task 21, platform §12.10): renders docs/validation/<version>.md
+  # from the source runs' artifacts and job logs via the Actions API.
+  # v1.2 is the default. Its owner-named sources sit at different
+  # commits because path-filtered tools, bridge and r-export workflows
+  # last ran before the Task 19 merge; the report prints each run's own
+  # commit. The v1.1 inputs keep their recorded defaults, so a dispatch
+  # with `report_version=v1.1` re-renders v1.1 without any URL edits;
+  # v0.3 and v1.0 remain reproducible by dispatching their recorded
+  # source run URLs. The artifact is committed unchanged as
+  # docs/validation/<version>.md.
   validation-report:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: read
     env:
-      VALIDATION_RUN: >-
-        ${{ inputs.validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46769743101' }}
-      ENGINE_VALIDATION_RUN: >-
-        ${{ inputs.engine_validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790714' }}
-      IMPORT_VALIDATION_RUN: >-
-        ${{ inputs.import_validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790683' }}
-      R_EXPORT_VALIDATION_RUN: >-
-        ${{ inputs.r_export_validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790564' }}
-      DESKTOP_VALIDATION_RUN: >-
-        ${{ inputs.desktop_validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790498' }}
-      LEGACY_VALIDATION_RUN: >-
-        ${{ inputs.legacy_validation_run ||
-        'https://github.com/dorrabbkhan/Epiora/actions/runs/46688044438' }}
-      REPORT_VERSION: ${{ inputs.report_version || 'v1.1' }}
+      REPORT_VERSION: ${{ inputs.report_version || 'v1.2' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # inputs.report_version chooses which recorded default set applies.
+      # This keeps `report_version=v1.1` reproducible while v1.2 becomes
+      # the no-override default.
+      - name: Resolve validation source runs
+        shell: bash
+        env:
+          V12_VALIDATION_INPUT: ${{ inputs.v12_validation_run }}
+          V12_ENGINE_INPUT: ${{ inputs.v12_engine_validation_run }}
+          V12_IMPORT_INPUT: ${{ inputs.v12_import_validation_run }}
+          V12_R_EXPORT_INPUT: ${{ inputs.v12_r_export_validation_run }}
+          V12_DESKTOP_INPUT: ${{ inputs.v12_desktop_validation_run }}
+          V12_LEGACY_INPUT: ${{ inputs.v12_legacy_validation_run }}
+          V11_VALIDATION_INPUT: ${{ inputs.validation_run }}
+          V11_ENGINE_INPUT: ${{ inputs.engine_validation_run }}
+          V11_IMPORT_INPUT: ${{ inputs.import_validation_run }}
+          V11_R_EXPORT_INPUT: ${{ inputs.r_export_validation_run }}
+          V11_DESKTOP_INPUT: ${{ inputs.desktop_validation_run }}
+          V11_LEGACY_INPUT: ${{ inputs.legacy_validation_run }}
+          TOOLS_INPUT: ${{ inputs.tools_validation_run }}
+          BRIDGE_INPUT: ${{ inputs.bridge_validation_run }}
+        run: |
+          emit_url() {
+            local name=$1 value=${2:-$3}
+            if [[ ! $value =~ ^https://github\.com/dorrabbkhan/Epiora/actions/runs/[0-9]+$ ]]; then
+              echo "invalid validation source run URL for $name" >&2
+              exit 1
+            fi
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          }
+          if [ "$REPORT_VERSION" = 'v1.2' ]; then
+            emit_url VALIDATION_RUN "$V12_VALIDATION_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687387'
+            emit_url ENGINE_VALIDATION_RUN "$V12_ENGINE_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687293'
+            emit_url IMPORT_VALIDATION_RUN "$V12_IMPORT_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687340'
+            emit_url R_EXPORT_VALIDATION_RUN "$V12_R_EXPORT_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51350004166'
+            emit_url DESKTOP_VALIDATION_RUN "$V12_DESKTOP_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973687315'
+            emit_url LEGACY_VALIDATION_RUN "$V12_LEGACY_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51973772359'
+          else
+            emit_url VALIDATION_RUN "$V11_VALIDATION_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46769743101'
+            emit_url ENGINE_VALIDATION_RUN "$V11_ENGINE_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790714'
+            emit_url IMPORT_VALIDATION_RUN "$V11_IMPORT_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790683'
+            emit_url R_EXPORT_VALIDATION_RUN "$V11_R_EXPORT_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790564'
+            emit_url DESKTOP_VALIDATION_RUN "$V11_DESKTOP_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46687790498'
+            emit_url LEGACY_VALIDATION_RUN "$V11_LEGACY_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/46688044438'
+          fi
+          emit_url TOOLS_VALIDATION_RUN "$TOOLS_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51794976319'
+          emit_url BRIDGE_VALIDATION_RUN "$BRIDGE_INPUT" 'https://github.com/dorrabbkhan/Epiora/actions/runs/51350155566'
 
       - name: Install Node 24
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
 
+      # v1.2's renderer checks the exact accepted EI7 regression rows,
+      # so the job must capture the ignored harness output before it
+      # renders. This compile/run is version-scoped: v1.1 and earlier do
+      # not pay for it.
+      - name: Install Rust toolchain
+        if: env.REPORT_VERSION == 'v1.2'
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+          rustc --version
+
+      - name: Rust build cache
+        if: env.REPORT_VERSION == 'v1.2'
+        uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        with:
+          workspaces: .
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # The ignored test is designed to exit non-zero on main because it
+      # prints accepted engine/EI7 differences as a failing comparison.
+      # Capture the output and let validation-report.mjs validate it; do
+      # not swallow it unconditionally.
+      - name: Capture the Epi Info 7 regression comparison
+        if: env.REPORT_VERSION == 'v1.2'
+        shell: bash
+        run: |
+          mkdir -p target
+          set +e
+          cargo test -p epiora-lang --test pgm_regression ei7_comparison -- --include-ignored --nocapture \
+            > target/ei7-regression-comparison.txt 2>&1
+          status=$?
+          set -e
+          printf 'ei7_comparison cargo exit status: %s\n' "$status" \
+            | tee -a target/ei7-regression-comparison.txt
+
       - name: Generate docs/validation/${{ env.REPORT_VERSION }}.md
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EI7_REGRESSION_COMPARISON_FILE: target/ei7-regression-comparison.txt
         run: |
           mkdir -p target
           node app/scripts/validation-report.mjs "$VALIDATION_RUN" "$REPORT_VERSION" \
