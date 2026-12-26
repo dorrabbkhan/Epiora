@@ -11161,11 +11161,11 @@ Owner decisions recorded here, not reopened:
 - Task 20 (owner, 2026-12-24, PR #164): 1A + 2A. Netlify sees the client IP address to apply the rate limit;
   Epiora's code never reads, stores or logs it; hosted counts are used only in the production deploy context.
 
-`docs/validation/v1.2.md` is deliberately **absent from this commit** under the owner's Task 21 session split:
-this session makes the report renderable but neither commits nor creates that file. Step 1 — committing the
-unchanged `validation-report-v1.2` artifact from a green CI run — follows in a conductor fix round. Because the
-artifact does not exist yet, its sha256 is deliberately not recorded here; that fix round must verify the artifact
-and record its sha256 before release.
+`docs/validation/v1.2.md` is committed byte for byte as the unchanged `validation-report-v1.2` artifact from
+app workflow run [51996783160](https://github.com/dorrabbkhan/Epiora/actions/runs/51996783160) at head `ace295b`.
+Its sha256 is `f462cd0a9812bf32e1606136225ecb5b4678ecff710a941b3b5ac9dfa4579d50`. The original task session
+deliberately left the file absent; this conductor fix round performed plan Step 1 without a local render,
+formatting change or trailing-newline edit.
 
 The v1.2 report's canonical source runs are app
 [51973687387](https://github.com/dorrabbkhan/Epiora/actions/runs/51973687387), engine
@@ -11261,6 +11261,7 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `docs/release-notes/v1.2.md`
 - `docs/releasing.md`
 - `docs/superpowers/specs/2026-10-28-epiora-platform-design.md`
+- `docs/validation/v1.2.md`
 - `docs/v1.1-command-register.md`
 - `scripts/check-app.sh`
 
