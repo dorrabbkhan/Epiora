@@ -11138,3 +11138,165 @@ Files outside the Task 19 Files block modified by full path:
 No dependency was added.
 
 Supersedes: —
+
+### v1.2 close (2026-12-26)
+
+Decision: v1.2 closes as a pre-release. The owner gate material is the renderable v1.2 validation-report path,
+the spec §12 items 1–4 edits, the command-register rows, the release notes, the README status line, the release
+guide and the app-version bump. Adviser sign-off remains **pending**; no owner-sign-off line is added.
+
+Owner decisions recorded here, not reopened:
+
+- D1 (owner, 2026-12-07, PR #141 option A): keep Epiora; packages `@epiora/tools`, `@epiora/mcp` and
+  `@epiora/cli`; CLI binary `epiora`; MCP Registry name `org.epiora/mcp`; endpoint `https://epiora.org/mcp`;
+  domain `epiora.org`; GitHub org `epiora-project`. This was a knockout search, **not legal clearance**; the
+  professional/TMview check remains an open owner follow-up. Nothing here or in the spec says the trademark is
+  cleared.
+- Task 7 (owner, 2026-12-16, PR #157): the owner accepted option A for all six regression method choices. The
+  earlier `### v1.2 Task 7` entry calls them recommendations; this close entry corrects that wording — they are
+  accepted owner decisions, not open recommendations.
+- Gates (Tasks 18/19): `logistic_large` median ≤ **2,932 ms**; `epiora-model-wasm` ≤ **359,643 bytes** after
+  `gzip -9`; `epiora-bridge-wasm` ≤ **332,507 bytes** after `gzip -9`. Every earlier gate is unchanged,
+  including `legacy_import_large` ≤ **5,343 ms**.
+- Task 20 (owner, 2026-12-24, PR #164): 1A + 2A. Netlify sees the client IP address to apply the rate limit;
+  Epiora's code never reads, stores or logs it; hosted counts are used only in the production deploy context.
+
+`docs/validation/v1.2.md` is committed byte for byte as the unchanged `validation-report-v1.2` artifact from
+app workflow run [51996783160](https://github.com/dorrabbkhan/Epiora/actions/runs/51996783160) at head `ace295b`.
+Its sha256 is `f462cd0a9812bf32e1606136225ecb5b4678ecff710a941b3b5ac9dfa4579d50`. The original task session
+deliberately left the file absent; this conductor fix round performed plan Step 1 without a local render,
+formatting change or trailing-newline edit.
+
+The v1.2 report's canonical source runs are app
+[51973687387](https://github.com/dorrabbkhan/Epiora/actions/runs/51973687387), engine
+[51973687293](https://github.com/dorrabbkhan/Epiora/actions/runs/51973687293), desktop
+[51973687315](https://github.com/dorrabbkhan/Epiora/actions/runs/51973687315), import
+[51973687340](https://github.com/dorrabbkhan/Epiora/actions/runs/51973687340) and legacy dispatch
+[51973772359](https://github.com/dorrabbkhan/Epiora/actions/runs/51973772359), all at
+`137ab7cd0d5bc362cb449498c8ffda21f12c5198`; tools
+[51794976319](https://github.com/dorrabbkhan/Epiora/actions/runs/51794976319) at
+`5fcbaa4b3b04f8fd7fc13ae2b2ae68c2dc611d4d`; bridge
+[51350155566](https://github.com/dorrabbkhan/Epiora/actions/runs/51350155566) at
+`04b645ff885f359ac4d9523080019b927ca07d3d`; and r-export
+[51350004166](https://github.com/dorrabbkhan/Epiora/actions/runs/51350004166) at
+`a9188cf23cf9d0374016e8e302fb8d34548b6063`. The report prints each evidence run's own commit because the
+path-filtered tools, bridge and r-export runs intentionally sit at different commits.
+
+The v1.2 renderer is `app/scripts/validation-report-v1.2.mjs`, with parsing/validation in
+`app/scripts/validation-report-v1.2-parse.mjs`, collection in `app/scripts/collect-validation-run-v1.2.mjs` and
+fixture-based node tests in `app/scripts/validation-report-v1.2.test.mjs`. The validation job itself runs
+`cargo test -p epiora-lang --test pgm_regression ei7_comparison -- --include-ignored --nocapture`, captures the
+output and makes the renderer validate it against the accepted `### v1.2 Task 7` table. An extra measured row, a
+changed value, a missing accepted row, or output without the harness result line fails the job. A targeted local
+run of that command printed exactly the 15 accepted LOGISTIC rows and exited 101 with the designed failed harness
+result; no REGRESS row was printed. The six accepted choices are stated beside the rows in the report.
+
+v0.3, v1.0 and v1.1 remain reproducible. The v0.3 renderer and shared parsers were moved, not rewritten, because
+`app/scripts/validation-report.mjs` was already exactly 400 lines; their fixture tests still pass against
+the same pure inputs. `report_version=v1.1` selects the unchanged recorded v1.1 default run URLs in
+`.github/workflows/app.yml`; v0.3/v1.0 remain reproducible by dispatching their recorded source run URLs. The
+default report version is now `v1.2`.
+
+Values the source runs do not emit are not invented. In particular, the engine run still does not emit
+per-command worst errors for the v1.1 command-reference corpus rows, so those cells render
+`not reported by run 51973687293`. The bridge `live-smoke` job is green only because all three credentialed
+platform steps are skipped, so the report renders it as `not run`, never as a pass.
+
+Spec §12 items 1–4 are applied exactly in the platform spec: the v1.2 roadmap line uses the final package,
+binary, registry and endpoint names and records the regression scope moves/exclusions; D1 is resolved for naming
+with the knockout-search caveat and open professional check; the bridge paragraph describes platform-specific
+authentication and OS-keychain/process-memory secret storage as built; and §11.1 states the hosted production
+count as the one exception to the no-telemetry posture. No date or history line changed.
+
+`docs/v1.1-command-register.md` now marks REGRESS and LOGISTIC `supported` at version 1.2, matching the already
+supported rows in `crates/epiora-lang/register.json`; `node scripts/legacy/register-check.mjs` passes. The command
+counts are corrected accordingly: supported 39 (v1.0: 3, v1.1: 34, v1.2: 2), planned 35 (v1.3: 24, v1.4: 2,
+v1.5: 2, v1.6: 7), not_planned 12. `crates/epiora-lang/register.json` is unchanged.
+
+The fix-round renderer corrections are evidence presentation only. Missing or empty regression-statistics
+artifacts, missing bridge suite totals and missing desktop artifact metadata render explicit `not reported`
+states rather than zero rows, zero failures or a blank section. The accepted EI7 rows are labelled as differences
+from Epi Info 7, not matches; the summary counts 15 LOGISTIC and 0 REGRESS differing rows without a bare PASS
+when the measured set is exactly the accepted Task 7 table, while extra, changed, missing and compile-error-shaped
+comparison output remains FAIL. Bridge named tests carry their own results, with cargo and node suite totals on
+separate rows labelled as suite totals. A dangling empty R package-list separator is trimmed only in the v1.2
+renderer. The v0.3, v1.0 and v1.1 renderer files are untouched by these corrections, so their output remains
+byte-identical for the same inputs.
+
+`docs/release-notes/v1.2.md` covers pre-release status, unsigned desktop builds, hosted MCP counting,
+`--allow`/`--allow-rows`, the assistant/provider privacy boundary, and the required limitations: no write-back,
+manual refresh, `MATCHVAR` deferred to v1.5, LOGISTIC `WEIGHTVAR`/`LINKFUNCTION=LOG`/`OUTTABLE`/`KEYVARS` excluded
+with no target version, and D10/D11 deferred to v1.5. It does not claim that npm publication or MCP directory
+listing is already live.
+
+Versions: app fields bumped to `1.2.0` in `app/package.json`, `app/package-lock.json` (top level and
+`packages[""]`), `app/src-tauri/tauri.conf.json` and `app/src-tauri/Cargo.toml` `[workspace.package]`.
+`app/src-tauri/Cargo.lock` changed only for the two workspace package versions (`epiora-app` and
+`epiora-store-native`). `packages/epiora-tools`, `packages/epiora-mcp`, `packages/epiora-cli` and
+`packages/epiora-explain` were verified already at `1.2.0` and are unchanged. The root engine version remains
+`1.0.0`; no receipt, fixture, golden or parity file changed.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+
+- `.github/workflows/app.yml`
+- `README.md`
+- `app/package-lock.json`
+- `app/package.json`
+- `app/scripts/collect-validation-run-v1.1.mjs`
+- `app/scripts/collect-validation-run-v1.2.mjs`
+- `app/scripts/validation-report-shared.mjs`
+- `app/scripts/validation-report-v0.3.mjs`
+- `app/scripts/validation-report-v1.1.mjs`
+- `app/scripts/validation-report-v1.2-parse.mjs`
+- `app/scripts/validation-report-v1.2-sections.mjs`
+- `app/scripts/validation-report-v1.2.fixtures.mjs`
+- `app/scripts/validation-report-v1.2.mjs`
+- `app/scripts/validation-report-v1.2.test.mjs`
+- `app/scripts/validation-report-v1.mjs`
+- `app/scripts/validation-report.mjs`
+- `app/src-tauri/Cargo.lock`
+- `app/src-tauri/Cargo.toml`
+- `app/src-tauri/tauri.conf.json`
+- `docs/decisions.md`
+- `docs/release-notes/v1.2.md`
+- `docs/releasing.md`
+- `docs/superpowers/specs/2026-10-28-epiora-platform-design.md`
+- `docs/validation/v1.2.md`
+- `docs/v1.1-command-register.md`
+- `scripts/check-app.sh`
+
+Files outside the Files block modified or created by full path:
+
+- `.github/workflows/app.yml` — owner-authorised report-generation path: v1.2 defaults, separate recorded v1.1
+  defaults, explicit tools/bridge source runs, validated source-run URL overrides, the EI7 comparison capture and
+  the fail-closed renderer step.
+- `README.md` — owner-directed status-line move to v1.2.
+- `app/package-lock.json` — mechanical npm lockfile update for the app's own two version fields only.
+- `app/scripts/collect-validation-run-v1.1.mjs` — adds each collected run's commit to the returned input shape so
+  v1.2 can print mixed-commit provenance; v1.1 rendering is unchanged.
+- `app/scripts/collect-validation-run-v1.2.mjs` — new v1.2 network collector for the explicit mixed-commit tools
+  and bridge runs and the captured EI7 output.
+- `app/scripts/validation-report-shared.mjs` and `app/scripts/validation-report-v0.3.mjs` — move the existing
+  shared parsers and v0.3 renderer out of the exactly-400-line dispatcher without changing their fixture-tested
+  behavior.
+- `app/scripts/validation-report-v1.1.mjs` and `app/scripts/validation-report-v1.mjs` — import the moved shared
+  parsers only; no renderer logic changed.
+- `app/scripts/validation-report-v1.2.mjs`, `app/scripts/validation-report-v1.2-parse.mjs`,
+  `app/scripts/validation-report-v1.2-sections.mjs`, `app/scripts/validation-report-v1.2.fixtures.mjs` and
+  `app/scripts/validation-report-v1.2.test.mjs` — owner-authorised v1.2 renderer, fail-closed EI7 validation,
+  evidence-section renderers, fixture inputs and node tests.
+- `app/scripts/validation-report.mjs` — dispatches `v1.2`, re-exports the pure renderers and exits non-zero when
+  the checked EI7 comparison input is invalid; v0.3/v1.0/v1.1 dispatch remains.
+- `app/src-tauri/Cargo.lock` — mechanical lockfile update for the app workspace version bump.
+- `docs/releasing.md` — owner-directed version-specific release values, the v1.2 rollback instruction, the
+  Task 20 owner follow-up to delete the `2026-12-23` `mcp-counts` key manually, and owner checks that the
+  `epiora.org` domain is registered/attached with HTTPS before publishing, that `https://epiora.org/mcp` answers
+  an MCP `initialize` request after deploy, and that no directory listing is submitted before that check passes.
+- `scripts/check-app.sh` — the licence check pins `epiora-app@<version>`, so its first-party exclusion moves to
+  1.2.0 with the app version.
+- `docs/decisions.md` — this required implementation and file-accounting entry.
+
+No dependency was added. No `scripts/release/**` file was edited. Directory submission and the release itself
+remain owner/human steps.
+
+Supersedes: —

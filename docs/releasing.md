@@ -56,29 +56,29 @@ Do this once, before the first release.
 ## Phase 1 — automated pre-flight
 
 - [ ] `git checkout main && git pull --ff-only`
-- [ ] Run `./scripts/release/checkpoint.sh --dispatch 1.1.0` and read
-  `target/release/v1.1.0/checkpoint.md`. It starts only the missing or
+- [ ] Run `./scripts/release/checkpoint.sh --dispatch 1.2.0` and read
+  `target/release/v1.2.0/checkpoint.md`. It starts only the missing or
   stale workflow runs it names. Once those runs finish, run
-  `./scripts/release/checkpoint.sh 1.1.0` again. **0 FAIL is required to
+  `./scripts/release/checkpoint.sh 1.2.0` again. **0 FAIL is required to
   continue.** Every row means:
 
   | row | what it means | fix |
   |---|---|---|
   | `app version` | one of `app/package.json`, `app/package-lock.json` (top **and** `packages[""]`), `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml` `[workspace.package]` ≠ the version | fix the field in a PR; do not touch the root `Cargo.toml` (engine version, see above) |
   | `on main` / `clean tree` / `up to date` | wrong branch, dirty tree or behind origin | checkout/pull/commit |
-  | `tag free` / `release free` / `draft` | `v1.1.0` already exists as tag or release | pick a higher version (e.g. `1.1.1`) or — owner decision — delete the draft |
+  | `tag free` / `release free` / `draft` | `v1.2.0` already exists as tag or release | pick a higher version (e.g. `1.2.1`) or — owner decision — delete the draft |
   | `tag ruleset` / `tag bypass` | release tags are unprotected, or you may not be able to create the protected tag | fix the ruleset/bypass in Phase 0 (owner) |
-  | `release title` | the `Title`/`Release title` rows in this file are missing, disagree, or are not for `v1.1.0` | fix this file in a PR |
+  | `release title` | the `Title`/`Release title` rows in this file are missing, disagree, or are not for `v1.2.0` | fix this file in a PR |
   | `owner gates merged` / `open PRs` | an `[OWNER GATE]`/`[OWNER REVIEW]` PR is still open, or non-gated PRs are still open | merge the gated PRs (owner); decide whether the others may ship later |
-  | `validation report` | `docs/validation/v1.1.md` is missing | merge the closing task that committed it |
-  | `closing record` (R1) | neither accepted v1.1 closing heading is in `docs/decisions.md` | merge the closing PR; do not edit history to force a pass |
+  | `validation report` | `docs/validation/v1.2.md` is missing | merge the closing task that committed it |
+  | `closing record` (R1) | neither accepted v1.2 closing heading is in `docs/decisions.md` | merge the closing PR; do not edit history to force a pass |
   | `app`/`desktop`/`import`/`engine`/`spikes`/`fixtures`/`r-export CI` (R2) | the named push-on-main workflow's latest green main run is stale — its path-filtered files changed since — or is red | wait for the run on HEAD; if it ran and is red, the release is blocked |
   | `legacy CI` / `legacy-golden CI` (R3) | no completed run on any branch covers the unchanged path-filtered tree, or the covering run is red | use the printed `gh workflow run … --ref main` command (or `--dispatch`); if red, fix the failing job/step |
   | `ei7`/`openepi`/`fuzz-nightly CI` (R3 advisory) | the newest scheduled/reference run is red or stale | investigate the named failed job/step; these are WARN rows, but the owner should consciously accept them |
   | `perf gate` | the perf job failed | see the rerun policy below |
   | `perf coverage` (R5) | the validation report gates a scenario missing from the perf job summary table | regenerate or fix the perf/report artifact; never type over the mismatch |
   | `desktop bundles` / `desktop smoke` | a desktop artifact is missing/expired or the Linux smoke failed | fix CI; artifacts expire after 90 days |
-  | `validation artifact` (R4) | `docs/validation/v1.1.md` is not byte-identical to the `validation-report-v1.1` artifact of the run named inside it | replace it only with the unchanged artifact or regenerate the report in CI |
+  | `validation artifact` (R4) | `docs/validation/v1.2.md` is not byte-identical to the `validation-report-v1.2` artifact of the run named inside it | replace it only with the unchanged artifact or regenerate the report in CI |
   | `validation sha256` (R4) | the report file's sha256 is not recorded in `docs/decisions.md` | update the closing record in a PR after verifying the artifact |
   | `validation gates` (R4) | a data row of the report's `## Gates` table is not `PASS` | the release is blocked until the underlying gate is green |
   | `validation gaps` / `validation commit` / `validation drift` (R4) | informational context: unmeasured values, whether the report commit is an ancestor, and non-doc changes since it | read them; a non-ancestor report commit is a WARN to resolve before release |
@@ -87,8 +87,8 @@ Do this once, before the first release.
   | `Netlify token evidence` (R7) | the newest deploy step that ran succeeded (INFO), failed (FAIL), or no deploy-step evidence exists (MANUAL) | fix the token/deploy if red; otherwise confirm the token in Phase 0 |
   | `open issues` (R8) | open GitHub issues the owner should consciously accept for this release | close, defer, or accept them |
   | `Dependabot alerts` (R8) | open Dependabot alerts by severity, or the API is not readable | fix or consciously accept alerts; 403/404 is INFO because the token cannot read them |
-  | `README status` (R9) | the README `Status:` line does not name v1.1 | fix it in a PR |
-  | `release notes` (R10) | `docs/release-notes/v1.1.md` is missing, lacks the tag, or lacks `## Known limitations` | fix the per-version notes file in a PR |
+  | `README status` (R9) | the README `Status:` line does not name v1.2 | fix it in a PR |
+  | `release notes` (R10) | `docs/release-notes/v1.2.md` is missing, lacks the tag, or lacks `## Known limitations` | fix the per-version notes file in a PR |
   | `To start the missing runs` section (R11) | the checkpoint found no covering run for one or more workflows | run the listed commands yourself, or use `--dispatch`; then re-run the checkpoint when they finish |
   | `browser — core` / `browser — legacy and programs` / `desktop` / `SQL Server (desktop)` (R12) | manual checks only you can perform | do the named Phase 2 section |
   | `desktop-check.sh` (R13) | owner-run post-install verification of download hashes and encrypted-at-rest store | run it on Linux/macOS after installing and importing; all PASS is expected |
@@ -150,13 +150,13 @@ Safari matters most: CI's "webkit" project actually runs Chromium (issue
 
 ### desktop (install the bundles `collect-assets.sh` collected — unsigned)
 
-- [ ] Linux: `chmod +x Epiora_1.1.0_amd64.AppImage && ./Epiora_1.1.0_amd64.AppImage`
-  (or `sudo apt install ./Epiora_1.1.0_amd64.deb`).
-- [ ] Windows: `Epiora_1.1.0_x64-setup.exe` → SmartScreen → **More info → Run anyway**.
-- [ ] macOS (arm64): `Epiora_1.1.0_aarch64.dmg` → drag to Applications →
+- [ ] Linux: `chmod +x Epiora_1.2.0_amd64.AppImage && ./Epiora_1.2.0_amd64.AppImage`
+  (or `sudo apt install ./Epiora_1.2.0_amd64.deb`).
+- [ ] Windows: `Epiora_1.2.0_x64-setup.exe` → SmartScreen → **More info → Run anyway**.
+- [ ] macOS (arm64): `Epiora_1.2.0_aarch64.dmg` → drag to Applications →
   right-click → **Open** (or `xattr -dr com.apple.quarantine /Applications/Epiora.app`).
 - [ ] On each: the EColi legacy import and FREQ, then **restart the app — the data is still there**.
-- [ ] Linux and macOS: `./scripts/release/desktop-check.sh 1.1.0` → all PASS
+- [ ] Linux and macOS: `./scripts/release/desktop-check.sh 1.2.0` → all PASS
   (download hashes + the store is encrypted at rest). Windows: the
   first 16 bytes of `%APPDATA%\org.epiora.app\epiora.db` are not
   `SQLite format 3`.
@@ -171,21 +171,28 @@ Safari matters most: CI's "webkit" project actually runs Chromium (issue
 
 ## Phase 3 — create the release
 
-- [ ] `./scripts/release/collect-assets.sh 1.1.0` — downloads the three
+- [ ] **Owner: clear the hosted-count test key.** Delete the `2026-12-23` key
+  from the `mcp-counts` blob store (the Task 20 owner follow-up). This is a
+  manual owner step; never script it or ask the conductor to run it.
+- [ ] **Owner: check the public MCP domain before publishing.** Confirm
+  `epiora.org` is registered and attached to the `epiora-dev` Netlify site,
+  with HTTPS enabled. This checklist row is a manual check only; it does not
+  record or assume the domain's current state.
+- [ ] `./scripts/release/collect-assets.sh 1.2.0` — downloads the three
   desktop artifacts of the verified run into
-  `target/release/v1.1.0/upload/` and writes `SHA256SUMS.txt`. It
+  `target/release/v1.2.0/upload/` and writes `SHA256SUMS.txt`. It
   refuses if the checkpoint had FAILs or a bundle's filename version ≠
-  `1.1.0`.
+  `1.2.0`.
 - [ ] **GitHub → Releases → Draft a new release**, values:
 
   | field | value |
   |---|---|
-  | Choose a tag | `v1.1.0` — **Create new tag: v1.1.0 on publish** |
-  | Target | `main` — confirm the commit shown is the checkpoint's `HEAD_SHA` (in `target/release/v1.1.0/ci.env`) |
-  | Release title | `Epiora v1.1.0 — Epi Info projects and data management` |
-  | Description | paste `target/release/v1.1.0/release-notes.md` verbatim |
-  | Attach binaries | everything in `target/release/v1.1.0/upload/` (6 bundles + `SHA256SUMS.txt`) |
-  | Set as a pre-release | **CHECKED** — adviser sign-off pending (v1.1 spec G5), unsigned desktop builds; a published pre-release still fires `published` and deploys |
+  | Choose a tag | `v1.2.0` — **Create new tag: v1.2.0 on publish** |
+  | Target | `main` — confirm the commit shown is the checkpoint's `HEAD_SHA` (in `target/release/v1.2.0/ci.env`) |
+  | Release title | `Epiora v1.2.0 — AI tools, regression and the collection bridge` |
+  | Description | paste `target/release/v1.2.0/release-notes.md` verbatim |
+  | Attach binaries | everything in `target/release/v1.2.0/upload/` (6 bundles + `SHA256SUMS.txt`) |
+  | Set as a pre-release | **CHECKED** — adviser sign-off pending and unsigned desktop builds; a published pre-release still fires `published` and deploys |
   | Set as the latest release | n/a — GitHub does not offer it for a pre-release |
   | Create a discussion | unchecked |
 
@@ -196,17 +203,17 @@ CLI equivalent (prints the same thing — also printed by
 `collect-assets.sh`):
 
 ```bash
-gh release create v1.1.0 --draft --prerelease \
-  --target "$(grep '^HEAD_SHA' target/release/v1.1.0/ci.env | cut -d= -f2)" \
-  --title "Epiora v1.1.0 — Epi Info projects and data management" \
-  --notes-file target/release/v1.1.0/release-notes.md \
-  target/release/v1.1.0/upload/*
-gh release edit v1.1.0 --draft=false   # publish
+gh release create v1.2.0 --draft --prerelease \
+  --target "$(grep '^HEAD_SHA' target/release/v1.2.0/ci.env | cut -d= -f2)" \
+  --title "Epiora v1.2.0 — AI tools, regression and the collection bridge" \
+  --notes-file target/release/v1.2.0/release-notes.md \
+  target/release/v1.2.0/upload/*
+gh release edit v1.2.0 --draft=false   # publish
 ```
 
 ## Phase 4 — watch the deploy run
 
-Publishing `v1.1.0` fires `app.yml` on `release: [published]`; the `app`
+Publishing `v1.2.0` fires `app.yml` on `release: [published]`; the `app`
 job re-runs the full gate on the tagged tree, rebuilds without
 `VITE_TEST_HOOKS`, asserts the canary, then `netlify deploy --prod`.
 After that job is green, the `npm-publish` job builds the Node wasm
@@ -238,22 +245,30 @@ bundles already shipped as the artifacts you attached.)
   present).
 - [ ] Short manual pass on `https://epiora-dev.netlify.app`: first load,
   offline reload, import, FREQ + TABLES, plus the EColi legacy import.
+- [ ] Confirm `https://epiora.org/mcp` answers an MCP `initialize` request
+  through an MCP client. A browser page load or an HTML response is not
+  evidence for this check.
+- [ ] Directory-submission gate: submit no directory listing — the MCP
+  Registry, Anthropic connector directory, OpenAI app directory or community
+  lists — until the `https://epiora.org/mcp` `initialize` check above passes.
 
 ## Phase 6 — record it
 
 - [ ] Tell the conductor: the release URL, the release-event `app.yml`
   run URL, and the Netlify deploy id (Netlify dashboard → site
   `epiora-dev` → Deploys → top deploy; the id is on its detail page).
-  The conductor writes the `### v1.1.0 released` entry in
+  The conductor writes the `### v1.2.0 released` entry in
   `docs/decisions.md` via a PR — you don't edit it by hand.
 
 ## Rollback
 
 - **Web app:** Netlify dashboard → site `epiora-dev` → Deploys →
-  *Publish deploy* on the previous production deploy (v1.0.0's is
-  `6b03285b22cce3cc028c34f9`), or fix forward as the next patch release.
+  *Publish deploy* on the previous production deploy, or fix forward as the
+  next patch release. The v1.1.0 production deploy id is not recorded in
+  `docs/decisions.md`; pick the previous production deploy in the dashboard
+  rather than reusing the older v1.0.0 id.
 - **GitHub release:** edit it back to a draft
-  (`gh release edit v1.1.0 --draft=true`) or leave it marked
+  (`gh release edit v1.2.0 --draft=true`) or leave it marked
   pre-release. **Never delete the tag to "retry"** — deletion needs the
   ruleset bypass, and `deployed` history/trust is preserved by keeping
   it.
@@ -261,18 +276,18 @@ bundles already shipped as the artifacts you attached.)
   Do not unpublish or reuse `1.2.0`; deprecate a bad version or fix
   forward as the next patch release.
 
-## Values for v1.1.0
+## Values for v1.2.0
 
 | field | value |
 |---|---|
-| Version / tag | `1.1.0` / `v1.1.0` (create on publish) |
+| Version / tag | `1.2.0` / `v1.2.0` (create on publish) |
 | Target | `main` at the checkpoint `HEAD_SHA` |
-| Title | `Epiora v1.1.0 — Epi Info projects and data management` |
+| Title | `Epiora v1.2.0 — AI tools, regression and the collection bridge` |
 | Type | pre-release (`--draft --prerelease`, publish via `--draft=false` or the web form) |
 | Latest | n/a (pre-release) |
 | Discussion | none |
-| Description | `target/release/v1.1.0/release-notes.md` |
-| Assets | `target/release/v1.1.0/upload/`: `Epiora_1.1.0_amd64.AppImage`, `Epiora_1.1.0_amd64.deb`, `Epiora-1.1.0-1.x86_64.rpm`, `Epiora_1.1.0_x64-setup.exe`, `Epiora_1.1.0_x64_en-US.msi`, `Epiora_1.1.0_aarch64.dmg`, `SHA256SUMS.txt` |
+| Description | `target/release/v1.2.0/release-notes.md` |
+| Assets | `target/release/v1.2.0/upload/`: `Epiora_1.2.0_amd64.AppImage`, `Epiora_1.2.0_amd64.deb`, `Epiora-1.2.0-1.x86_64.rpm`, `Epiora_1.2.0_x64-setup.exe`, `Epiora_1.2.0_x64_en-US.msi`, `Epiora_1.2.0_aarch64.dmg`, `SHA256SUMS.txt` |
 | Production URL | `https://epiora-dev.netlify.app` |
 | Preview of release commit | `https://main--epiora-dev.netlify.app` (dispatch `app.yml` on `main`, `-f runs=1`) |
 | Engine version | `1.0.0 (unchanged since v1.0; receipts show 1.0.0)` |

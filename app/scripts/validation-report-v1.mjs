@@ -10,7 +10,7 @@
 // gates, engine wasm size, first load), axe results, and the G5
 // pending sign-offs. Every number is parsed from CI output — nothing
 // is typed in. The parsers it shares with the v0.3 report come from
-// validation-report.mjs.
+// validation-report-shared.mjs.
 
 import {
   cell,
@@ -22,7 +22,7 @@ import {
   parseGates,
   parseSummary,
   parseWasmLimit,
-} from './validation-report.mjs';
+} from './validation-report-shared.mjs';
 
 /** engine `v0.2-validation-md` → header + EI7/OpenEpi check counts. */
 function parseEngineMd(md) {
