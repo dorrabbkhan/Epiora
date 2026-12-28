@@ -11334,9 +11334,11 @@ Exact file accounting (`git diff --name-only main` plus files created by this ta
 - `packages/epiora-tools/src/envelope.ts`
 - `packages/epiora-tools/test/envelope.test.ts`
 
-Files outside the Files block modified or created by full path: none. `packages/epiora-tools/test/envelope.test.ts`
-is the new test file the Files block allows because no existing `packages/epiora-tools/` test file covers
-`validationLinks` directly.
+Files outside the Files block modified or created by full path: `app/src-tauri/Cargo.lock` (fix round 1,
+conductor-directed): `zbus` 5.19.0 -> 5.19.1 and `zbus_macros` 5.19.0 -> 5.19.1 for RUSTSEC-2026-0724;
+`main` is red without the patched zbus because the new advisory fails `cargo deny check`.
+`packages/epiora-tools/test/envelope.test.ts` is the new test file the Files block allows because no existing
+`packages/epiora-tools/` test file covers `validationLinks` directly.
 
 No dependency was added. No fixture, golden, version field, threshold or tolerance changed.
 
