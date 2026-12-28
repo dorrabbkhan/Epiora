@@ -30,14 +30,14 @@ export const useWithAiT = {
   hostedTitle: 'Online: the hosted calculators',
   hostedIntro:
     'The hosted endpoint runs the calculators only — no datasets, no files, nothing to install. Point your assistant at:',
-  hostedUrl: 'https://epiora.org/mcp',
+  hostedUrl: 'https://epiora-dev.netlify.app/mcp',
   hostedSnippetLabel: 'Client set-up (remote MCP server):',
   hostedSnippet: [
     '{',
     '  "mcpServers": {',
     '    "epiora": {',
     '      "type": "http",',
-    '      "url": "https://epiora.org/mcp"',
+    '      "url": "https://epiora-dev.netlify.app/mcp"',
     '    }',
     '  }',
     '}',
@@ -56,7 +56,7 @@ export const useWithAiT = {
     'What you ask your assistant to compute — the inputs you type into the conversation and the answers the tools return — goes to your assistant and its provider, under their own privacy terms. Epiora does not control that choice or add another recipient.',
   privacyHostedTitle: 'The hosted endpoint counts only',
   privacyHostedIntro:
-    'The hosted endpoint at https://epiora.org/mcp runs the calculators only — no datasets, no files, no accounts. It is stateless.',
+    'The hosted endpoint at https://epiora-dev.netlify.app/mcp runs the calculators only — no datasets, no files, no accounts. It is stateless.',
   privacyHostedPlatform:
     "The hosting platform (Netlify) sees your IP address to apply the rate limit and to run its network; Epiora's code never reads, stores or logs it.",
   privacyHostedCounts:

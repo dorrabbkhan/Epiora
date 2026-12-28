@@ -228,7 +228,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       page.getByRole('heading', { name: 'Use Epiora with AI' }),
     ).toBeVisible();
     await expect(page.getByText('npx -y @epiora/mcp')).toBeVisible();
-    await expect(page.getByText('https://epiora.org/mcp').first()).toBeVisible();
+    await expect(page.getByText('https://epiora-dev.netlify.app/mcp').first()).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'The hosted endpoint counts only' }),
     ).toBeVisible();

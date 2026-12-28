@@ -20,7 +20,7 @@ control that choice or add another recipient.
 
 ## The hosted endpoint counts only
 
-The hosted endpoint at `https://epiora.org/mcp` runs the calculators only — no datasets, no files, no
+The hosted endpoint at `https://epiora-dev.netlify.app/mcp` runs the calculators only — no datasets, no files, no
 accounts. It is stateless.
 
 The hosting platform (Netlify) sees your IP address to apply the rate limit and to run its network;

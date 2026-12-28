@@ -490,7 +490,7 @@ and the first field pilot wait for v1.6 (owner, 2026-11-22: features and UI matu
 
 **v1.2 Epiora for AI, regression and the collection bridge (L).** The `@epiora/mcp` local MCP server and the
 `@epiora/cli` package's `epiora` CLI over the whole pipeline, both on `@epiora/tools`, and the hosted calculator
-MCP `org.epiora/mcp` at `https://epiora.org/mcp` listed in MCP directories as a soft launch (§8.12); linear and
+MCP `org.epiora/mcp` at `https://epiora-dev.netlify.app/mcp` listed in MCP directories as a soft launch (§8.12); linear and
 unconditional logistic regression with explain mode and R export (`MATCHVAR` conditional logistic stays v1.5;
 LOGISTIC `WEIGHTVAR`, `LINKFUNCTION=LOG` and `OUTTABLE`/`KEYVARS` are excluded); a read-only bridge from REDCap,
 KoboToolbox and ODK Central (§10). SAS/Stata script export (D10) and the DAG helper (D11) moved to v1.5
@@ -619,7 +619,7 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 
 | # | Decision | Resolve by |
 |---|---|---|
-| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | **Resolved for v1.2 naming (owner, 2026-12-07, PR #141 option A):** keep Epiora; packages `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`, binary `epiora`, MCP Registry name `org.epiora/mcp`, endpoint `https://epiora.org/mcp`, domain `epiora.org`, GitHub org `epiora-project` — [knockout search](../../research/2026-12-d1-trademark-knockout.md), [decision](../../decisions.md). The search was a knockout search, not legal clearance; the professional/TMview check remains an open owner follow-up. |
+| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | **Resolved for v1.2 naming (owner, 2026-12-07, PR #141 option A):** keep Epiora; packages `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`, binary `epiora`, MCP Registry name `org.epiora/mcp`, endpoint `https://epiora.org/mcp`, domain `epiora.org`, GitHub org `epiora-project` — [knockout search](../../research/2026-12-d1-trademark-knockout.md), [decision](../../decisions.md). On 2026-12-28 the owner chose `https://epiora-dev.netlify.app` for v1.2.0 because `epiora.org` is not registered by the project. The search was a knockout search, not legal clearance; the professional/TMview check remains an open owner follow-up. |
 | D2 | Exact licence of the Epi Info 7 source (Apache 2.0 or public domain) before reusing its grammar or code | **Resolved (v0.1):** "Reuse permitted with notice (Apache-2.0)" — [report](../../spikes/d2-epi-info-licence.md), [decision](../../decisions.md) |
 | D3 | DuckDB-wasm alongside SQLite, or SQLite alone | **Resolved (v0.1):** "SQLite for storage plus DuckDB-wasm for analytic queries" — [report](../../spikes/d3-query-engine.md), [decision](../../decisions.md) |
 | D4 | Licence for bundling WHO growth reference tables | Before v1.5 |

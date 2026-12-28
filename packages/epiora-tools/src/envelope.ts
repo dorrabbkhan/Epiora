@@ -7,7 +7,7 @@ export interface Envelope<O = unknown> {
   notes: unknown[];
 }
 
-const VALIDATION_ORIGIN = 'https://epiora.org';
+const VALIDATION_ORIGIN = 'https://epiora-dev.netlify.app';
 
 export function validationLinks(receipt: unknown): Record<string, string> {
   const entries = (receipt as { validation?: Array<{ statistic?: unknown }> } | null)?.validation ?? [];

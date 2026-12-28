@@ -11300,3 +11300,44 @@ No dependency was added. No `scripts/release/**` file was edited. Directory subm
 remain owner/human steps.
 
 Supersedes: —
+
+### v1.2 Task 25 — Netlify address for v1.2.0
+
+Decision: for v1.2.0, every live `https://epiora.org` URL in the app, packages, MCP listing pack and release
+documents uses `https://epiora-dev.netlify.app` instead, keeping each path (`/mcp`, `/validation` and
+`/use-with-ai`). The owner chose this Netlify address on 2026-12-28 (option B) because `epiora.org` is not
+registered by the project.
+
+This supersedes D1 (PR #141 option A) in part, for the endpoint URL and domain only. The Epiora name, npm
+packages `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`, CLI binary `epiora`, GitHub organisation
+`epiora-project` and MCP Registry name `org.epiora/mcp` are unchanged. The application identifier and keychain
+service are unchanged.
+
+MCP Registry submission is on hold: the registry name `org.epiora/mcp` needs proof of control of `epiora.org`,
+so there is no MCP Registry submission until the owner controls that domain or chooses another registry name.
+Other directory submissions still wait for the production `https://epiora-dev.netlify.app/mcp` MCP `initialize`
+check in `docs/releasing.md`.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+
+- `app/e2e/a11y.spec.ts`
+- `app/netlify/functions/mcp.test.ts`
+- `app/src/ui/use-with-ai-strings.ts`
+- `docs/decisions.md`
+- `docs/mcp/listing.md`
+- `docs/mcp/privacy.md`
+- `docs/mcp/server.json`
+- `docs/release-notes/v1.2.md`
+- `docs/releasing.md`
+- `docs/superpowers/plans/2026-12-28-epiora-v1.2-netlify-origin.md`
+- `docs/superpowers/specs/2026-10-28-epiora-platform-design.md`
+- `packages/epiora-tools/src/envelope.ts`
+- `packages/epiora-tools/test/envelope.test.ts`
+
+Files outside the Files block modified or created by full path: none. `packages/epiora-tools/test/envelope.test.ts`
+is the new test file the Files block allows because no existing `packages/epiora-tools/` test file covers
+`validationLinks` directly.
+
+No dependency was added. No fixture, golden, version field, threshold or tolerance changed.
+
+Supersedes: D1 (PR #141 option A), in part, for the endpoint URL and domain only.
