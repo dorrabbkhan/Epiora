@@ -17,7 +17,7 @@ import {
   parseGates,
   parseSummary,
   parseWasmLimit,
-} from './validation-report.mjs';
+} from './validation-report-shared.mjs';
 
 const num = (s) => +String(s).replace(/,/g, '');
 const missing = (id) => `not reported by run ${id}`;

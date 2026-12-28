@@ -309,9 +309,11 @@ used.
 
 Credentialed connectors run on `epiora-sync`; file imports run in the browser. Every connector
 has a field-mapping screen, dry-run preview, incremental pull and a change log (v2.2). Before
-that, v1.2 ships a read-only bridge: the desktop app pulls REDCap, KoboToolbox and ODK Central
-records and metadata by API token into a new dataset version (manual refresh, re-import diff from
-v0.3); the browser app reads the same platforms' export files, because their APIs are not
+that, v1.2 ships a read-only bridge: the desktop app pulls REDCap and KoboToolbox records and metadata with
+their API tokens, and ODK Central records and metadata through an email-and-password login that creates a
+session token, into a new dataset version (manual refresh, re-import diff from v0.3). Remembered secrets live
+in the OS keychain (service `org.epiora.app`); otherwise they stay in process memory for the session, with ODK
+not remembered by default. The browser app reads the same platforms' export files, because their APIs are not
 guaranteed to allow cross-origin requests from a web app.
 
 | Order | Integration | Notes | Version |
@@ -345,6 +347,9 @@ for long-tail systems. Billing through Paddle as merchant of record (v2.0).
   (default under 5, configurable) on every shared table and dashboard.
 - Memory-safe Rust, fuzzed parsers, dependency audit (`cargo-deny`, npm audit), CycloneDX SBOM,
   signed releases, vulnerability disclosure policy.
+- The app, CLI and local MCP server have no telemetry. The one exception is the hosted calculator MCP's
+  anonymous daily count in the production deploy context: UTC date, tool name and outcome class only, with no
+  inputs, IP addresses, user agents or accounts (§8.12, `docs/mcp/privacy.md`).
 - Accessibility to WCAG 2.1 AA. US ADA Title II applies to state and local government web content
   and apps; the DOJ's 20 April 2026 interim rule set deadlines of 26 April 2027 (large entities)
   and 26 April 2028 (small). Section 508 for federal buyers; EN 301 549 for EU buyers.
@@ -483,9 +488,11 @@ merge, relate); a migration report with parity results against Epi Info 7 and, w
 output. Ships as a pre-release; the public "home for Epi Info users" launch, the Digital Public Good application
 and the first field pilot wait for v1.6 (owner, 2026-11-22: features and UI mature first).
 
-**v1.2 Epiora for AI, regression and the collection bridge (L).** The local MCP server and `epiora` CLI over
-the whole pipeline, and the hosted calculator MCP listed in MCP directories as a soft launch (§8.12; resolve D1
-first); linear and logistic regression with explain mode and R export; a read-only bridge from REDCap,
+**v1.2 Epiora for AI, regression and the collection bridge (L).** The `@epiora/mcp` local MCP server and the
+`@epiora/cli` package's `epiora` CLI over the whole pipeline, both on `@epiora/tools`, and the hosted calculator
+MCP `org.epiora/mcp` at `https://epiora.org/mcp` listed in MCP directories as a soft launch (§8.12); linear and
+unconditional logistic regression with explain mode and R export (`MATCHVAR` conditional logistic stays v1.5;
+LOGISTIC `WEIGHTVAR`, `LINKFUNCTION=LOG` and `OUTTABLE`/`KEYVARS` are excluded); a read-only bridge from REDCap,
 KoboToolbox and ODK Central (§10). SAS/Stata script export (D10) and the DAG helper (D11) moved to v1.5
 (2026-12-05 review). *Epiora for AI in first usable form; Hero USP 1 (keep your collection tool) in first usable
 form.* (v1.2 spec.)
@@ -612,7 +619,7 @@ around month 17–26 on these sizes; pilots start earlier (§15).
 
 | # | Decision | Resolve by |
 |---|---|---|
-| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | Before the v1.2 MCP directory listing (2026-12-05) |
+| D1 | Formal trademark clearance for "Epiora" (USPTO, EUIPO/TMview), domain and package names | **Resolved for v1.2 naming (owner, 2026-12-07, PR #141 option A):** keep Epiora; packages `@epiora/tools`, `@epiora/mcp` and `@epiora/cli`, binary `epiora`, MCP Registry name `org.epiora/mcp`, endpoint `https://epiora.org/mcp`, domain `epiora.org`, GitHub org `epiora-project` — [knockout search](../../research/2026-12-d1-trademark-knockout.md), [decision](../../decisions.md). The search was a knockout search, not legal clearance; the professional/TMview check remains an open owner follow-up. |
 | D2 | Exact licence of the Epi Info 7 source (Apache 2.0 or public domain) before reusing its grammar or code | **Resolved (v0.1):** "Reuse permitted with notice (Apache-2.0)" — [report](../../spikes/d2-epi-info-licence.md), [decision](../../decisions.md) |
 | D3 | DuckDB-wasm alongside SQLite, or SQLite alone | **Resolved (v0.1):** "SQLite for storage plus DuckDB-wasm for analytic queries" — [report](../../spikes/d3-query-engine.md), [decision](../../decisions.md) |
 | D4 | Licence for bundling WHO growth reference tables | Before v1.5 |
