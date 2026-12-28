@@ -6,17 +6,17 @@ submits (design §4.7). There is no announcement, blog post or outreach at v1.2:
 entries, not launch copy.
 
 Rules for every text below: no claim beyond what the public validation page
-(`https://epiora.org/validation`) states — every statistic the engine emits is checked against a published
+(`https://epiora-dev.netlify.app/validation`) states — every statistic the engine emits is checked against a published
 reference (R, Epi Info 7, OpenEpi) in CI, and the page lists each method, reference, tolerance class and the
 worst error observed. No comparisons, no rankings, no superlatives.
 
 ## Facts shared by all directories
 
 - **Name:** Epiora
-- **Endpoint (remote, streamable HTTP):** `https://epiora.org/mcp`
-- **MCP Registry server name:** `org.epiora/mcp` (see `docs/mcp/server.json`)
+- **Endpoint (remote, streamable HTTP):** `https://epiora-dev.netlify.app/mcp`
+- **MCP Registry server name:** `org.epiora/mcp` (see `docs/mcp/server.json`). MCP Registry submission is on hold: the name `org.epiora/mcp` needs proof of control of `epiora.org`, so there is no MCP Registry submission until the owner controls that domain or chooses another registry name.
 - **Repository:** <https://github.com/dorrabbkhan/Epiora> (AGPL-3.0-only)
-- **Validation page:** <https://epiora.org/validation>
+- **Validation page:** <https://epiora-dev.netlify.app/validation>
 - **Privacy page:** <https://github.com/dorrabbkhan/Epiora/blob/main/docs/mcp/privacy.md> (`docs/mcp/privacy.md` in the repository)
 - **Support contact:** the issue tracker at <https://github.com/dorrabbkhan/Epiora/issues>
 - **Transport:** streamable HTTP, stateless; no authentication, no accounts
@@ -54,7 +54,7 @@ computer.
 - **Connector name:** Epiora
 - **Tagline:** Validated epidemiological calculators.
 - **Description:** the long description above.
-- **Server URL:** `https://epiora.org/mcp`
+- **Server URL:** `https://epiora-dev.netlify.app/mcp`
 - **Category suggestion:** science / research tools (use the directory's closest epidemiology, statistics
   or research category).
 - **Privacy URL:** <https://github.com/dorrabbkhan/Epiora/blob/main/docs/mcp/privacy.md>
@@ -64,7 +64,7 @@ computer.
 - **App name:** Epiora
 - **Short description:** the short description above.
 - **Description:** the long description above.
-- **MCP server URL:** `https://epiora.org/mcp`
+- **MCP server URL:** `https://epiora-dev.netlify.app/mcp`
 - **Privacy URL:** <https://github.com/dorrabbkhan/Epiora/blob/main/docs/mcp/privacy.md>
 - **Support contact:** the issue tracker at <https://github.com/dorrabbkhan/Epiora/issues>.
 
@@ -74,7 +74,7 @@ One-line entry:
 
 ```
 Epiora — validated epidemiological calculators (two-by-two tables, rates, means, screening, sample size,
-power) over a stateless streamable-HTTP endpoint; no request data stored. https://epiora.org/mcp
+power) over a stateless streamable-HTTP endpoint; no request data stored. https://epiora-dev.netlify.app/mcp
 ```
 
 ## What is deliberately not said here

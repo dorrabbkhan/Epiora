@@ -174,10 +174,10 @@ Safari matters most: CI's "webkit" project actually runs Chromium (issue
 - [ ] **Owner: clear the hosted-count test key.** Delete the `2026-12-23` key
   from the `mcp-counts` blob store (the Task 20 owner follow-up). This is a
   manual owner step; never script it or ask the conductor to run it.
-- [ ] **Owner: check the public MCP domain before publishing.** Confirm
-  `epiora.org` is registered and attached to the `epiora-dev` Netlify site,
-  with HTTPS enabled. This checklist row is a manual check only; it does not
-  record or assume the domain's current state.
+- [ ] **Owner: check the public MCP origin before publishing.** Confirm
+  `https://epiora-dev.netlify.app` is served over HTTPS. This checklist row
+  is a manual check only; it does not record or assume the origin's current
+  state.
 - [ ] `./scripts/release/collect-assets.sh 1.2.0` — downloads the three
   desktop artifacts of the verified run into
   `target/release/v1.2.0/upload/` and writes `SHA256SUMS.txt`. It
@@ -245,12 +245,15 @@ bundles already shipped as the artifacts you attached.)
   present).
 - [ ] Short manual pass on `https://epiora-dev.netlify.app`: first load,
   offline reload, import, FREQ + TABLES, plus the EColi legacy import.
-- [ ] Confirm `https://epiora.org/mcp` answers an MCP `initialize` request
-  through an MCP client. A browser page load or an HTML response is not
-  evidence for this check.
+- [ ] Confirm `https://epiora-dev.netlify.app/mcp` answers an MCP
+  `initialize` request through an MCP client. A browser page load or an HTML
+  response is not evidence for this check.
 - [ ] Directory-submission gate: submit no directory listing — the MCP
   Registry, Anthropic connector directory, OpenAI app directory or community
-  lists — until the `https://epiora.org/mcp` `initialize` check above passes.
+  lists — until the `https://epiora-dev.netlify.app/mcp` `initialize` check
+  above passes. The MCP Registry name `org.epiora/mcp` needs proof of control
+  of `epiora.org`, so there is no MCP Registry submission until the owner
+  controls that domain or chooses another registry name.
 
 ## Phase 6 — record it
 
