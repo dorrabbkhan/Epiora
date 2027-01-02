@@ -9,7 +9,7 @@ Status: **v1.2 — AI tools, regression and collection-bridge pre-release.**
 - Current plan: [`docs/superpowers/plans/2026-10-28-epiora-v0.1-spikes.md`](docs/superpowers/plans/2026-10-28-epiora-v0.1-spikes.md)
 - How it's built: [`CONDUCTOR-SETUP.md`](CONDUCTOR-SETUP.md), [`AGENTS.md`](AGENTS.md)
 
-Licence: the open core will be AGPL-3.0-only (spec decision A2); a `LICENSE` file is added with the first code.
+Licence: the open core is licensed under AGPL-3.0-only, see `LICENSE`; bundled third-party code keeps its own licence (for example `crates/epiora-mdb/LICENSE-mdbtools`).
 
 ## Use with AI
 

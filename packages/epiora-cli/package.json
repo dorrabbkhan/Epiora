@@ -1,6 +1,6 @@
 {
   "name": "@epiora/cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "bin": {
     "epiora": "./src/bin.ts"
@@ -12,8 +12,8 @@
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
-    "@epiora/mcp": "1.2.0",
-    "@epiora/tools": "1.2.0"
+    "@epiora/mcp": "1.2.1",
+    "@epiora/tools": "1.2.1"
   },
   "license": "AGPL-3.0-only",
   "files": [

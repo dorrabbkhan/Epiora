@@ -6,7 +6,7 @@ import { AccessPolicy, SessionStore, allTools, engines } from '@epiora/tools';
 import type { ToolContext } from '@epiora/tools';
 
 export function createServer(opts:{allow:string[];allowRows:boolean;sessions?:SessionStore}): Server {
-  const server = new Server({name:'epiora-mcp',version:'1.2.0'},{capabilities:{tools:{}}});
+  const server = new Server({name:'epiora-mcp',version:'1.2.1'},{capabilities:{tools:{}}});
   const ctx: ToolContext = {engines:engines(),sessions:opts.sessions??new SessionStore(),access:new AccessPolicy(opts.allow),allowRows:opts.allowRows};
   const tools=allTools();
   server.setRequestHandler(ListToolsRequestSchema, async () => ({tools:tools.map((t)=>({name:t.name,description:t.description,inputSchema:t.input,outputSchema:t.output}))}));

@@ -11345,3 +11345,57 @@ No dependency was added, but locked versions changed as listed above. No fixture
 threshold or tolerance changed.
 
 Supersedes: D1 (PR #141 option A), in part, for the endpoint URL and domain only.
+
+### v1.2 Task 26 — patch release 1.2.1
+
+Decision: ship v1.2.1 as the patch release. Release run
+<https://github.com/dorrabbkhan/Epiora/actions/runs/53330834689> for v1.2.0 failed in the `native-store` job's
+`cargo deny check` step because the freshly fetched advisory database named RUSTSEC-2026-0740 and
+RUSTSEC-2026-0752 (`zbus` 5.19.1) and RUSTSEC-2026-0741 (`zvariant` 5.15.1). The tag pins those lockfile
+versions, so the release could not be rerun green; `npm-publish` was skipped and production was not deployed.
+
+Versions: `zbus` 5.19.1 -> 5.19.3, `zbus_macros` 5.19.1 -> 5.19.3, `zvariant` 5.15.1 -> 5.15.2 and
+`zvariant_utils` 4.2.0 -> 4.2.1 in `app/src-tauri/Cargo.lock`; `zvariant_derive` remains 5.15.1. Every Epiora
+app, package, MCP-server and listing version moves from 1.2.0 to 1.2.1, including internal `@epiora/*` pins.
+The root engine version remains 1.0.0 and the root `Cargo.lock` is unchanged because the root
+`cargo deny check` already passes.
+
+Licence: `LICENSE` is the unmodified GNU AGPL version 3 text (SHA-256
+`0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0`). `packages/epiora-tools/LICENSE`,
+`packages/epiora-mcp/LICENSE`, `packages/epiora-cli/LICENSE` and `packages/epiora-explain/LICENSE` are
+byte-identical copies.
+
+Exact file accounting (`git diff --name-only main` plus files created by this task):
+
+- `LICENSE`
+- `README.md`
+- `app/netlify/functions/mcp.mts`
+- `app/netlify/functions/mcp.test.ts`
+- `app/package-lock.json`
+- `app/package.json`
+- `app/src-tauri/Cargo.lock`
+- `app/src-tauri/Cargo.toml`
+- `app/src-tauri/tauri.conf.json`
+- `docs/decisions.md`
+- `docs/mcp/server.json`
+- `docs/release-notes/v1.2.md`
+- `docs/releasing.md`
+- `docs/superpowers/plans/2027-01-02-epiora-v1.2-patch-1.2.1.md`
+- `packages/epiora-cli/LICENSE`
+- `packages/epiora-cli/package.json`
+- `packages/epiora-explain/LICENSE`
+- `packages/epiora-explain/package.json`
+- `packages/epiora-mcp/LICENSE`
+- `packages/epiora-mcp/package.json`
+- `packages/epiora-mcp/src/server.ts`
+- `packages/epiora-tools/LICENSE`
+- `packages/epiora-tools/package.json`
+- `packages/package-lock.json`
+- `packages/package.json`
+- `scripts/check-app.sh`
+
+Files outside the Files block modified or created by full path: none. No dependency was added; the lockfile-only
+zbus/zvariant updates above are the complete dependency-version change set. No fixture, golden, validation,
+research, threshold, tolerance, budget, advisory-ignore or engine-version file changed.
+
+Supersedes: —
