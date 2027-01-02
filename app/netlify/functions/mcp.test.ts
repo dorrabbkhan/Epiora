@@ -359,7 +359,7 @@ describe('listing pack', () => {
       'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
     );
     expect(doc.name).toBe('org.epiora/mcp');
-    expect(doc.version).toBe('1.2.0');
+    expect(doc.version).toBe('1.2.1');
     expect(doc.websiteUrl).toBe('https://epiora-dev.netlify.app/use-with-ai');
     // The registry schema caps description at 100 characters.
     expect(doc.description.length).toBeGreaterThan(0);

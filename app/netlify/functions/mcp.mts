@@ -166,7 +166,7 @@ export function createHandler(
       return rateLimitedResponse();
     }
 
-    const server = new Server({ name: 'epiora-mcp', version: '1.2.0' }, { capabilities: { tools: {} } });
+    const server = new Server({ name: 'epiora-mcp', version: '1.2.1' }, { capabilities: { tools: {} } });
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
       tools: HOSTED_TOOLS.map((t) => ({
         name: t.name,
